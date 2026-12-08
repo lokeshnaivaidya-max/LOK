@@ -14,6 +14,9 @@ import {
   Wifi,
 } from 'lucide-react';
 import type { BuiltInCategory } from '../../types/vault';
+import type { BrandEntry } from '../../lib/brands/brandTypes';
+import { deriveBrandMonogram, resolveItemBrand } from '../../lib/brands/brandSearch';
+import { SAFE_RASTER_DATA_URL_REGEX } from '../../lib/security/validation';
 
 interface LokBrandLogoProps {
   size?: 'xs' | 'sm' | 'md' | 'lg';
@@ -56,22 +59,104 @@ export const LokBrandLogo: React.FC<LokBrandLogoProps> = ({
   );
 };
 
+const ICON_SIZE_MAP = {
+  sm: { box: 'h-7 w-7 rounded-md', glyph: 'h-3.5 w-3.5', svg: 'h-4 w-4', text: 'text-[10px]' },
+  md: { box: 'h-8 w-8 rounded-md', glyph: 'h-4 w-4', svg: 'h-4.5 w-4.5', text: 'text-[11px]' },
+  lg: { box: 'h-11 w-11 rounded-lg', glyph: 'h-5 w-5', svg: 'h-6 w-6', text: 'text-xs' },
+} as const;
+
+export const BrandLogoMark: React.FC<{
+  brand: BrandEntry;
+  size?: 'sm' | 'md' | 'lg';
+}> = ({ brand, size = 'md' }) => {
+  const dims = ICON_SIZE_MAP[size];
+  const spec = brand.logo;
+
+  if (spec.kind === 'simple-icon') {
+    const isDarkFill =
+      spec.hex.toLowerCase() === '#000000' ||
+      spec.hex.toLowerCase() === '#181717' ||
+      spec.hex.toLowerCase() === '#111827';
+    return (
+      <span
+        className={`inline-flex shrink-0 items-center justify-center border border-[#171D30]/10 bg-white ${dims.box}`}
+        aria-hidden="true"
+      >
+        <svg
+          viewBox={spec.viewBox ?? '0 0 24 24'}
+          className={dims.svg}
+          fill={isDarkFill ? '#171D30' : spec.hex}
+          role="img"
+        >
+          <path d={spec.path} />
+        </svg>
+      </span>
+    );
+  }
+
+  const hasCustomBg = Boolean(spec.background);
+  return (
+    <span
+      className={`inline-flex shrink-0 items-center justify-center overflow-hidden border border-[#171D30]/10 ${dims.box}`}
+      style={hasCustomBg ? { backgroundColor: spec.background } : { backgroundColor: '#FFFFFF' }}
+      aria-hidden="true"
+    >
+      <svg viewBox={spec.viewBox} className={dims.svg}>
+        {spec.layers.map((layer, idx) => (
+          <path
+            key={idx}
+            d={layer.d}
+            fill={layer.fill ?? 'none'}
+            stroke={layer.stroke}
+            strokeWidth={layer.strokeWidth}
+            fillRule={layer.fillRule}
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          />
+        ))}
+      </svg>
+    </span>
+  );
+};
+
 export const ServiceIcon: React.FC<{
   title: string;
   category: BuiltInCategory;
+  brandId?: string;
+  websiteUrl?: string;
+  customLogoDataUrl?: string;
   size?: 'sm' | 'md' | 'lg';
-}> = ({ title, category, size = 'md' }) => {
-  const lower = title.toLowerCase();
-  const boxClass =
-    size === 'sm'
-      ? 'h-7 w-7 rounded-md'
-      : size === 'lg'
-        ? 'h-11 w-11 rounded-lg'
-        : 'h-8 w-8 rounded-md';
-  const iconClass = size === 'sm' ? 'h-3.5 w-3.5' : size === 'lg' ? 'h-5 w-5' : 'h-4 w-4';
+}> = ({ title, category, brandId, websiteUrl, customLogoDataUrl, size = 'md' }) => {
+  const dims = ICON_SIZE_MAP[size];
 
+  // 1. User-selected raster custom PNG/JPEG/WebP image (strictly validated)
+  if (customLogoDataUrl && SAFE_RASTER_DATA_URL_REGEX.test(customLogoDataUrl)) {
+    return (
+      <span
+        className={`inline-flex shrink-0 items-center justify-center overflow-hidden border border-[#171D30]/12 bg-white ${dims.box}`}
+        aria-hidden="true"
+      >
+        <img
+          src={customLogoDataUrl}
+          alt=""
+          referrerPolicy="no-referrer"
+          className="h-full w-full object-contain p-0.5"
+          draggable={false}
+        />
+      </span>
+    );
+  }
+
+  // 2. Stored brandId or exact non-ambiguous local recognition
+  const matchedBrand = resolveItemBrand(brandId, title, websiteUrl);
+  if (matchedBrand) {
+    return <BrandLogoMark brand={matchedBrand} size={size} />;
+  }
+
+  // 3. Fallback: Crisp initials monogram for named entries, or refined category glyph
+  const cleanTitle = title.trim();
   const swatch =
-    lower.includes('github') || category === 'developer'
+    category === 'developer'
       ? 'bg-[#18213B] text-[#F6F7FA]'
       : category === 'api_keys'
         ? 'bg-[#FCE0CC] text-[#E77A48]'
@@ -85,8 +170,21 @@ export const ServiceIcon: React.FC<{
                 ? 'bg-[#F6F7FA] text-[#5E657A] border border-[#171D30]/12'
                 : 'bg-[#DEE3FF] text-[#304DA8]';
 
+  if (cleanTitle.length >= 2) {
+    const monogram = deriveBrandMonogram(cleanTitle);
+    return (
+      <span
+        className={`inline-flex shrink-0 items-center justify-center font-sans font-semibold tracking-tight ${dims.box} ${dims.text} ${swatch}`}
+        aria-hidden="true"
+      >
+        {monogram}
+      </span>
+    );
+  }
+
+  const iconClass = dims.glyph;
   const glyph = (() => {
-    if (lower.includes('github') || category === 'developer') return <Code2 className={iconClass} />;
+    if (category === 'developer') return <Code2 className={iconClass} />;
     if (category === 'api_keys') return <KeyRound className={iconClass} />;
     if (category === 'wifi') return <Wifi className={iconClass} />;
     if (category === 'email') return <Mail className={iconClass} />;
@@ -102,7 +200,7 @@ export const ServiceIcon: React.FC<{
 
   return (
     <span
-      className={`inline-flex shrink-0 items-center justify-center ${boxClass} ${swatch}`}
+      className={`inline-flex shrink-0 items-center justify-center ${dims.box} ${swatch}`}
       aria-hidden="true"
     >
       {glyph}

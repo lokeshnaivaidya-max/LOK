@@ -1,13 +1,29 @@
 import React, { useState } from 'react';
 import { motion, useReducedMotion } from 'motion/react';
-import { ArrowLeft, ArrowUpRight, Check, Copy, Mail } from 'lucide-react';
+import { ArrowLeft, ArrowUpRight, Check, Copy, Mail, ShieldAlert } from 'lucide-react';
 import type { CookieConsentState } from '../../lib/privacy/cookieConsent';
+import {
+  ACCEPTABLE_USE_DOCUMENT,
+  DISCLAIMER_DOCUMENT,
+  LEGAL_EFFECTIVE_DATE,
+  LEGAL_UPDATED_DATE,
+  PRIVACY_DOCUMENT,
+  TERMS_DOCUMENT,
+  type LegalDocumentSpec,
+} from '../../lib/legal/legalContent';
 import { LokBrandLogo } from '../branding/LokLogo';
 import { EditorialFooter } from '../landing/EditorialFooter';
 import { OrangeUnderlineSVG } from '../landing/SketchIllustrations';
 import { CookiePreferencesPanel } from '../privacy/CookiePreferences';
 
-export type LegalPageKind = 'privacy' | 'terms' | 'cookies' | 'security' | 'contact';
+export type LegalPageKind =
+  | 'privacy'
+  | 'terms'
+  | 'cookies'
+  | 'disclaimer'
+  | 'acceptable-use'
+  | 'security'
+  | 'contact';
 
 interface LegalPageViewProps {
   kind: LegalPageKind;
@@ -17,6 +33,213 @@ interface LegalPageViewProps {
   onOpenCookieModal: () => void;
   onNavigate: (to: string) => void;
 }
+
+const SecuritySections = [
+  {
+    id: 'kdf-wrapping',
+    number: '01',
+    title: 'PBKDF2-SHA256 & Key Wrapping',
+    text: 'During onboarding, your browser generates a random 256-bit Vault Encryption Key (VEK) paired with a 128-bit salt. Your separate vault passphrase derives a wrapping key using 600,000 PBKDF2-HMAC-SHA256 iterations to wrap the VEK strictly inside browser memory before cloud synchronization.',
+  },
+  {
+    id: 'aes-gcm-aad',
+    number: '02',
+    title: 'AES-256-GCM with Record AAD Binding',
+    text: 'Every credential record and custom collection is sealed individually using a fresh 96-bit random IV and Authenticated Additional Data (AAD) cryptographically binding ciphertext to its owning userId, recordType, and recordId.',
+  },
+  {
+    id: 'rls-csp',
+    number: '03',
+    title: 'Row Level Security & Strict Browser Boundaries',
+    text: 'Supabase PostgreSQL enforces Row Level Security requiring auth.uid() = user_id on every user table, alongside optimistic revision checking and strict Vercel HTTP security headers (CSP, HSTS, X-Frame-Options DENY). Payment card CVV codes are never stored.',
+  },
+  {
+    id: 'brand-privacy',
+    number: '04',
+    title: 'Zero-Leakage Local Brand Recognition',
+    text: 'Service recognition runs completely offline inside browser memory against a bundled local catalog. LOK never transmits credential titles, usernames, or account URLs to third-party favicon or logo services. Optional custom uploaded images are re-encoded locally to clean raster PNGs without SVG script execution.',
+  },
+  {
+    id: 'disclosure',
+    number: '05',
+    title: 'Responsible Vulnerability Disclosure',
+    text: 'If you observe a potential security issue, notify us privately at lokvaultsafe@gmail.com with reproduction notes. Never run destructive testing against other users’ accounts and never include live secrets, OTPs, or passphrases in reports.',
+  },
+];
+
+const LegalArticleLayout: React.FC<{
+  doc: LegalDocumentSpec;
+  onNavigate: (to: string) => void;
+}> = ({ doc, onNavigate }) => {
+  const scrollToSection = (id: string) => {
+    const el = document.getElementById(id);
+    if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  };
+
+  return (
+    <div className="grid grid-cols-1 gap-12 lg:grid-cols-12">
+      {/* Main editorial column */}
+      <div className="lg:col-span-8 space-y-10">
+        <header className="space-y-4 border-b border-[#171D30]/12 pb-8">
+          <p className="text-[11px] font-medium tracking-[0.16em] uppercase text-[#304DA8]">
+            {doc.kicker}
+          </p>
+          <h1 className="font-serif text-4xl sm:text-5xl leading-[0.98] tracking-[-0.02em]">
+            {doc.title}
+          </h1>
+          <OrangeUnderlineSVG className="w-36" />
+          <p className="text-[15px] leading-relaxed text-[#5E657A]">{doc.subtitle}</p>
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-1 pt-1 text-xs text-[#5E657A]">
+            <span>
+              Effective: <strong className="font-medium text-[#171D30]">{doc.effectiveDate}</strong>
+            </span>
+            <span aria-hidden="true">·</span>
+            <span>
+              Last updated:{' '}
+              <strong className="font-medium text-[#171D30]">{doc.lastUpdated}</strong>
+            </span>
+            <span aria-hidden="true">·</span>
+            <span className="font-mono text-[11px]">lok-snowy.vercel.app</span>
+          </div>
+        </header>
+
+        {/* Mobile inline Table of Contents */}
+        <nav
+          aria-label="Table of contents"
+          className="lg:hidden border-b border-[#171D30]/10 pb-6 space-y-2.5"
+        >
+          <p className="text-[11px] font-semibold tracking-[0.12em] uppercase text-[#5E657A]">
+            Contents
+          </p>
+          <ol className="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-1.5 text-xs">
+            {doc.sections.map((sec) => (
+              <li key={sec.id}>
+                <button
+                  type="button"
+                  onClick={() => scrollToSection(sec.id)}
+                  className="text-left text-[#171D30]/80 hover:text-[#304DA8] cursor-pointer"
+                >
+                  <span className="font-mono text-[11px] text-[#5E657A] mr-1.5">
+                    {sec.number}.
+                  </span>
+                  {sec.title}
+                </button>
+              </li>
+            ))}
+          </ol>
+        </nav>
+
+        {/* Numbered sections separated strictly by hairline dividers */}
+        <section className="divide-y divide-[#171D30]/10">
+          {doc.sections.map((sec) => (
+            <div key={sec.id} id={sec.id} className="py-7 first:pt-2 space-y-3 scroll-mt-8">
+              <div className="flex items-baseline gap-3">
+                <span className="font-mono text-xs text-[#304DA8] shrink-0">{sec.number}</span>
+                <h2 className="font-serif text-2xl sm:text-[1.75rem] leading-snug text-[#171D30]">
+                  {sec.title}
+                </h2>
+              </div>
+              <div className="space-y-3 pl-0 sm:pl-7 text-[15px] leading-[1.72] text-[#171D30]/88">
+                {sec.paragraphs.map((p, idx) => (
+                  <p key={idx}>{p}</p>
+                ))}
+              </div>
+            </div>
+          ))}
+        </section>
+
+        {/* Jurisdiction & legal review note */}
+        <div className="border-t border-[#171D30]/15 pt-6 space-y-3">
+          <p className="text-xs leading-relaxed text-[#5E657A]">{doc.legalReviewNote}</p>
+          <div className="flex flex-wrap items-center gap-5 text-xs">
+            <a
+              href="mailto:lokvaultsafe@gmail.com"
+              className="font-mono text-[#304DA8] hover:underline"
+            >
+              lokvaultsafe@gmail.com
+            </a>
+            <span aria-hidden="true" className="text-[#5E657A]">
+              ·
+            </span>
+            <button
+              type="button"
+              onClick={() => onNavigate('/contact')}
+              className="text-[#304DA8] hover:underline cursor-pointer"
+            >
+              Support & Contact
+            </button>
+            <span aria-hidden="true" className="text-[#5E657A]">
+              ·
+            </span>
+            <button
+              type="button"
+              onClick={() => onNavigate('/')}
+              className="text-[#171D30] hover:text-[#304DA8] cursor-pointer"
+            >
+              Back to LOK
+            </button>
+          </div>
+        </div>
+      </div>
+
+      {/* Desktop sticky Table of Contents */}
+      <aside className="hidden lg:block lg:col-span-4">
+        <div className="sticky top-10 border-t border-[#171D30]/12 pt-5 space-y-4">
+          <p className="text-[11px] font-semibold tracking-[0.14em] uppercase text-[#5E657A]">
+            Contents
+          </p>
+          <nav aria-label="Document sections" className="space-y-1.5">
+            {doc.sections.map((sec) => (
+              <button
+                key={sec.id}
+                type="button"
+                onClick={() => scrollToSection(sec.id)}
+                className="flex w-full items-baseline gap-2.5 py-1 text-left text-xs text-[#5E657A] hover:text-[#304DA8] transition-colors cursor-pointer"
+              >
+                <span className="font-mono text-[10px] shrink-0">{sec.number}</span>
+                <span className="truncate">{sec.title}</span>
+              </button>
+            ))}
+          </nav>
+
+          <div className="border-t border-[#171D30]/10 pt-4 space-y-1.5 text-xs text-[#5E657A]">
+            <div>Related policies</div>
+            <div className="flex flex-col items-start gap-1 text-[#304DA8]">
+              <button
+                type="button"
+                onClick={() => onNavigate('/terms')}
+                className="hover:underline cursor-pointer"
+              >
+                Terms of Use
+              </button>
+              <button
+                type="button"
+                onClick={() => onNavigate('/privacy')}
+                className="hover:underline cursor-pointer"
+              >
+                Privacy Policy
+              </button>
+              <button
+                type="button"
+                onClick={() => onNavigate('/disclaimer')}
+                className="hover:underline cursor-pointer"
+              >
+                Disclaimer
+              </button>
+              <button
+                type="button"
+                onClick={() => onNavigate('/acceptable-use')}
+                className="hover:underline cursor-pointer"
+              >
+                Acceptable Use Policy
+              </button>
+            </div>
+          </div>
+        </div>
+      </aside>
+    </div>
+  );
+};
 
 export const LegalPageView: React.FC<LegalPageViewProps> = ({
   kind,
@@ -41,8 +264,8 @@ export const LegalPageView: React.FC<LegalPageViewProps> = ({
 
   return (
     <div className="min-h-screen bg-[#F6F7FA] text-[#171D30] flex flex-col">
-      {/* Unboxed minimal editorial top bar */}
-      <div className="mx-auto flex w-full max-w-5xl items-center justify-between px-6 pt-7 pb-4 lg:px-8">
+      {/* Minimal unboxed top bar */}
+      <div className="mx-auto flex w-full max-w-6xl items-center justify-between px-6 pt-7 pb-4 lg:px-8">
         <div className="flex items-center gap-5">
           <button
             type="button"
@@ -72,181 +295,62 @@ export const LegalPageView: React.FC<LegalPageViewProps> = ({
         </button>
       </div>
 
-      {/* Main Editorial Prose */}
-      <main className="mx-auto w-full max-w-3xl flex-1 px-6 pt-10 pb-20 lg:px-8">
+      {/* Main Content */}
+      <main className="mx-auto w-full max-w-6xl flex-1 px-6 pt-10 pb-20 lg:px-8">
         <motion.article
           key={kind}
           initial={reduce ? false : { opacity: 0, y: 10 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.42, ease: [0.16, 1, 0.3, 1] }}
-          className="space-y-12"
         >
+          {kind === 'terms' && <LegalArticleLayout doc={TERMS_DOCUMENT} onNavigate={onNavigate} />}
           {kind === 'privacy' && (
-            <>
-              <header className="space-y-4 border-b border-[#171D30]/12 pb-8">
-                <p className="text-[11px] font-medium tracking-[0.16em] uppercase text-[#304DA8]">
-                  PRIVACY POLICY
-                </p>
-                <h1 className="font-serif text-5xl sm:text-6xl leading-[0.96] tracking-[-0.02em]">
-                  Only your device holds the key.
-                </h1>
-                <OrangeUnderlineSVG className="w-36" />
-                <p className="pt-2 text-sm leading-relaxed text-[#5E657A]">
-                  Effective 2026 · Applies to LOK at{' '}
-                  <span className="font-mono text-[#171D30]">lok-snowy.vercel.app</span>
-                </p>
-              </header>
-
-              <section className="space-y-8 text-[15px] leading-relaxed text-[#171D30]/88">
-                <div className="space-y-2.5 border-b border-[#171D30]/10 pb-7">
-                  <h2 className="font-serif text-2xl text-[#171D30]">
-                    1. Authentication & Account Metadata
-                  </h2>
-                  <p>
-                    LOK signs users in exclusively through Google and GitHub OAuth via Supabase Auth
-                    using PKCE verification. When you authenticate, LOK receives your OAuth user ID,
-                    display name, email address, and provider identifier so encrypted records can be
-                    scoped to your account.
-                  </p>
-                </div>
-
-                <div className="space-y-2.5 border-b border-[#171D30]/10 pb-7">
-                  <h2 className="font-serif text-2xl text-[#171D30]">
-                    2. Zero-Knowledge Vault Ciphertext
-                  </h2>
-                  <p>
-                    Before any credential, secure note, or custom collection leaves your browser, it
-                    is serialized and sealed locally with <span className="font-mono text-xs">AES-256-GCM</span>{' '}
-                    using a 256-bit Vault Encryption Key wrapped by your separate vault passphrase (
-                    <span className="font-mono text-xs">PBKDF2-SHA256</span>, 600,000 iterations).
-                    Neither Supabase nor LOK receives your vault passphrase, unwrapped key, or
-                    plaintext vault items.
-                  </p>
-                </div>
-
-                <div className="space-y-2.5 border-b border-[#171D30]/10 pb-7">
-                  <h2 className="font-serif text-2xl text-[#171D30]">
-                    3. Infrastructure & Subprocessors
-                  </h2>
-                  <p>
-                    Encrypted vault rows, wrapped key metadata, and database row-level security
-                    policies are hosted on <strong>Supabase</strong> (PostgreSQL + Auth). The web
-                    application bundle and HTTP security headers are served by <strong>Vercel</strong>.
-                    Optional transactional emails configured by the operator originate from{' '}
-                    <span className="font-mono text-xs text-[#304DA8]">lokvaultsafe@gmail.com</span>.
-                  </p>
-                </div>
-
-                <div className="space-y-2.5 border-b border-[#171D30]/10 pb-7">
-                  <h2 className="font-serif text-2xl text-[#171D30]">
-                    4. Browser Storage & Zero Trackers
-                  </h2>
-                  <p>
-                    LOK does not load third-party analytics SDKs, advertising pixels, or marketing
-                    cookies. Essential browser storage is limited to Supabase OAuth session/PKCE
-                    tokens, appearance preferences, and your cookie choice. Your unwrapped vault key
-                    lives strictly in volatile browser memory until you lock or leave inactive.
-                  </p>
-                </div>
-
-                <div className="space-y-2.5">
-                  <h2 className="font-serif text-2xl text-[#171D30]">
-                    5. Honest Audit Disclosure & Questions
-                  </h2>
-                  <p>
-                    This application has not undergone an independent third-party compliance
-                    certification or formal cryptographic audit. You can delete your encrypted vault
-                    inside Settings at any time or contact{' '}
-                    <a
-                      href="mailto:lokvaultsafe@gmail.com"
-                      className="font-mono text-xs text-[#304DA8] hover:underline"
-                    >
-                      lokvaultsafe@gmail.com
-                    </a>
-                    .
-                  </p>
-                </div>
-              </section>
-            </>
+            <LegalArticleLayout doc={PRIVACY_DOCUMENT} onNavigate={onNavigate} />
           )}
-
-          {kind === 'terms' && (
-            <>
-              <header className="space-y-4 border-b border-[#171D30]/12 pb-8">
-                <p className="text-[11px] font-medium tracking-[0.16em] uppercase text-[#304DA8]">
-                  TERMS OF USE
-                </p>
-                <h1 className="font-serif text-5xl sm:text-6xl leading-[0.96] tracking-[-0.02em]">
-                  Simple rules for a private vault.
-                </h1>
-                <OrangeUnderlineSVG className="w-36" />
-              </header>
-
-              <section className="space-y-8 text-[15px] leading-relaxed text-[#171D30]/88">
-                <div className="space-y-2.5 border-b border-[#171D30]/10 pb-7">
-                  <h2 className="font-serif text-2xl text-[#171D30]">
-                    1. Personal Credential Workspace
-                  </h2>
-                  <p>
-                    LOK is provided as a personal zero-knowledge password and secret manager. You
-                    retain full ownership of every record encrypted under your account.
-                  </p>
-                </div>
-
-                <div className="space-y-2.5 border-b border-[#171D30]/10 pb-7">
-                  <h2 className="font-serif text-2xl text-[#171D30]">
-                    2. Passphrase & Backup Responsibility
-                  </h2>
-                  <p>
-                    Because your vault passphrase never leaves your browser and LOK holds no escrowed
-                    recovery keys, a forgotten vault passphrase cannot be reset by email or support.
-                    You are solely responsible for memorizing your passphrase and retaining offline{' '}
-                    <span className="font-mono text-xs">.lok-backup.json</span> exports.
-                  </p>
-                </div>
-
-                <div className="space-y-2.5 border-b border-[#171D30]/10 pb-7">
-                  <h2 className="font-serif text-2xl text-[#171D30]">3. Acceptable Use</h2>
-                  <p>
-                    Do not attempt to probe, bypass Row Level Security policies, abuse OAuth flows,
-                    or disrupt service availability for other users.
-                  </p>
-                </div>
-
-                <div className="space-y-2.5">
-                  <h2 className="font-serif text-2xl text-[#171D30]">4. Warranty Disclaimer</h2>
-                  <p>
-                    LOK is supplied on an “as is” basis without implied warranties of uninterrupted
-                    availability. Maintain encrypted exports of critical credentials and contact{' '}
-                    <a
-                      href="mailto:lokvaultsafe@gmail.com"
-                      className="font-mono text-xs text-[#304DA8] hover:underline"
-                    >
-                      lokvaultsafe@gmail.com
-                    </a>{' '}
-                    with questions.
-                  </p>
-                </div>
-              </section>
-            </>
+          {kind === 'disclaimer' && (
+            <LegalArticleLayout doc={DISCLAIMER_DOCUMENT} onNavigate={onNavigate} />
+          )}
+          {kind === 'acceptable-use' && (
+            <LegalArticleLayout doc={ACCEPTABLE_USE_DOCUMENT} onNavigate={onNavigate} />
           )}
 
           {kind === 'cookies' && (
-            <>
+            <div className="max-w-3xl space-y-12">
               <header className="space-y-4 border-b border-[#171D30]/12 pb-8">
                 <p className="text-[11px] font-medium tracking-[0.16em] uppercase text-[#304DA8]">
-                  COOKIE POLICY & STORAGE
+                  COOKIE POLICY & BROWSER STORAGE
                 </p>
-                <h1 className="font-serif text-5xl sm:text-6xl leading-[0.96] tracking-[-0.02em]">
+                <h1 className="font-serif text-4xl sm:text-5xl leading-[0.98] tracking-[-0.02em]">
                   Transparent browser storage.
                 </h1>
                 <OrangeUnderlineSVG className="w-36" />
-                <p className="text-sm leading-relaxed text-[#5E657A]">
-                  What LOK actually stores in your browser—and what it refuses to track.
+                <p className="text-[15px] leading-relaxed text-[#5E657A]">
+                  What LOK actually stores inside your browser—and the advertising and tracking
+                  cookies it refuses to load.
                 </p>
+                <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-[#5E657A]">
+                  <span>
+                    Effective: <strong className="font-medium text-[#171D30]">{LEGAL_EFFECTIVE_DATE}</strong>
+                  </span>
+                  <span aria-hidden="true">·</span>
+                  <span>
+                    Last updated: <strong className="font-medium text-[#171D30]">{LEGAL_UPDATED_DATE}</strong>
+                  </span>
+                </div>
               </header>
 
               <section className="space-y-8 text-[15px] leading-relaxed text-[#171D30]/88">
+                <div className="space-y-2 border-b border-[#171D30]/10 pb-6">
+                  <h2 className="font-serif text-2xl text-[#171D30]">
+                    01. Essential Authentication, Security & Preferences
+                  </h2>
+                  <p className="text-sm text-[#5E657A]">
+                    LOK runs no third-party analytics SDKs, behavioral beacons, or advertising
+                    cookies. Browser storage is confined strictly to Supabase OAuth/PKCE session
+                    tokens, theme state, and your consent choices.
+                  </p>
+                </div>
+
                 <div className="divide-y divide-[#171D30]/10 border-t border-b border-[#171D30]/10 text-xs">
                   <div className="grid grid-cols-12 gap-3 py-3.5 font-medium text-[#5E657A]">
                     <div className="col-span-4">Storage key</div>
@@ -254,7 +358,7 @@ export const LegalPageView: React.FC<LegalPageViewProps> = ({
                     <div className="col-span-5">Purpose</div>
                   </div>
                   <div className="grid grid-cols-12 gap-3 py-3.5">
-                    <div className="col-span-4 font-mono text-[#171D30]">sb-*-auth-token</div>
+                    <div className="col-span-4 font-mono text-[#171D30] break-all">sb-*-auth-token</div>
                     <div className="col-span-3 text-[#304DA8]">Strictly necessary</div>
                     <div className="col-span-5 text-[#5E657A]">
                       Supabase PKCE OAuth verifier and active user authentication session.
@@ -271,7 +375,7 @@ export const LegalPageView: React.FC<LegalPageViewProps> = ({
                     <div className="col-span-4 font-mono text-[#171D30]">lok-cookie-consent-v1</div>
                     <div className="col-span-3 text-[#304DA8]">Strictly necessary</div>
                     <div className="col-span-5 text-[#5E657A]">
-                      Stores your consent choices below.
+                      Records your consent choices below.
                     </div>
                   </div>
                   <div className="grid grid-cols-12 gap-3 py-3.5">
@@ -285,11 +389,11 @@ export const LegalPageView: React.FC<LegalPageViewProps> = ({
 
                 <div className="space-y-3 pt-2">
                   <h2 className="font-serif text-3xl text-[#171D30]">
-                    Manage your preferences
+                    02. Manage your preferences
                   </h2>
                   <p className="text-sm text-[#5E657A]">
-                    Changing optional storage preferences never signs you out or touches PKCE OAuth
-                    verification keys.
+                    Optional analytics and marketing cookies are not implemented on LOK. Updating
+                    functional storage never signs you out or touches PKCE OAuth verification keys.
                   </p>
                   <CookiePreferencesPanel
                     consent={cookieConsent}
@@ -297,80 +401,75 @@ export const LegalPageView: React.FC<LegalPageViewProps> = ({
                   />
                 </div>
               </section>
-            </>
+            </div>
           )}
 
           {kind === 'security' && (
-            <>
-              <header className="space-y-4 border-b border-[#171D30]/12 pb-8">
-                <p className="text-[11px] font-medium tracking-[0.16em] uppercase text-[#304DA8]">
-                  SECURITY ARCHITECTURE
-                </p>
-                <h1 className="font-serif text-5xl sm:text-6xl leading-[0.96] tracking-[-0.02em]">
-                  Designed around browser-side trust boundaries.
-                </h1>
-                <OrangeUnderlineSVG className="w-36" />
-              </header>
-
-              <section className="space-y-8 text-[15px] leading-relaxed text-[#171D30]/88">
-                <div className="space-y-2 border-b border-[#171D30]/10 pb-7">
-                  <h2 className="font-serif text-2xl text-[#171D30]">
-                    PBKDF2-SHA256 & Key Wrapping
-                  </h2>
-                  <p>
-                    During first-time setup, your browser generates a non-extractable random 256-bit
-                    Vault Encryption Key alongside a 128-bit salt. Your vault passphrase derives a
-                    wrapping key at <span className="font-mono text-xs">600,000</span> PBKDF2-HMAC-SHA256
-                    iterations to wrap that key strictly in memory before cloud sync.
+            <div className="grid grid-cols-1 gap-12 lg:grid-cols-12">
+              <div className="lg:col-span-8 space-y-10">
+                <header className="space-y-4 border-b border-[#171D30]/12 pb-8">
+                  <p className="text-[11px] font-medium tracking-[0.16em] uppercase text-[#304DA8]">
+                    SECURITY ARCHITECTURE
                   </p>
-                </div>
+                  <h1 className="font-serif text-4xl sm:text-5xl leading-[0.98] tracking-[-0.02em]">
+                    Designed around browser-side trust boundaries.
+                  </h1>
+                  <OrangeUnderlineSVG className="w-36" />
+                  <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-[#5E657A]">
+                    <span>
+                      Effective: <strong className="font-medium text-[#171D30]">{LEGAL_EFFECTIVE_DATE}</strong>
+                    </span>
+                    <span aria-hidden="true">·</span>
+                    <span>
+                      Last updated: <strong className="font-medium text-[#171D30]">{LEGAL_UPDATED_DATE}</strong>
+                    </span>
+                  </div>
+                </header>
 
-                <div className="space-y-2 border-b border-[#171D30]/10 pb-7">
-                  <h2 className="font-serif text-2xl text-[#171D30]">
-                    AES-256-GCM with Record AAD Binding
-                  </h2>
-                  <p>
-                    Each credential entry and custom collection uses a fresh 96-bit random IV and
-                    Authenticated Additional Data binding ciphertext strictly to its owning{' '}
-                    <span className="font-mono text-xs">userId</span>,{' '}
-                    <span className="font-mono text-xs">recordType</span>, and{' '}
-                    <span className="font-mono text-xs">recordId</span>.
-                  </p>
-                </div>
+                <section className="divide-y divide-[#171D30]/10">
+                  {SecuritySections.map((sec) => (
+                    <div key={sec.id} id={sec.id} className="py-7 first:pt-2 space-y-3 scroll-mt-8">
+                      <div className="flex items-baseline gap-3">
+                        <span className="font-mono text-xs text-[#304DA8]">{sec.number}</span>
+                        <h2 className="font-serif text-2xl sm:text-[1.75rem] text-[#171D30]">
+                          {sec.title}
+                        </h2>
+                      </div>
+                      <p className="sm:pl-7 text-[15px] leading-[1.72] text-[#171D30]/88">
+                        {sec.text}
+                      </p>
+                    </div>
+                  ))}
+                </section>
+              </div>
 
-                <div className="space-y-2 border-b border-[#171D30]/10 pb-7">
-                  <h2 className="font-serif text-2xl text-[#171D30]">
-                    Row Level Security & CSP Hardening
-                  </h2>
-                  <p>
-                    Supabase PostgreSQL enforces Row Level Security requiring{' '}
-                    <span className="font-mono text-xs">auth.uid() = user_id</span> on every table,
-                    accompanied by optimistic revision checks and strict Vercel HTTP security
-                    headers. Payment card CVV security codes are never stored.
+              <aside className="hidden lg:block lg:col-span-4">
+                <div className="sticky top-10 border-t border-[#171D30]/12 pt-5 space-y-4">
+                  <p className="text-[11px] font-semibold tracking-[0.14em] uppercase text-[#5E657A]">
+                    Contents
                   </p>
+                  <nav className="space-y-1.5">
+                    {SecuritySections.map((sec) => (
+                      <button
+                        key={sec.id}
+                        type="button"
+                        onClick={() =>
+                          document.getElementById(sec.id)?.scrollIntoView({ behavior: 'smooth' })
+                        }
+                        className="flex w-full items-baseline gap-2.5 py-1 text-left text-xs text-[#5E657A] hover:text-[#304DA8] cursor-pointer"
+                      >
+                        <span className="font-mono text-[10px]">{sec.number}</span>
+                        <span>{sec.title}</span>
+                      </button>
+                    ))}
+                  </nav>
                 </div>
-
-                <div className="space-y-2">
-                  <h2 className="font-serif text-2xl text-[#171D30]">
-                    Responsible Vulnerability Disclosure
-                  </h2>
-                  <p>
-                    If you discover a potential security issue, report it privately to{' '}
-                    <a
-                      href="mailto:lokvaultsafe@gmail.com"
-                      className="font-mono text-xs text-[#304DA8] hover:underline"
-                    >
-                      lokvaultsafe@gmail.com
-                    </a>
-                    . Do not include live credentials or passphrases in reports.
-                  </p>
-                </div>
-              </section>
-            </>
+              </aside>
+            </div>
           )}
 
           {kind === 'contact' && (
-            <>
+            <div className="max-w-3xl space-y-12">
               <header className="space-y-4 border-b border-[#171D30]/12 pb-8">
                 <p className="text-[11px] font-medium tracking-[0.16em] uppercase text-[#304DA8]">
                   SUPPORT & CONTACT
@@ -381,7 +480,7 @@ export const LegalPageView: React.FC<LegalPageViewProps> = ({
                 <OrangeUnderlineSVG className="w-36" />
               </header>
 
-              <section className="space-y-8">
+              <section id="help" className="space-y-8 scroll-mt-8">
                 <div className="border-b border-[#171D30]/12 pb-8 space-y-4">
                   <p className="text-xs uppercase tracking-[0.14em] text-[#5E657A]">
                     Official Support & Transactional Address
@@ -419,7 +518,28 @@ export const LegalPageView: React.FC<LegalPageViewProps> = ({
                   </div>
                 </div>
 
-                {/* Critical security warning (open editorial block, no heavy card wall) */}
+                {/* Security vulnerability reporting */}
+                <div
+                  id="security-report"
+                  className="border-b border-[#171D30]/12 pb-8 space-y-2 scroll-mt-8"
+                >
+                  <div className="flex items-center gap-2 text-sm font-medium text-[#171D30]">
+                    <ShieldAlert className="h-4 w-4 text-[#304DA8]" aria-hidden="true" />
+                    <h2>Report a security vulnerability</h2>
+                  </div>
+                  <p className="text-sm leading-relaxed text-[#5E657A]">
+                    Found a potential security weakness? Send clear reproduction details privately to{' '}
+                    <a
+                      href="mailto:lokvaultsafe@gmail.com?subject=LOK%20Security%20Vulnerability%20Report"
+                      className="font-mono text-xs text-[#304DA8] hover:underline"
+                    >
+                      lokvaultsafe@gmail.com
+                    </a>
+                    . Do not run automated scanners or access other users’ data.
+                  </p>
+                </div>
+
+                {/* Critical security warning */}
                 <div className="bg-[#FCE0CC]/55 rounded-xl px-6 py-5 space-y-2 border border-[#E77A48]/25">
                   <h2 className="text-sm font-medium text-[#171D30]">
                     Never share secrets in support emails
@@ -438,7 +558,7 @@ export const LegalPageView: React.FC<LegalPageViewProps> = ({
                     onClick={() => onNavigate('/security')}
                     className="hover:underline cursor-pointer"
                   >
-                    Read security architecture
+                    Security architecture
                   </button>
                   <button
                     type="button"
@@ -449,14 +569,21 @@ export const LegalPageView: React.FC<LegalPageViewProps> = ({
                   </button>
                   <button
                     type="button"
-                    onClick={() => onNavigate(isAuthenticated ? '/vault' : '/auth')}
+                    onClick={() => onNavigate('/disclaimer')}
                     className="hover:underline cursor-pointer"
                   >
-                    {isAuthenticated ? 'Open vault' : 'Sign in'}
+                    Disclaimer
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => onNavigate('/acceptable-use')}
+                    className="hover:underline cursor-pointer"
+                  >
+                    Acceptable Use Policy
                   </button>
                 </div>
               </section>
-            </>
+            </div>
           )}
         </motion.article>
       </main>

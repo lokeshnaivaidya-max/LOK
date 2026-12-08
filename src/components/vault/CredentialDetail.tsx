@@ -170,7 +170,14 @@ export const CredentialDetail: React.FC<CredentialDetailProps> = ({
         {/* Header */}
         <div className="flex items-start justify-between gap-4">
           <div className="flex items-center gap-3.5 min-w-0">
-            <ServiceIcon title={item.title} category={item.category} size="lg" />
+            <ServiceIcon
+              title={item.title}
+              category={item.category}
+              brandId={item.brandId}
+              websiteUrl={item.websiteUrl}
+              customLogoDataUrl={item.customLogoDataUrl}
+              size="lg"
+            />
             <div className="min-w-0">
               <h2 className="font-serif text-3xl sm:text-[2.1rem] leading-tight text-[#171D30] truncate">
                 {item.title}

@@ -92,7 +92,14 @@ export const SecurityCenterView: React.FC<SecurityCenterViewProps> = ({
               {report.weakItems.map(({ item, reason, entropyBits }) => (
                 <div key={item.id} className="flex items-center justify-between gap-3 py-3">
                   <div className="flex items-center gap-3 min-w-0">
-                    <ServiceIcon title={item.title} category={item.category} size="sm" />
+                    <ServiceIcon
+                      title={item.title}
+                      category={item.category}
+                      brandId={item.brandId}
+                      websiteUrl={item.websiteUrl}
+                      customLogoDataUrl={item.customLogoDataUrl}
+                      size="sm"
+                    />
                     <div className="min-w-0">
                       <div className="text-sm font-medium text-[#171D30] truncate">
                         {item.title}

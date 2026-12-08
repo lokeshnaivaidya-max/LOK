@@ -37,7 +37,7 @@ import { AuthCallbackPage } from './components/auth/AuthCallbackPage';
 import { OnboardingPage } from './components/vault/OnboardingPage';
 import { VaultUnlockPage } from './components/vault/VaultUnlockPage';
 import { VaultDashboard } from './components/vault/VaultDashboard';
-import { LegalPageView } from './components/legal/LegalPages';
+import { LegalPageView, type LegalPageKind } from './components/legal/LegalPages';
 import { ErrorView, LokErrorBoundary } from './components/errors/ErrorPage';
 import {
   CookieNoticeBanner,
@@ -344,12 +344,14 @@ function LokApplicationShell() {
       pathname === '/privacy' ||
       pathname === '/terms' ||
       pathname === '/cookies' ||
+      pathname === '/disclaimer' ||
+      pathname === '/acceptable-use' ||
       pathname === '/security' ||
       pathname === '/contact'
     ) {
       return (
         <LegalPageView
-          kind={pathname.slice(1) as 'privacy' | 'terms' | 'cookies' | 'security' | 'contact'}
+          kind={pathname.slice(1) as LegalPageKind}
           isAuthenticated={Boolean(session)}
           cookieConsent={cookieConsent}
           onSaveCookieConsent={handleUpdateCookieConsent}
@@ -497,7 +499,13 @@ function LokApplicationShell() {
             preferences={preferences}
             syncStatus={syncStatus}
             userDisplay={userDisplay}
-            initialSection={pathname === '/settings' ? 'settings' : 'all'}
+            initialSection={
+              pathname === '/settings'
+                ? 'settings'
+                : searchParams.get('view') === 'generator'
+                  ? 'generator'
+                  : 'all'
+            }
             onSaveItem={handleSaveItem}
             onDeleteItemPermanently={handleDeletePermanently}
             onCreateCollection={handleCreateCollection}

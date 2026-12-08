@@ -1,53 +1,53 @@
-# Supabase Custom SMTP & Branded Email Setup — LOK
+# Gmail SMTP, Nodemailer CID & Branded Email Setup — LOK
 
 - **Official Sender & Support Address**: `lokvaultsafe@gmail.com`
 - **Website**: `https://lok-snowy.vercel.app`
-- **Account Sign-In Methods**: Google and GitHub OAuth only (email OTP login is intentionally disabled unless explicitly approved and configured).
+- **Account Sign-In Methods**: Google and GitHub OAuth only (email OTP login remains disabled).
 
 > **Important Security Boundaries**
-> - Never place Gmail App Passwords, SMTP passwords, or API tokens into frontend code, `.env*` committed to Git, `NEXT_PUBLIC_*` Vercel variables, or client logs.
+> - Never store Gmail App Passwords, SMTP credentials, or `LOK_EMAIL_INTERNAL_SECRET` in frontend code, public `NEXT_PUBLIC_*` / `VITE_*` variables, Git history, or client logs.
 > - Email delivery and OTP verification **never** decrypt vault items or recover a forgotten vault passphrase (`AES-256-GCM` decryption strictly requires your local passphrase or an exported `.lok-backup.json` file).
-> - Custom SMTP is **not active** until you complete the Supabase Dashboard steps below and send a test message.
+> - Live email sending requires setting the server-side secrets below in **Vercel** and/or **Supabase** first.
 
 ---
 
-## 1. Generate a Gmail App Password
+## 1. Official Logo CID Embedding
+
+All custom LOK emails built by `src/lib/email/templates.ts` and dispatched via `api/send-email.ts` embed the exact repository logo asset (`public/brand/logo.png`) using a Nodemailer inline CID attachment (`cid:lok-official-logo@lok`). Because `public/brand/logo.png` already incorporates `"lock.organize.keep"`, templates omit redundant duplicate captions next to the logo image.
+
+Consistent branded templates cover:
+- `welcome` (`docs/email-templates/welcome.html`)
+- `recovery_otp` (`docs/email-templates/verification-otp.html`)
+- `security_alert` (`docs/email-templates/security-notification.html`)
+- `new_device` (`docs/email-templates/new-device.html`)
+- `account_notice` (`docs/email-templates/account-notice.html`)
+
+---
+
+## 2. Configure Gmail App Password & Vercel Server-Side Function
 
 1. Sign into the Google account for **`lokvaultsafe@gmail.com`**.
-2. Ensure **2-Step Verification** is turned on in **Google Account → Security**.
-3. Open **App Passwords** (`https://myaccount.google.com/apppasswords`).
-4. Create a 16-character App Password named `Supabase LOK SMTP` and store it strictly in your Supabase Dashboard (never in this repository).
+2. Confirm **2-Step Verification** is enabled under **Google Account → Security**.
+3. Create a 16-character App Password under **App Passwords** (`https://myaccount.google.com/apppasswords`).
+4. In **Vercel Dashboard → Project Settings → Environment Variables**, configure these server-only variables:
+   - `GMAIL_SMTP_USER`: `lokvaultsafe@gmail.com`
+   - `GMAIL_SMTP_APP_PASSWORD`: Your 16-character Gmail App Password
+   - `LOK_EMAIL_INTERNAL_SECRET`: Random 32+ byte secret for server-triggered system notices
+5. `POST /api/send-email` verifies either `x-lok-internal-secret` (constant-time comparison) or a valid `Authorization: Bearer <supabase_access_token>` scoped strictly to that signed-in user's verified email address.
 
 ---
 
-## 2. Configure Custom SMTP in Supabase
+## 3. Configure Custom SMTP in Supabase Dashboard
 
-In your **Supabase Dashboard → Project Settings → Authentication → SMTP Settings**:
+In **Supabase Dashboard → Project Settings → Authentication → SMTP Settings**:
 
-1. Toggle **Enable Custom SMTP** on.
-2. Fill in the following values:
+1. Enable **Custom SMTP**.
+2. Enter:
    - **Sender email**: `lokvaultsafe@gmail.com`
    - **Sender name**: `LOK`
    - **Host**: `smtp.gmail.com`
-   - **Port number**: `587` (STARTTLS) or `465` (SSL/TLS)
+   - **Port**: `465` (SSL/TLS) or `587` (STARTTLS)
    - **Username**: `lokvaultsafe@gmail.com`
    - **Password**: Your 16-character Gmail App Password
    - **Minimum interval per user**: `60` seconds
-3. Save changes.
-
----
-
-## 3. Install Branded LOK Email Templates
-
-In **Supabase Dashboard → Authentication → Email Templates**:
-
-1. Copy the HTML contents of `docs/email-templates/verification-otp.html` into the verification / confirmation template (using Supabase's `{{ .Token }}` Go template variable for the code).
-2. Copy `docs/email-templates/security-notification.html` for security alerts (`{{ .Email }}`).
-3. Confirm all template links and the LOK logo image resolve cleanly against `https://lok-snowy.vercel.app/brand/logo.png`.
-
----
-
-## 4. Verify End-to-End Delivery
-
-1. Keep **Phone / Email OTP sign-in disabled** under **Authentication → Providers → Email** unless explicitly desired—keep **Google** and **GitHub** enabled as the sole sign-in methods.
-2. Trigger a Supabase test email (or account security alert) from the Supabase Dashboard and confirm the sender displays **`LOK <lokvaultsafe@gmail.com>`** without SPF/DKIM rejection.
+3. If pasting HTML templates directly into **Supabase → Authentication → Email Templates** (where CID attachments cannot be uploaded), replace `cid:lok-official-logo@lok` with `https://lok-snowy.vercel.app/brand/logo.png`.

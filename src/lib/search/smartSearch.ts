@@ -1,4 +1,5 @@
 import type { BuiltInCategory, VaultItem } from '../../types/vault';
+import { getBrandById } from '../brands/brandCatalog';
 
 export interface SmartSearchMatch {
   item: VaultItem;
@@ -143,7 +144,11 @@ export function smartSearchVault(items: VaultItem[], rawQuery: string): SmartSea
     const email = item.email.toLowerCase();
     const url = item.websiteUrl.toLowerCase();
     const tags = item.tags.map((t) => t.toLowerCase());
+    const brand = getBrandById(item.brandId);
     const extraMeta = [
+      brand?.displayName,
+      ...(brand?.aliases ?? []),
+      ...(brand?.verifiedDomains ?? []),
       item.bankName,
       item.institution,
       item.wifiSsid,

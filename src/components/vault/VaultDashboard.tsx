@@ -95,6 +95,11 @@ export const VaultDashboard: React.FC<VaultDashboardProps> = ({
   const [mobileDetailOpen, setMobileDetailOpen] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
 
+  useEffect(() => {
+    setActiveSection(initialSection);
+    setFormOpen(false);
+  }, [initialSection]);
+
   const showToast = useCallback((msg: string) => {
     setToast(msg);
   }, []);

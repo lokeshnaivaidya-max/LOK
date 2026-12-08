@@ -165,6 +165,9 @@ export const UniversalSearch: React.FC<UniversalSearchProps> = ({
                           <ServiceIcon
                             title={match.item.title}
                             category={match.item.category}
+                            brandId={match.item.brandId}
+                            websiteUrl={match.item.websiteUrl}
+                            customLogoDataUrl={match.item.customLogoDataUrl}
                             size="sm"
                           />
                           <div className="min-w-0">

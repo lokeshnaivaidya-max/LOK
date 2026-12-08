@@ -123,7 +123,14 @@ export const CredentialList: React.FC<CredentialListProps> = ({
                 }`}
               >
                 <div className="flex items-center gap-2.5 min-w-0">
-                  <ServiceIcon title={item.title} category={item.category} size="sm" />
+                  <ServiceIcon
+                    title={item.title}
+                    category={item.category}
+                    brandId={item.brandId}
+                    websiteUrl={item.websiteUrl}
+                    customLogoDataUrl={item.customLogoDataUrl}
+                    size="sm"
+                  />
                   <div className="min-w-0">
                     <div className="text-[13px] font-medium text-[#171D30] truncate">
                       {item.title}

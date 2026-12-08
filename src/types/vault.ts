@@ -86,6 +86,9 @@ export interface VaultItem {
   fullName?: string;
   phone?: string;
   address?: string;
+  // Local brand recognition & optional raster custom logo (stored strictly inside encrypted payload)
+  brandId?: string;
+  customLogoDataUrl?: string;
   // Operational metadata (inside encrypted payload)
   favorite: boolean;
   trashedAt: string | null;

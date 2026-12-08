@@ -27,6 +27,9 @@ export const customFieldSchema = z.object({
   sensitive: z.boolean(),
 });
 
+export const SAFE_RASTER_DATA_URL_REGEX =
+  /^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/;
+
 export const vaultItemInputSchema = z.object({
   title: z.string().trim().min(1, 'Title is required').max(140),
   type: z.enum([
@@ -55,6 +58,14 @@ export const vaultItemInputSchema = z.object({
     'personal',
   ]),
   collectionId: z.string().nullable(),
+  brandId: z.string().trim().max(80).optional(),
+  customLogoDataUrl: z
+    .string()
+    .max(60000, 'Custom logo image is too large (max 60 KB encoded).')
+    .refine((val) => SAFE_RASTER_DATA_URL_REGEX.test(val), {
+      message: 'Custom logo must be a raster PNG, JPEG, or WebP image.',
+    })
+    .optional(),
   accountName: z.string().max(180).default(''),
   username: z.string().max(180).default(''),
   email: z.string().max(240).default(''),
