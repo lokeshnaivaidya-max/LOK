@@ -13,6 +13,7 @@ export type AppRoute =
   | '/disclaimer'
   | '/acceptable-use'
   | '/security'
+  | '/help'
   | '/contact'
   | '/403'
   | '/offline'
@@ -35,6 +36,7 @@ export function normalizePath(rawPathname: string): AppRoute {
   if (pathname === '/disclaimer') return '/disclaimer';
   if (pathname === '/acceptable-use') return '/acceptable-use';
   if (pathname === '/security') return '/security';
+  if (pathname === '/help') return '/help';
   if (pathname === '/contact') return '/contact';
   if (pathname === '/403') return '/403';
   if (pathname === '/offline') return '/offline';

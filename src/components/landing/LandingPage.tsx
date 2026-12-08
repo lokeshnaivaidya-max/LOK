@@ -279,21 +279,35 @@ export const LandingPage: React.FC<LandingPageProps> = ({
 
   const openVaultTarget = isAuthenticated ? '/vault' : '/auth';
 
+  const handleSpaLink = (e: React.MouseEvent<HTMLAnchorElement>, to: string) => {
+    if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
+    e.preventDefault();
+    onNavigate(to);
+  };
+
   return (
     <div ref={rootRef} className="min-h-screen bg-[#F6F7FA] text-[#171D30]">
       {/* Discreet integrated brand presence directly on the paper-white canvas (no navbar) */}
-      <div className="mx-auto flex w-full max-w-6xl items-center justify-between px-6 pt-7 lg:px-8">
-        <LokBrandLogo size="sm" surface="light" />
-        <button
-          type="button"
-          onClick={() => onNavigate(openVaultTarget)}
+      <header className="mx-auto flex w-full max-w-6xl items-center justify-between px-6 pt-7 lg:px-8">
+        <a
+          href="/"
+          onClick={(e) => handleSpaLink(e, '/')}
+          aria-label="LOK home"
+          className="inline-block"
+        >
+          <LokBrandLogo size="sm" surface="light" />
+        </a>
+        <a
+          href={openVaultTarget}
+          onClick={(e) => handleSpaLink(e, openVaultTarget)}
           className="inline-flex items-center gap-1.5 text-xs font-medium text-[#171D30] hover:text-[#304DA8] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
         >
-          <span>{isAuthenticated ? 'Open vault' : 'Open vault'}</span>
+          <span>Open vault</span>
           <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
-        </button>
-      </div>
+        </a>
+      </header>
 
+      <main>
       {/* Opening Asymmetric Sketchbook Composition */}
       <section id="hero-canvas" className="relative pt-10 pb-12 sm:pt-14 sm:pb-16">
         <div className="mx-auto w-full max-w-6xl px-6 lg:px-8">
@@ -841,6 +855,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
           )}
         </div>
       </section>
+      </main>
 
       {/* Redesigned Cinematic Paper-White Editorial Footer with Giant Pure-Black LOK */}
       <EditorialFooter

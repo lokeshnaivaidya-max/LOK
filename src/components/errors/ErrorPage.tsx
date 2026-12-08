@@ -103,25 +103,33 @@ export const ErrorView: React.FC<ErrorViewProps> = ({
 
   return (
     <div className={`min-h-screen ${copy.bg} text-[#171D30] flex flex-col justify-between`}>
-      <div className="mx-auto flex w-full max-w-6xl items-center justify-between px-6 pt-6 lg:px-8">
-        <button
-          type="button"
-          onClick={goHome}
+      <header className="mx-auto flex w-full max-w-6xl items-center justify-between px-6 pt-6 lg:px-8">
+        <a
+          href="/"
+          onClick={(e) => {
+            if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
+            e.preventDefault();
+            goHome();
+          }}
           aria-label="LOK home"
           className="cursor-pointer"
         >
           <LokBrandLogo size="sm" surface="light" />
-        </button>
+        </a>
 
-        <button
-          type="button"
-          onClick={goVault}
+        <a
+          href={isAuthenticated ? '/vault' : '/auth'}
+          onClick={(e) => {
+            if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
+            e.preventDefault();
+            goVault();
+          }}
           className="inline-flex items-center gap-1.5 text-xs font-medium text-[#171D30] hover:text-[#304DA8] transition-colors cursor-pointer"
         >
           <span>{isAuthenticated ? 'Open vault' : 'Sign in'}</span>
           <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
-        </button>
-      </div>
+        </a>
+      </header>
 
       <main className="mx-auto w-full max-w-5xl px-6 py-12 lg:px-8 my-auto">
         {variant === 'not_found' ? (
@@ -146,22 +154,30 @@ export const ErrorView: React.FC<ErrorViewProps> = ({
               </p>
 
               <div className="flex flex-wrap items-center gap-4 pt-2">
-                <button
-                  type="button"
-                  onClick={goHome}
+                <a
+                  href="/"
+                  onClick={(e) => {
+                    if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
+                    e.preventDefault();
+                    goHome();
+                  }}
                   className="inline-flex items-center gap-2 rounded-lg bg-[#18213B] px-5 py-2.5 text-xs font-medium text-[#F6F7FA] hover:bg-[#304DA8] transition-colors cursor-pointer"
                 >
                   <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
                   <span>Return home</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={goVault}
+                </a>
+                <a
+                  href={isAuthenticated ? '/vault' : '/auth'}
+                  onClick={(e) => {
+                    if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
+                    e.preventDefault();
+                    goVault();
+                  }}
                   className="inline-flex items-center gap-1.5 text-xs font-medium text-[#304DA8] hover:underline cursor-pointer"
                 >
                   <span>{isAuthenticated ? 'Return to vault' : 'Open your vault'}</span>
                   <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
-                </button>
+                </a>
               </div>
             </motion.div>
 

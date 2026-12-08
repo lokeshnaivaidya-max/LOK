@@ -1,0 +1,28 @@
+# LOK — Lock. Organize. Keep.
+
+> LOK is a personal zero-knowledge password manager and encrypted digital vault built for modern web browsers. All credential payloads, API keys, Wi-Fi passwords, card summaries (excluding CVVs), and private notes are encrypted locally inside the browser before ciphertext is synced to Supabase PostgreSQL.
+
+Notice: This llms.txt file is an optional informational convenience index for AI-assisted discovery and is not a ranking guarantee.
+
+## Core Facts
+- Product Name: LOK (Lock. Organize. Keep.)
+- Official Website: https://lok-snowy.vercel.app/
+- Source Repository: https://github.com/lokeshnaivaidya-max/LOK
+- Official Support Email: lokvaultsafe@gmail.com
+- Platform Availability: Browser-based web application (desktop and mobile browsers). No Android or native mobile app has been released.
+- Authentication: Google OAuth and GitHub OAuth via Supabase PKCE only.
+- Client Cryptography: Random 256-bit Vault Encryption Key (VEK) wrapped locally via PBKDF2-HMAC-SHA256 (600,000 iterations, random 128-bit salt); each record encrypted with AES-256-GCM, a fresh 96-bit IV, and record-bound AAD.
+- Cloud Storage & Access Control: Encrypted ciphertext and operational metadata (user ID, timestamps, revision numbers) stored in Supabase PostgreSQL with Row Level Security (`auth.uid() = user_id`).
+- Implemented Features: 11 built-in categories + custom encrypted collections, local natural-language search (`Cmd/Ctrl+K`), cryptographic password/passphrase generator, in-memory password health center, local zero-leakage brand recognition, and encrypted `.lok-backup.json` export/import.
+- Recovery & Security Boundaries: LOK never transmits the vault passphrase or stores escrowed master recovery keys. Email verification/OTP alone cannot decrypt a vault or recover a forgotten passphrase. LOK has not undergone an independent third-party security audit.
+
+## Public Documentation
+- [Home](https://lok-snowy.vercel.app/): Overview, client-side AES-256-GCM live demonstration, organization model, and two-layer access model.
+- [Security Architecture](https://lok-snowy.vercel.app/security): Key hierarchy, PBKDF2-SHA256 wrapping, AES-256-GCM AAD binding, RLS, and vulnerability disclosure.
+- [Help Center & Answers](https://lok-snowy.vercel.app/help): Direct answers on encryption, supported items, Google/GitHub sign-in, multi-device sync, backups, and data deletion.
+- [Privacy Policy](https://lok-snowy.vercel.app/privacy): Transparent separation between encrypted vault payloads and operational account metadata.
+- [Terms of Use](https://lok-snowy.vercel.app/terms): Account eligibility, user ownership, passphrase responsibility, and liability boundaries.
+- [Cookie Policy](https://lok-snowy.vercel.app/cookies): Exact browser storage keys (`sb-*-auth-token`, theme, consent) with zero analytics or marketing cookies.
+- [Disclaimer](https://lok-snowy.vercel.app/disclaimer): Software limitations, offline backup recommendations, and third-party brand non-affiliation.
+- [Acceptable Use Policy](https://lok-snowy.vercel.app/acceptable-use): Rules for lawful use of LOK and its infrastructure.
+- [Contact & Support](https://lok-snowy.vercel.app/contact): Direct support email (lokvaultsafe@gmail.com) and vulnerability disclosure guidance.

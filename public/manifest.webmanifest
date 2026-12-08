@@ -1,0 +1,19 @@
+{
+  "name": "LOK — Lock. Organize. Keep.",
+  "short_name": "LOK",
+  "description": "Personal zero-knowledge password manager and encrypted digital vault for passwords, API keys, and private notes.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#F6F7FA",
+  "theme_color": "#18213B",
+  "lang": "en",
+  "icons": [
+    {
+      "src": "/brand/logo.png",
+      "sizes": "1254x1254",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}

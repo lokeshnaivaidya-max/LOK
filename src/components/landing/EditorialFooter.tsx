@@ -47,6 +47,12 @@ export const EditorialFooter: React.FC<EditorialFooterProps> = ({
     return () => ctx.revert();
   }, []);
 
+  const handleSpaLink = (e: React.MouseEvent<HTMLAnchorElement>, to: string) => {
+    if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
+    e.preventDefault();
+    onNavigate(to);
+  };
+
   const linkClass =
     'text-[13px] leading-relaxed text-[#171D30]/80 hover:text-[#304DA8] transition-colors whitespace-nowrap cursor-pointer text-left';
   const headingClass =
@@ -62,14 +68,14 @@ export const EditorialFooter: React.FC<EditorialFooterProps> = ({
         <div className="grid grid-cols-1 gap-10 pb-12 border-b border-[#171D30]/10 lg:grid-cols-12">
           {/* Official LOK mark + concise identity */}
           <div className="lg:col-span-4 space-y-4">
-            <button
-              type="button"
-              onClick={() => onNavigate('/')}
+            <a
+              href="/"
+              onClick={(e) => handleSpaLink(e, '/')}
               aria-label="LOK home"
               className="inline-block cursor-pointer"
             >
               <LokBrandLogo size="md" surface="light" />
-            </button>
+            </a>
             <p className="max-w-xs text-[13px] leading-relaxed text-[#5E657A]">
               Personal zero-knowledge password manager. Encrypted inside your browser before
               ciphertext reaches the cloud.
@@ -77,73 +83,94 @@ export const EditorialFooter: React.FC<EditorialFooterProps> = ({
           </div>
 
           {/* Product / Legal / Support links */}
-          <div className="grid grid-cols-2 gap-8 sm:grid-cols-3 lg:col-span-8">
+          <nav
+            aria-label="Footer navigation"
+            className="grid grid-cols-2 gap-8 sm:grid-cols-3 lg:col-span-8"
+          >
             <div className="space-y-1.5 flex flex-col items-start">
               <h3 className={headingClass}>Product</h3>
-              <button
-                type="button"
-                onClick={() => onNavigate(isAuthenticated ? '/vault' : '/auth')}
+              <a
+                href={isAuthenticated ? '/vault' : '/auth'}
+                onClick={(e) => handleSpaLink(e, isAuthenticated ? '/vault' : '/auth')}
                 className={linkClass}
               >
                 Open vault
-              </button>
-              <button
-                type="button"
-                onClick={() => onNavigate(isAuthenticated ? '/vault?view=generator' : '/auth')}
+              </a>
+              <a
+                href={isAuthenticated ? '/vault?view=generator' : '/auth'}
+                onClick={(e) =>
+                  handleSpaLink(e, isAuthenticated ? '/vault?view=generator' : '/auth')
+                }
                 className={linkClass}
               >
                 Password generator
-              </button>
-              <button type="button" onClick={() => onNavigate('/security')} className={linkClass}>
+              </a>
+              <a
+                href="/security"
+                onClick={(e) => handleSpaLink(e, '/security')}
+                className={linkClass}
+              >
                 Security
-              </button>
+              </a>
             </div>
 
             <div className="space-y-1.5 flex flex-col items-start">
               <h3 className={headingClass}>Legal</h3>
-              <button type="button" onClick={() => onNavigate('/terms')} className={linkClass}>
+              <a href="/terms" onClick={(e) => handleSpaLink(e, '/terms')} className={linkClass}>
                 Terms of Use
-              </button>
-              <button type="button" onClick={() => onNavigate('/privacy')} className={linkClass}>
+              </a>
+              <a
+                href="/privacy"
+                onClick={(e) => handleSpaLink(e, '/privacy')}
+                className={linkClass}
+              >
                 Privacy Policy
-              </button>
-              <button type="button" onClick={() => onNavigate('/cookies')} className={linkClass}>
+              </a>
+              <a
+                href="/cookies"
+                onClick={(e) => handleSpaLink(e, '/cookies')}
+                className={linkClass}
+              >
                 Cookie Policy
-              </button>
+              </a>
               <button type="button" onClick={onOpenCookiePreferences} className={linkClass}>
                 Cookie Preferences
               </button>
-              <button type="button" onClick={() => onNavigate('/disclaimer')} className={linkClass}>
+              <a
+                href="/disclaimer"
+                onClick={(e) => handleSpaLink(e, '/disclaimer')}
+                className={linkClass}
+              >
                 Disclaimer
-              </button>
-              <button
-                type="button"
-                onClick={() => onNavigate('/acceptable-use')}
+              </a>
+              <a
+                href="/acceptable-use"
+                onClick={(e) => handleSpaLink(e, '/acceptable-use')}
                 className={linkClass}
               >
                 Acceptable Use Policy
-              </button>
+              </a>
             </div>
 
             <div className="col-span-2 sm:col-span-1 space-y-1.5 flex flex-col items-start">
               <h3 className={headingClass}>Support</h3>
-              <button
-                type="button"
-                onClick={() => onNavigate('/contact#help')}
+              <a href="/help" onClick={(e) => handleSpaLink(e, '/help')} className={linkClass}>
+                Help and support
+              </a>
+              <a
+                href="/contact"
+                onClick={(e) => handleSpaLink(e, '/contact')}
                 className={linkClass}
               >
-                Help and support
-              </button>
-              <button type="button" onClick={() => onNavigate('/contact')} className={linkClass}>
                 Contact
-              </button>
-              <button
-                type="button"
-                onClick={() => onNavigate('/contact#security-report')}
+              </a>
+              <a
+                href="/contact#security-report"
+                onClick={(e) => handleSpaLink(e, '/contact#security-report')}
                 className={linkClass}
               >
                 Report a security vulnerability
-              </button>
+              </a>
               <a
                 href="mailto:lokvaultsafe@gmail.com"
                 className="font-mono text-[12px] text-[#171D30] hover:text-[#304DA8] transition-colors pt-0.5"
@@ -151,7 +178,7 @@ export const EditorialFooter: React.FC<EditorialFooterProps> = ({
                 lokvaultsafe@gmail.com
               </a>
             </div>
-          </div>
+          </nav>
         </div>
 
         {/* Compact Copyright & Third-Party Trademark Notice */}

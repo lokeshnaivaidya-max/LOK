@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import React, { Suspense, lazy, useCallback, useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import type { Session } from '@supabase/supabase-js';
 import type {
@@ -32,17 +32,41 @@ import {
 import { ThemeProvider } from './hooks/useTheme';
 import { useRouter } from './hooks/useRouter';
 import { LandingPage } from './components/landing/LandingPage';
-import { AuthPage } from './components/auth/AuthPage';
-import { AuthCallbackPage } from './components/auth/AuthCallbackPage';
-import { OnboardingPage } from './components/vault/OnboardingPage';
-import { VaultUnlockPage } from './components/vault/VaultUnlockPage';
-import { VaultDashboard } from './components/vault/VaultDashboard';
-import { LegalPageView, type LegalPageKind } from './components/legal/LegalPages';
 import { ErrorView, LokErrorBoundary } from './components/errors/ErrorPage';
+import { SeoHeadSync } from './components/seo/SeoHeadSync';
+import type { LegalPageKind } from './components/legal/LegalPages';
 import {
   CookieNoticeBanner,
   CookiePreferencesModal,
 } from './components/privacy/CookiePreferences';
+
+const AuthPage = lazy(() =>
+  import('./components/auth/AuthPage').then((m) => ({ default: m.AuthPage }))
+);
+const AuthCallbackPage = lazy(() =>
+  import('./components/auth/AuthCallbackPage').then((m) => ({ default: m.AuthCallbackPage }))
+);
+const OnboardingPage = lazy(() =>
+  import('./components/vault/OnboardingPage').then((m) => ({ default: m.OnboardingPage }))
+);
+const VaultUnlockPage = lazy(() =>
+  import('./components/vault/VaultUnlockPage').then((m) => ({ default: m.VaultUnlockPage }))
+);
+const VaultDashboard = lazy(() =>
+  import('./components/vault/VaultDashboard').then((m) => ({ default: m.VaultDashboard }))
+);
+const LegalPageView = lazy(() =>
+  import('./components/legal/LegalPages').then((m) => ({ default: m.LegalPageView }))
+);
+const HelpPage = lazy(() =>
+  import('./components/help/HelpPage').then((m) => ({ default: m.HelpPage }))
+);
+
+const RouteLoadingFallback = () => (
+  <div className="min-h-screen bg-[#F6F7FA] flex items-center justify-center text-xs text-[#5E657A]">
+    Loading LOK...
+  </div>
+);
 
 const DEFAULT_PREFERENCES: UserPreferences = {
   theme: 'light',
@@ -340,6 +364,16 @@ function LokApplicationShell() {
       );
     }
 
+    if (pathname === '/help') {
+      return (
+        <HelpPage
+          isAuthenticated={Boolean(session)}
+          onNavigate={navigate}
+          onOpenCookiePreferences={() => setCookieModalOpen(true)}
+        />
+      );
+    }
+
     if (
       pathname === '/privacy' ||
       pathname === '/terms' ||
@@ -552,6 +586,7 @@ function LokApplicationShell() {
 
   return (
     <>
+      <SeoHeadSync pathname={pathname} />
       <AnimatePresence mode="wait">
         <motion.div
           key={pathname}
@@ -560,7 +595,7 @@ function LokApplicationShell() {
           exit={reduceMotion ? undefined : { opacity: 0.96 }}
           transition={{ duration: 0.16, ease: 'easeOut' }}
         >
-          {renderRouteContent()}
+          <Suspense fallback={<RouteLoadingFallback />}>{renderRouteContent()}</Suspense>
         </motion.div>
       </AnimatePresence>
 

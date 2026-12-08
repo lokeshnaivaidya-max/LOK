@@ -89,22 +89,30 @@ export const AuthPage: React.FC<AuthPageProps> = ({ onNavigate }) => {
     <div className="min-h-screen bg-[#F6F7FA] text-[#171D30] flex flex-col">
       {/* Minimal split-page header */}
       <header className="relative z-10 flex w-full items-center justify-between px-6 py-4 lg:px-10 bg-transparent lg:bg-gradient-to-r lg:from-[#DEE3FF] lg:from-50% lg:to-[#F6F7FA] lg:to-50%">
-        <button
-          type="button"
-          onClick={() => onNavigate('/')}
+        <a
+          href="/"
+          onClick={(e) => {
+            if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
+            e.preventDefault();
+            onNavigate('/');
+          }}
           className="cursor-pointer"
           aria-label="Back to LOK home"
         >
           <LokBrandLogo size="sm" surface="light" />
-        </button>
-        <button
-          type="button"
-          onClick={() => onNavigate('/')}
+        </a>
+        <a
+          href="/"
+          onClick={(e) => {
+            if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
+            e.preventDefault();
+            onNavigate('/');
+          }}
           className="inline-flex items-center gap-1.5 text-xs font-medium text-[#5E657A] hover:text-[#171D30] transition-colors cursor-pointer"
         >
           <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
           <span>Back to LOK</span>
-        </button>
+        </a>
       </header>
 
       {/* Split Editorial Auth Body */}
@@ -227,27 +235,25 @@ export const AuthPage: React.FC<AuthPageProps> = ({ onNavigate }) => {
             )}
 
             <div className="pt-2 flex flex-wrap items-center gap-6 text-xs text-[#5E657A]">
-              <button
-                type="button"
-                onClick={() => onNavigate('/terms')}
-                className="hover:text-[#171D30] transition-colors cursor-pointer"
-              >
-                Terms of use
-              </button>
-              <button
-                type="button"
-                onClick={() => onNavigate('/privacy')}
-                className="hover:text-[#171D30] transition-colors cursor-pointer"
-              >
-                Privacy policy
-              </button>
-              <button
-                type="button"
-                onClick={() => onNavigate('/contact')}
-                className="hover:text-[#171D30] transition-colors cursor-pointer"
-              >
-                Support
-              </button>
+              {[
+                { to: '/terms', label: 'Terms of use' },
+                { to: '/privacy', label: 'Privacy policy' },
+                { to: '/help', label: 'Help' },
+                { to: '/contact', label: 'Support' },
+              ].map((item) => (
+                <a
+                  key={item.to}
+                  href={item.to}
+                  onClick={(e) => {
+                    if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
+                    e.preventDefault();
+                    onNavigate(item.to);
+                  }}
+                  className="hover:text-[#171D30] transition-colors cursor-pointer"
+                >
+                  {item.label}
+                </a>
+              ))}
             </div>
           </motion.div>
         </div>

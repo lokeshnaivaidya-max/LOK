@@ -22,6 +22,8 @@ test('normalizePath resolves legal, support, error, and auth routes and sends un
   assert.equal(normalizePath('/disclaimer'), '/disclaimer');
   assert.equal(normalizePath('/acceptable-use/'), '/acceptable-use');
   assert.equal(normalizePath('/security'), '/security');
+  assert.equal(normalizePath('/help'), '/help');
+  assert.equal(normalizePath('/help/'), '/help');
   assert.equal(normalizePath('/contact'), '/contact');
   assert.equal(normalizePath('/403'), '/403');
   assert.equal(normalizePath('/offline'), '/offline');

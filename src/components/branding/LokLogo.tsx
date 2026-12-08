@@ -33,6 +33,7 @@ export const LokBrandLogo: React.FC<LokBrandLogoProps> = ({
   surface = 'light',
   className = '',
 }) => {
+  const pxSize = size === 'xs' ? 32 : size === 'sm' ? 36 : size === 'lg' ? 56 : 40;
   const dimensionClass =
     size === 'xs'
       ? 'h-8 w-8'
@@ -51,7 +52,11 @@ export const LokBrandLogo: React.FC<LokBrandLogoProps> = ({
     <span className={`inline-flex items-center shrink-0 select-none ${containerClass} ${className}`}>
       <img
         src="/brand/logo.png"
-        alt="LOK"
+        alt="LOK — Lock. Organize. Keep."
+        width={pxSize}
+        height={pxSize}
+        decoding="async"
+        fetchPriority={size === 'lg' ? 'high' : 'auto'}
         className={`${dimensionClass} aspect-square object-contain block`}
         draggable={false}
       />

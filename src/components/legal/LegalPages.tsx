@@ -161,23 +161,45 @@ const LegalArticleLayout: React.FC<{
             <span aria-hidden="true" className="text-[#5E657A]">
               ·
             </span>
-            <button
-              type="button"
-              onClick={() => onNavigate('/contact')}
+            <a
+              href="/help"
+              onClick={(e) => {
+                if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
+                e.preventDefault();
+                onNavigate('/help');
+              }}
               className="text-[#304DA8] hover:underline cursor-pointer"
             >
-              Support & Contact
-            </button>
+              Help Center
+            </a>
             <span aria-hidden="true" className="text-[#5E657A]">
               ·
             </span>
-            <button
-              type="button"
-              onClick={() => onNavigate('/')}
+            <a
+              href="/contact"
+              onClick={(e) => {
+                if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
+                e.preventDefault();
+                onNavigate('/contact');
+              }}
+              className="text-[#304DA8] hover:underline cursor-pointer"
+            >
+              Support &amp; Contact
+            </a>
+            <span aria-hidden="true" className="text-[#5E657A]">
+              ·
+            </span>
+            <a
+              href="/"
+              onClick={(e) => {
+                if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
+                e.preventDefault();
+                onNavigate('/');
+              }}
               className="text-[#171D30] hover:text-[#304DA8] cursor-pointer"
             >
               Back to LOK
-            </button>
+            </a>
           </div>
         </div>
       </div>
@@ -205,34 +227,27 @@ const LegalArticleLayout: React.FC<{
           <div className="border-t border-[#171D30]/10 pt-4 space-y-1.5 text-xs text-[#5E657A]">
             <div>Related policies</div>
             <div className="flex flex-col items-start gap-1 text-[#304DA8]">
-              <button
-                type="button"
-                onClick={() => onNavigate('/terms')}
-                className="hover:underline cursor-pointer"
-              >
-                Terms of Use
-              </button>
-              <button
-                type="button"
-                onClick={() => onNavigate('/privacy')}
-                className="hover:underline cursor-pointer"
-              >
-                Privacy Policy
-              </button>
-              <button
-                type="button"
-                onClick={() => onNavigate('/disclaimer')}
-                className="hover:underline cursor-pointer"
-              >
-                Disclaimer
-              </button>
-              <button
-                type="button"
-                onClick={() => onNavigate('/acceptable-use')}
-                className="hover:underline cursor-pointer"
-              >
-                Acceptable Use Policy
-              </button>
+              {[
+                { to: '/terms', label: 'Terms of Use' },
+                { to: '/privacy', label: 'Privacy Policy' },
+                { to: '/disclaimer', label: 'Disclaimer' },
+                { to: '/acceptable-use', label: 'Acceptable Use Policy' },
+                { to: '/security', label: 'Security Architecture' },
+                { to: '/help', label: 'Help Center' },
+              ].map((item) => (
+                <a
+                  key={item.to}
+                  href={item.to}
+                  onClick={(e) => {
+                    if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
+                    e.preventDefault();
+                    onNavigate(item.to);
+                  }}
+                  className="hover:underline cursor-pointer"
+                >
+                  {item.label}
+                </a>
+              ))}
             </div>
           </div>
         </div>
@@ -265,35 +280,47 @@ export const LegalPageView: React.FC<LegalPageViewProps> = ({
   return (
     <div className="min-h-screen bg-[#F6F7FA] text-[#171D30] flex flex-col">
       {/* Minimal unboxed top bar */}
-      <div className="mx-auto flex w-full max-w-6xl items-center justify-between px-6 pt-7 pb-4 lg:px-8">
+      <header className="mx-auto flex w-full max-w-6xl items-center justify-between px-6 pt-7 pb-4 lg:px-8">
         <div className="flex items-center gap-5">
-          <button
-            type="button"
-            onClick={() => onNavigate('/')}
+          <a
+            href="/"
+            onClick={(e) => {
+              if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
+              e.preventDefault();
+              onNavigate('/');
+            }}
             aria-label="LOK home"
             className="cursor-pointer"
           >
             <LokBrandLogo size="sm" surface="light" />
-          </button>
-          <button
-            type="button"
-            onClick={() => onNavigate('/')}
+          </a>
+          <a
+            href="/"
+            onClick={(e) => {
+              if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
+              e.preventDefault();
+              onNavigate('/');
+            }}
             className="inline-flex items-center gap-1.5 text-xs text-[#5E657A] hover:text-[#171D30] transition-colors cursor-pointer"
           >
             <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
             <span>Back to LOK</span>
-          </button>
+          </a>
         </div>
 
-        <button
-          type="button"
-          onClick={() => onNavigate(isAuthenticated ? '/vault' : '/auth')}
+        <a
+          href={isAuthenticated ? '/vault' : '/auth'}
+          onClick={(e) => {
+            if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
+            e.preventDefault();
+            onNavigate(isAuthenticated ? '/vault' : '/auth');
+          }}
           className="inline-flex items-center gap-1.5 text-xs font-medium text-[#304DA8] hover:text-[#18213B] transition-colors cursor-pointer"
         >
           <span>{isAuthenticated ? 'Open vault' : 'Sign in'}</span>
           <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
-        </button>
-      </div>
+        </a>
+      </header>
 
       {/* Main Content */}
       <main className="mx-auto w-full max-w-6xl flex-1 px-6 pt-10 pb-20 lg:px-8">
@@ -553,34 +580,26 @@ export const LegalPageView: React.FC<LegalPageViewProps> = ({
                 </div>
 
                 <div className="flex flex-wrap items-center gap-6 text-xs text-[#304DA8] pt-2">
-                  <button
-                    type="button"
-                    onClick={() => onNavigate('/security')}
-                    className="hover:underline cursor-pointer"
-                  >
-                    Security architecture
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => onNavigate('/privacy')}
-                    className="hover:underline cursor-pointer"
-                  >
-                    Privacy Policy
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => onNavigate('/disclaimer')}
-                    className="hover:underline cursor-pointer"
-                  >
-                    Disclaimer
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => onNavigate('/acceptable-use')}
-                    className="hover:underline cursor-pointer"
-                  >
-                    Acceptable Use Policy
-                  </button>
+                  {[
+                    { to: '/help', label: 'Help Center' },
+                    { to: '/security', label: 'Security architecture' },
+                    { to: '/privacy', label: 'Privacy Policy' },
+                    { to: '/disclaimer', label: 'Disclaimer' },
+                    { to: '/acceptable-use', label: 'Acceptable Use Policy' },
+                  ].map((item) => (
+                    <a
+                      key={item.to}
+                      href={item.to}
+                      onClick={(e) => {
+                        if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
+                        e.preventDefault();
+                        onNavigate(item.to);
+                      }}
+                      className="hover:underline cursor-pointer"
+                    >
+                      {item.label}
+                    </a>
+                  ))}
                 </div>
               </section>
             </div>
