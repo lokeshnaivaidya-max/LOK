@@ -2,6 +2,7 @@ import type { VercelRequest, VercelResponse } from '@vercel/node';
 import { z } from 'zod';
 import { SERVER_SECURITY_EVENT_CATALOG } from '../src/lib/email/templates';
 import {
+  assertSessionNotRevoked,
   checkUserHasVerifiedMfa,
   computeSessionBindingHash,
   dispatchLokEmailViaSmtp,
@@ -26,6 +27,7 @@ export interface DeleteAccountDeps {
   dispatchEmail?: typeof dispatchLokEmailViaSmtp;
   rateLimit?: typeof enforcePersistentRateLimit;
   hasMfa?: typeof checkUserHasVerifiedMfa;
+  checkSessionActive?: typeof assertSessionNotRevoked;
   getHmacSecret?: () => string | null;
 }
 
@@ -62,6 +64,18 @@ export async function handleDeleteAccount(
   );
   if (!verifiedUser) {
     res.status(401).json({ error: 'Authentication required before deleting your account.' });
+    return;
+  }
+
+  const sessionActive = await (deps.checkSessionActive ?? assertSessionNotRevoked)(
+    supabaseAdmin,
+    verifiedUser
+  );
+  if (!sessionActive) {
+    res.status(401).json({
+      code: 'session_revoked',
+      error: 'Your current session has been revoked. Sign in again.',
+    });
     return;
   }
 

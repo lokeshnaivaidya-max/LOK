@@ -1,4 +1,5 @@
 import type { Session } from '@supabase/supabase-js';
+import type { VaultConfigRecord } from '../../types/vault';
 import type { ServerSecurityEmailEventKey } from '../email/templates';
 import { getSupabaseClient } from './client';
 import { logNonSensitiveSecurityEvent } from './vaultSync';
@@ -87,6 +88,11 @@ export async function registerOrTouchCurrentSession(
     return { sessionKeyHash, isNewSession: false, deviceSummary: device.summary };
   }
 
+  const { data: activeRpc, error: activeRpcErr } = await supabase.rpc('is_current_session_active');
+  if (!activeRpcErr && activeRpc === false) {
+    throw new Error('SESSION_REVOKED');
+  }
+
   const { data: existing } = await supabase
     .from('user_sessions')
     .select('id, revoked_at')
@@ -99,7 +105,7 @@ export async function registerOrTouchCurrentSession(
   }
 
   if (existing?.id) {
-    await supabase
+    const { error: updErr } = await supabase
       .from('user_sessions')
       .update({
         last_active_at: new Date().toISOString(),
@@ -109,6 +115,13 @@ export async function registerOrTouchCurrentSession(
         user_agent_summary: device.summary,
       })
       .eq('id', existing.id);
+
+    if (updErr) {
+      const { data: recheck } = await supabase.rpc('is_current_session_active');
+      if (recheck === false) {
+        throw new Error('SESSION_REVOKED');
+      }
+    }
 
     return { sessionKeyHash, isNewSession: false, deviceSummary: device.summary };
   }
@@ -123,7 +136,12 @@ export async function registerOrTouchCurrentSession(
     last_active_at: new Date().toISOString(),
   });
 
-  if (!error) {
+  if (error) {
+    const { data: recheck } = await supabase.rpc('is_current_session_active');
+    if (recheck === false) {
+      throw new Error('SESSION_REVOKED');
+    }
+  } else {
     await logNonSensitiveSecurityEvent(session.user.id, 'new_device', {
       eventSummary: 'New browser session signed in.',
       deviceSummary: device.summary,
@@ -140,6 +158,11 @@ export async function isCurrentSessionRevoked(
   const supabase = getSupabaseClient();
   if (!supabase || !sessionKeyHash) return false;
   try {
+    const { data: rpcActive, error: rpcErr } = await supabase.rpc('is_current_session_active');
+    if (!rpcErr && typeof rpcActive === 'boolean') {
+      return !rpcActive;
+    }
+
     const { data, error } = await supabase
       .from('user_sessions')
       .select('revoked_at')
@@ -233,8 +256,23 @@ export async function verifyOtpChallengeApi(
 
 export async function finalizeVaultRecoveryApi(
   accessToken: string,
-  opts: { authorizationToken: string; currentSessionKeyHash?: string }
-): Promise<{ otherSessionsRevoked: boolean; emailSent: boolean }> {
+  opts: {
+    authorizationToken: string;
+    currentSessionKeyHash?: string;
+    expectedUpdatedAt?: string;
+    kdfAlgorithm: 'PBKDF2-SHA256';
+    kdfIterations: number;
+    kdfSalt: string;
+    wrappedVek: string;
+    wrapIv: string;
+    encryptionVersion: number;
+  }
+): Promise<{
+  config: VaultConfigRecord;
+  otherSessionsRevoked: boolean;
+  otherSessionsRevokedCount: number;
+  emailSent: boolean;
+}> {
   const res = await fetch('/api/recovery-complete', {
     method: 'POST',
     headers: {
@@ -254,7 +292,86 @@ export async function finalizeVaultRecoveryApi(
   }
 
   return {
+    config: body.config as VaultConfigRecord,
     otherSessionsRevoked: Boolean(body.otherSessionsRevoked),
+    otherSessionsRevokedCount: Number(body.otherSessionsRevokedCount ?? 0),
+    emailSent: Boolean(body.emailSent),
+  };
+}
+
+export type ServerVaultConfigMutationPayload =
+  | {
+      action: 'passphrase_rotate';
+      expectedUpdatedAt?: string;
+      kdfAlgorithm: 'PBKDF2-SHA256';
+      kdfIterations: number;
+      kdfSalt: string;
+      wrappedVek: string;
+      wrapIv: string;
+      encryptionVersion: number;
+    }
+  | {
+      action: 'recovery_key_enroll' | 'recovery_key_rotate';
+      expectedUpdatedAt?: string;
+      recoveryWrappedVek: string;
+      recoveryWrapIv: string;
+      recoveryKdfSalt: string;
+      recoveryKeyFingerprint: string;
+      recoveryKeyVersion: number;
+    }
+  | {
+      action: 'recovery_key_revoke';
+      expectedUpdatedAt?: string;
+    };
+
+export async function updateVaultConfigApi(
+  accessToken: string,
+  payload: ServerVaultConfigMutationPayload
+): Promise<VaultConfigRecord> {
+  const res = await fetch('/api/vault-config', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      Authorization: `Bearer ${accessToken}`,
+    },
+    body: JSON.stringify(payload),
+  });
+
+  const body = (await res.json().catch(() => ({}))) as Record<string, unknown>;
+  if (!res.ok || !body.config) {
+    throw new Error(
+      typeof body.error === 'string' ? body.error : 'Unable to save encrypted vault configuration.'
+    );
+  }
+
+  return body.config as VaultConfigRecord;
+}
+
+export async function resetVaultApi(
+  accessToken: string,
+  confirmationPhrase: 'RESET MY VAULT' | 'DELETE MY VAULT'
+): Promise<{ vaultReset: boolean; emailSent: boolean }> {
+  const res = await fetch('/api/vault-config', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      Authorization: `Bearer ${accessToken}`,
+    },
+    body: JSON.stringify({
+      action: 'vault_reset',
+      confirmationPhrase,
+    }),
+  });
+
+  const body = (await res.json().catch(() => ({}))) as Record<string, unknown>;
+  if (!res.ok) {
+    throw new Error(
+      typeof body.error === 'string' ? body.error : 'Unable to reset encrypted vault.'
+    );
+  }
+
+  return {
+    vaultReset: Boolean(body.vaultReset),
     emailSent: Boolean(body.emailSent),
   };
 }

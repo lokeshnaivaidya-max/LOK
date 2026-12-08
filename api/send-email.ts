@@ -5,11 +5,13 @@ import {
   type ServerSecurityEmailEventKey,
 } from '../src/lib/email/templates';
 import {
+  assertSessionNotRevoked,
   checkUserHasVerifiedMfa,
   constantTimeMatch,
   dispatchLokEmailViaSmtp,
   enforcePersistentRateLimit,
   getClientIpHash,
+  getRuntimeRateSalt,
   getSupabaseServiceClient,
   isPayloadWithinLimit,
   validateRequestOrigin,
@@ -56,6 +58,7 @@ export interface SendEmailDeps {
   dispatchEmail?: typeof dispatchLokEmailViaSmtp;
   rateLimit?: typeof enforcePersistentRateLimit;
   hasMfa?: typeof checkUserHasVerifiedMfa;
+  checkSessionActive?: typeof assertSessionNotRevoked;
 }
 
 export async function handleSendEmail(
@@ -134,6 +137,18 @@ export async function handleSendEmail(
     return;
   }
 
+  const sessionActive = await (deps.checkSessionActive ?? assertSessionNotRevoked)(
+    supabaseAdmin,
+    verifiedUser
+  );
+  if (!sessionActive) {
+    res.status(401).json({
+      code: 'session_revoked',
+      error: 'Your current session has been revoked. Sign in again.',
+    });
+    return;
+  }
+
   const hasMfa = deps.hasMfa ?? checkUserHasVerifiedMfa;
   if (parsedClient.data.template === 'security_alert') {
     const mfaEnrolled = await hasMfa(supabaseAdmin, verifiedUser.id);
@@ -144,7 +159,7 @@ export async function handleSendEmail(
   }
 
   const rateLimitFn = deps.rateLimit ?? enforcePersistentRateLimit;
-  const ipHash = getClientIpHash(req, process.env.LOK_OTP_HMAC_SECRET || 'lok-rate-salt');
+  const ipHash = getClientIpHash(req, getRuntimeRateSalt());
 
   try {
     const [userRate, ipRate] = await Promise.all([

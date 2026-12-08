@@ -6,7 +6,7 @@ import { createVaultKeyMaterial, unwrapVekExtractableWithPassphrase } from '../.
 import { wrapExtractableVekWithRecoveryKey } from '../../lib/crypto/recoveryKey';
 import { estimatePasswordStrength } from '../../lib/crypto/passwordGenerator';
 import { passphraseSchema } from '../../lib/security/validation';
-import { logNonSensitiveSecurityEvent, saveVaultConfig } from '../../lib/supabase/vaultSync';
+import { createInitialVaultConfig } from '../../lib/supabase/vaultSync';
 import { getSupabaseClient } from '../../lib/supabase/client';
 import { dispatchClientSecurityEmail } from '../../lib/supabase/sessionManager';
 import { LokBrandLogo } from '../branding/LokLogo';
@@ -68,16 +68,7 @@ export const OnboardingPage: React.FC<OnboardingPageProps> = ({
         baseConfig
       );
 
-      const savedConfig = await saveVaultConfig(configWithRecovery);
-
-      await Promise.all([
-        logNonSensitiveSecurityEvent(userId, 'vault_initialized', {
-          eventSummary: 'Encrypted vault initialized with Personal Recovery Kit.',
-        }).catch(() => {}),
-        logNonSensitiveSecurityEvent(userId, 'recovery_key_created', {
-          eventSummary: 'Initial 256-bit Personal Recovery Key enrolled.',
-        }).catch(() => {}),
-      ]);
+      const savedConfig = await createInitialVaultConfig(configWithRecovery);
 
       // Send one-time welcome notification (deduplicated strictly server-side)
       const supabase = getSupabaseClient();

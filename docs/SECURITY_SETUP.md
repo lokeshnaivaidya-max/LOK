@@ -11,6 +11,7 @@ Run in chronological order (e.g. `supabase db push` or Supabase SQL Editor):
 1. `supabase/migrations/20260101000001_lok_initial_schema.sql` — base vault schema & RLS
 2. `supabase/migrations/20260102000001_lok_recovery_sessions_and_mfa.sql` — recovery key columns, `user_sessions`, `security_events` immutability, `user_satisfies_aal2()` RLS hardening, and session/notification RPCs
 3. `supabase/migrations/20260102000002_lok_otp_rate_limits_and_hardening.sql` — `otp_challenges`, `action_authorizations`, `api_rate_limits`, `email_dispatch_log` (`service_role` isolated), and atomic OTP/rate-limit RPCs
+4. `supabase/migrations/20260102000003_lok_atomic_recovery_and_session_enforcement.sql` — atomic server-enforced recovery (`complete_vault_recovery_atomic`), `service_role`-only vault mutation RPCs (`update_vault_config_server`, `reset_user_vault_atomic`), active-session DB enforcement (`user_session_is_active()`), `user_sessions` anti-tamper trigger, and direct `vault_configs` write restrictions
 
 ---
 

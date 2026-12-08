@@ -41,14 +41,14 @@ import {
   deleteAccountPermanentlyApi,
   dispatchClientSecurityEmail,
   requestOtpChallengeApi,
+  resetVaultApi,
+  updateVaultConfigApi,
   verifyOtpChallengeApi,
 } from '../../lib/supabase/sessionManager';
 import {
-  deleteEntireUserVault,
   logNonSensitiveSecurityEvent,
   revokeOtherUserSessionsRpc,
   saveUserPreferences,
-  saveVaultConfig,
 } from '../../lib/supabase/vaultSync';
 import { useTheme } from '../../hooks/useTheme';
 import { RecoveryKitSheet } from './RecoveryKitModal';
@@ -215,23 +215,27 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
 
     setRotating(true);
     try {
+      const token = await getAccessToken();
+      if (!token) {
+        setErrorMessage('Active authentication session required.');
+        return;
+      }
+
       const { config: nextConfig, vek } = await rotateVaultPassphrase(
         currentPass,
         newPass,
         config
       );
-      const saved = await saveVaultConfig(nextConfig);
-      await logNonSensitiveSecurityEvent(userId, 'passphrase_rotated', {
-        eventSummary: 'Vault passphrase rotated cleanly.',
-      }).catch(() => {});
-
-      const token = await getAccessToken();
-      if (token) {
-        await dispatchClientSecurityEmail(token, {
-          template: 'security_alert',
-          eventKey: 'passphrase_changed',
-        });
-      }
+      const saved = await updateVaultConfigApi(token, {
+        action: 'passphrase_rotate',
+        expectedUpdatedAt: config.updatedAt,
+        kdfAlgorithm: nextConfig.kdfAlgorithm,
+        kdfIterations: nextConfig.kdfIterations,
+        kdfSalt: nextConfig.kdfSalt,
+        wrappedVek: nextConfig.wrappedVek,
+        wrapIv: nextConfig.wrapIv,
+        encryptionVersion: nextConfig.encryptionVersion,
+      });
 
       onRotateConfig(saved, vek);
       setCurrentPass('');
@@ -257,30 +261,26 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
 
     setRecoveryBusy(true);
     try {
+      const token = await getAccessToken();
+      if (!token) {
+        setErrorMessage('Active authentication session required.');
+        return;
+      }
+
       const { config: updatedConfig, recoveryKey, vek } = await enrollOrRotateRecoveryKey(
         recoveryPassphrase,
         config
       );
-      const saved = await saveVaultConfig(updatedConfig);
+      const saved = await updateVaultConfigApi(token, {
+        action: hasRecoveryKey ? 'recovery_key_rotate' : 'recovery_key_enroll',
+        expectedUpdatedAt: config.updatedAt,
+        recoveryWrappedVek: updatedConfig.recoveryWrappedVek!,
+        recoveryWrapIv: updatedConfig.recoveryWrapIv!,
+        recoveryKdfSalt: updatedConfig.recoveryKdfSalt!,
+        recoveryKeyFingerprint: updatedConfig.recoveryKeyFingerprint!,
+        recoveryKeyVersion: updatedConfig.recoveryKeyVersion ?? 1,
+      });
       onRotateConfig(saved, vek);
-
-      await logNonSensitiveSecurityEvent(
-        userId,
-        hasRecoveryKey ? 'recovery_key_rotated' : 'recovery_key_created',
-        {
-          eventSummary: hasRecoveryKey
-            ? 'Personal Recovery Key regenerated (previous key invalidated).'
-            : 'Personal Recovery Key enrolled for encrypted vault recovery.',
-        }
-      ).catch(() => {});
-
-      const token = await getAccessToken();
-      if (token) {
-        await dispatchClientSecurityEmail(token, {
-          template: 'security_alert',
-          eventKey: hasRecoveryKey ? 'recovery_key_rotated' : 'recovery_key_created',
-        });
-      }
 
       setRecoveryPassphrase('');
       setRecoveryPanelMode('none');
@@ -309,21 +309,18 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
 
     setRecoveryBusy(true);
     try {
-      const { config: updatedConfig, vek } = await revokeRecoveryKey(recoveryPassphrase, config);
-      const saved = await saveVaultConfig(updatedConfig);
-      onRotateConfig(saved, vek);
-
-      await logNonSensitiveSecurityEvent(userId, 'recovery_key_revoked', {
-        eventSummary: 'Personal Recovery Key revoked by vault owner.',
-      }).catch(() => {});
-
       const token = await getAccessToken();
-      if (token) {
-        await dispatchClientSecurityEmail(token, {
-          template: 'security_alert',
-          eventKey: 'recovery_key_revoked',
-        });
+      if (!token) {
+        setErrorMessage('Active authentication session required.');
+        return;
       }
+
+      const { vek } = await revokeRecoveryKey(recoveryPassphrase, config);
+      const saved = await updateVaultConfigApi(token, {
+        action: 'recovery_key_revoke',
+        expectedUpdatedAt: config.updatedAt,
+      });
+      onRotateConfig(saved, vek);
 
       setRecoveryPassphrase('');
       setRecoveryPanelMode('none');
@@ -578,19 +575,13 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
     setDeletingVault(true);
     setErrorMessage(null);
     try {
-      await deleteEntireUserVault(userId);
-      await logNonSensitiveSecurityEvent(userId, 'vault_reset', {
-        eventSummary: 'Encrypted vault deleted while keeping OAuth account.',
-      }).catch(() => {});
-
       const token = await getAccessToken();
-      if (token) {
-        await dispatchClientSecurityEmail(token, {
-          template: 'security_alert',
-          eventKey: 'vault_reset',
-        });
+      if (!token) {
+        setErrorMessage('Active authentication session required.');
+        setDeletingVault(false);
+        return;
       }
-
+      await resetVaultApi(token, 'DELETE MY VAULT');
       onVaultDeleted();
     } catch (err) {
       setErrorMessage(err instanceof Error ? err.message : 'Failed to delete vault.');
@@ -674,25 +665,29 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
     if (!currentSessionKeyHash) return;
     setRevokingSessions(true);
     setErrorMessage(null);
+    setStatusMessage(null);
     try {
-      await revokeOtherUserSessionsRpc(currentSessionKeyHash);
+      const revokedCount = await revokeOtherUserSessionsRpc(currentSessionKeyHash);
       const supabase = getSupabaseClient();
-      if (supabase) {
+      if (supabase && revokedCount > 0) {
         await supabase.auth.signOut({ scope: 'others' }).catch(() => {});
       }
-      await logNonSensitiveSecurityEvent(userId, 'sessions_revoked', {
-        eventSummary: 'Revoked all other active sessions.',
-      }).catch(() => {});
 
-      const token = await getAccessToken();
-      if (token) {
-        await dispatchClientSecurityEmail(token, {
-          template: 'security_alert',
-          eventKey: 'sessions_revoked',
-        });
+      if (revokedCount > 0) {
+        const token = await getAccessToken();
+        if (token) {
+          await dispatchClientSecurityEmail(token, {
+            template: 'security_alert',
+            eventKey: 'sessions_revoked',
+          });
+        }
+        setStatusMessage(
+          `Revoked ${revokedCount} other active ${revokedCount === 1 ? 'session' : 'sessions'}.`
+        );
+      } else {
+        setStatusMessage('No other active sessions found.');
       }
 
-      setStatusMessage('Other active sessions revoked.');
       await onRefreshSecurityState?.();
     } catch (err) {
       setErrorMessage(

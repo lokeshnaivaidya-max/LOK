@@ -14,11 +14,13 @@
    - Ciphertext is bound to its owning record via AES-GCM Additional Authenticated Data (`lok:record:v1:<userId>:<recordType>:<recordId>`), preventing cross-user or cross-record ciphertext swapping.
    - Sensitive fields (account titles, usernames, emails, URLs, categories, tags, notes, passwords, password history, API keys, card numbers) reside solely inside `ciphertext`.
 
-3. **AAL2 TOTP MFA, Row Level Security & OTP Verification Isolation**:
-   - Database migrations (`20260101000001` & `20260102000001` & `20260102000002`) enforce RLS across all user tables checking both `auth.uid() = user_id` and `user_satisfies_aal2()` whenever verified TOTP MFA factors exist.
+3. **AAL2 TOTP MFA, Active-Session RLS & Atomic Recovery Isolation**:
+   - Database migrations (`20260101000001` through `20260102000003`) enforce Row Level Security across all user tables checking `auth.uid() = user_id`, `user_satisfies_aal2()`, and `user_session_is_active()` (blocking revoked sessions directly at database & API layers).
+   - `vault_configs` updates/deletes are revoked from browser `anon`/`authenticated` roles; passphrase rotations, recovery key rotations/revocations, atomic vault recovery (`complete_vault_recovery_atomic`), and vault resets execute solely through verified `/api/recovery-complete` and `/api/vault-config` server handlers backed by `service_role` PostgreSQL transactions.
+   - `user_sessions` blocks client self-unrevocation, deletion, or `session_key_hash` spoofing via RLS and `guard_user_session_update()` triggers.
    - Custom 6-digit OTP challenges (`otp_challenges`), short-lived action authorizations (`action_authorizations`), rate limits (`api_rate_limits`), and email dedup logs (`email_dispatch_log`) isolate access strictly to `service_role` with `revoke all from anon, authenticated`.
    - OTP codes are stored as HMAC-SHA256 digests (`LOK_OTP_HMAC_SECRET`), bound to `user_id`, `purpose`, and `session_binding_hash`, with a 60-second resend cooldown, max 5 failed attempts, and atomic single-use `FOR UPDATE` row consumption.
-   - `sync_vault_item` performs optimistic revision checks with `set search_path = public, auth` and AAL2 verification.
+   - `sync_vault_item` performs optimistic revision checks with `set search_path = public, auth`, `user_session_is_active()`, and AAL2 verification.
 
 4. **Browser Boundaries & Privacy-Preserving Checks**:
    - Strict `Content-Security-Policy` (allowing only `'self'`, configured Supabase endpoint, and `https://api.pwnedpasswords.com`), `Strict-Transport-Security`, `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`, and `Referrer-Policy` headers are configured in `vercel.json`.

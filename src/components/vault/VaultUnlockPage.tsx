@@ -21,16 +21,11 @@ import { passphraseSchema } from '../../lib/security/validation';
 import { getSupabaseClient } from '../../lib/supabase/client';
 import {
   computeClientSessionKeyHash,
-  dispatchClientSecurityEmail,
   finalizeVaultRecoveryApi,
   requestOtpChallengeApi,
+  resetVaultApi,
   verifyOtpChallengeApi,
 } from '../../lib/supabase/sessionManager';
-import {
-  deleteEntireUserVault,
-  logNonSensitiveSecurityEvent,
-  saveVaultConfig,
-} from '../../lib/supabase/vaultSync';
 import { LokBrandLogo } from '../branding/LokLogo';
 import { HandDrawnKeySVG } from '../landing/SketchIllustrations';
 
@@ -204,6 +199,14 @@ export const VaultUnlockPage: React.FC<VaultUnlockPageProps> = ({
 
     setRecovering(true);
     try {
+      const supabase = getSupabaseClient();
+      const sessionRes = supabase ? await supabase.auth.getSession() : null;
+      const session = sessionRes?.data.session;
+      if (!session?.access_token) {
+        setError('Active session expired. Sign in again to complete recovery.');
+        return;
+      }
+
       await verifyRecoveryKeyForConfig(recoveryKeyInput, config);
       const { config: updatedConfig, vek: newVek } = await recoverVaultWithRecoveryKey(
         recoveryKeyInput,
@@ -211,26 +214,29 @@ export const VaultUnlockPage: React.FC<VaultUnlockPageProps> = ({
         config
       );
 
-      const savedConfig = await saveVaultConfig(updatedConfig);
+      const currentSessionKeyHash = await computeClientSessionKeyHash(session).catch(
+        () => undefined
+      );
 
-      const supabase = getSupabaseClient();
-      const sessionRes = supabase ? await supabase.auth.getSession() : null;
-      const session = sessionRes?.data.session;
-      if (session) {
-        const currentSessionKeyHash = await computeClientSessionKeyHash(session).catch(
-          () => undefined
-        );
-        await finalizeVaultRecoveryApi(session.access_token, {
-          authorizationToken: recoveryAuthToken,
-          currentSessionKeyHash,
-        }).catch(() => {});
-      }
+      // Atomic server-side recovery: validates & consumes OTP authorization, updates vault_configs,
+      // revokes other sessions, logs events, and dispatches security alert strictly together.
+      const result = await finalizeVaultRecoveryApi(session.access_token, {
+        authorizationToken: recoveryAuthToken,
+        currentSessionKeyHash,
+        expectedUpdatedAt: config.updatedAt,
+        kdfAlgorithm: updatedConfig.kdfAlgorithm,
+        kdfIterations: updatedConfig.kdfIterations,
+        kdfSalt: updatedConfig.kdfSalt,
+        wrappedVek: updatedConfig.wrappedVek,
+        wrapIv: updatedConfig.wrapIv,
+        encryptionVersion: updatedConfig.encryptionVersion,
+      });
 
       setRecoveryKeyInput('');
       setNewPassphrase('');
       setConfirmNewPassphrase('');
       setRecoveryAuthToken(null);
-      onUnlock(newVek, savedConfig);
+      onUnlock(newVek, result.config);
     } catch (err) {
       setError(
         err instanceof Error
@@ -250,23 +256,17 @@ export const VaultUnlockPage: React.FC<VaultUnlockPageProps> = ({
       return;
     }
 
+    const supabase = getSupabaseClient();
+    const sessionRes = supabase ? await supabase.auth.getSession() : null;
+    const accessToken = sessionRes?.data.session?.access_token;
+    if (!accessToken) {
+      setError('Active OAuth session required. Sign in again.');
+      return;
+    }
+
     setResetting(true);
     try {
-      await deleteEntireUserVault(config.userId);
-      await logNonSensitiveSecurityEvent(config.userId, 'vault_reset', {
-        eventSummary: 'Encrypted vault reset by account owner.',
-      }).catch(() => {});
-
-      const supabase = getSupabaseClient();
-      const sessionRes = supabase ? await supabase.auth.getSession() : null;
-      const token = sessionRes?.data.session?.access_token;
-      if (token) {
-        await dispatchClientSecurityEmail(token, {
-          template: 'security_alert',
-          eventKey: 'vault_reset',
-        });
-      }
-
+      await resetVaultApi(accessToken, 'RESET MY VAULT');
       onVaultReset?.();
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Unable to reset vault.');

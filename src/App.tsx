@@ -279,11 +279,18 @@ function LokApplicationShell() {
         setPreferences(prefs);
         setConfigLoaded(true);
       } catch {
+        if (currentSessionKeyHash) {
+          const revoked = await isCurrentSessionRevoked(userId, currentSessionKeyHash);
+          if (revoked) {
+            await handleSignOut();
+            return;
+          }
+        }
         setConfigError(true);
         setConfigLoaded(true);
       }
     },
-    []
+    [currentSessionKeyHash, handleSignOut]
   );
 
   // Fetch MFA assurance, session state, vault config, and preferences when authenticated
@@ -315,7 +322,7 @@ function LokApplicationShell() {
     };
   }, [session, refreshSecurityAndMfa]);
 
-  // Verify active session has not been remotely revoked when tab regains focus
+  // Verify active session has not been remotely revoked on focus, visibility change, or route navigation
   useEffect(() => {
     if (!session || !currentSessionKeyHash) return;
 
@@ -327,13 +334,14 @@ function LokApplicationShell() {
       }
     };
 
+    verifyNotRevoked();
     window.addEventListener('focus', verifyNotRevoked);
     document.addEventListener('visibilitychange', verifyNotRevoked);
     return () => {
       window.removeEventListener('focus', verifyNotRevoked);
       document.removeEventListener('visibilitychange', verifyNotRevoked);
     };
-  }, [session, currentSessionKeyHash, handleSignOut]);
+  }, [session, currentSessionKeyHash, pathname, handleSignOut]);
 
   // Load and decrypt items into memory when VEK is unlocked
   const loadAndDecryptVault = useCallback(

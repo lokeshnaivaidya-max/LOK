@@ -167,3 +167,68 @@ test('Rotating or revoking Recovery Key invalidates old keys while preserving le
   assert.ok(html.includes('Alice &lt;script&gt;alert(1)&lt;/script&gt;'));
   assert.ok(html.includes(secondKey));
 });
+
+test('Legacy v1 items remain decryptable when enrolling Recovery Key and after failed vs committed recovery', async () => {
+  const userId = '55555555-5555-4555-8555-555555555555';
+  const legacyPass = 'legacy-v1-vault-passphrase';
+  const { config: v1Config, vek: v1Vek } = await createVaultKeyMaterial(legacyPass, userId);
+
+  const legacyRecord: VaultItem = {
+    id: '66666666-6666-4666-8666-666666666666',
+    type: 'developer',
+    category: 'api_keys',
+    collectionId: null,
+    title: 'Production Stripe Key',
+    accountName: 'Billing',
+    username: 'dev-ops',
+    email: 'dev@example.com',
+    password: 'legacy-token-value',
+    apiKey: 'rk_test_legacy_999',
+    websiteUrl: 'https://dashboard.stripe.com',
+    notes: 'Existing v1 ciphertext record',
+    tags: ['legacy'],
+    customFields: [],
+    favorite: false,
+    trashedAt: null,
+    createdAt: '2025-12-01T00:00:00.000Z',
+    updatedAt: '2025-12-01T00:00:00.000Z',
+    passwordUpdatedAt: '2025-12-01T00:00:00.000Z',
+    revision: 2,
+  };
+
+  const encryptedLegacy = await encryptVaultItem(v1Vek, userId, legacyRecord);
+
+  // Enroll recovery key onto legacy v1 vault
+  const { config: enrolledCfg, recoveryKey } = await enrollOrRotateRecoveryKey(
+    legacyPass,
+    v1Config
+  );
+  // Existing item still unlocks via original passphrase
+  const unlockedBeforeRecovery = await unlockVaultKey(legacyPass, enrolledCfg);
+  const decBefore = await decryptVaultItem(unlockedBeforeRecovery, encryptedLegacy);
+  assert.equal(decBefore.apiKey, 'rk_test_legacy_999');
+
+  // Simulate local wrap preparation for a new passphrase, while server authorization rejects atomically:
+  // stored vault_config (enrolledCfg) stays unchanged so original passphrase still unlocks!
+  const recoveredDraft = await recoverVaultWithRecoveryKey(
+    recoveryKey,
+    'new-recovered-passphrase-2026',
+    enrolledCfg
+  );
+  assert.notEqual(recoveredDraft.config.wrappedVek, enrolledCfg.wrappedVek);
+
+  // Uncommitted server state still unlocks with original passphrase & decrypts legacy v1 item
+  const unlockedAfterAbortedServerCommit = await unlockVaultKey(legacyPass, enrolledCfg);
+  const decAfterAbort = await decryptVaultItem(unlockedAfterAbortedServerCommit, encryptedLegacy);
+  assert.equal(decAfterAbort.apiKey, 'rk_test_legacy_999');
+
+  // Committed server state unlocks strictly with new passphrase & decrypts legacy v1 item
+  await assert.rejects(unlockVaultKey(legacyPass, recoveredDraft.config));
+  const unlockedCommitted = await unlockVaultKey(
+    'new-recovered-passphrase-2026',
+    recoveredDraft.config
+  );
+  const decCommitted = await decryptVaultItem(unlockedCommitted, encryptedLegacy);
+  assert.equal(decCommitted.apiKey, 'rk_test_legacy_999');
+});
+

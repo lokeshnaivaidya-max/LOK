@@ -2,6 +2,7 @@ import crypto from 'node:crypto';
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 import { z } from 'zod';
 import {
+  assertSessionNotRevoked,
   checkUserHasVerifiedMfa,
   computeSessionBindingHash,
   enforcePersistentRateLimit,
@@ -25,6 +26,7 @@ export interface OtpVerifyDeps {
   getServiceClient?: typeof getSupabaseServiceClient;
   rateLimit?: typeof enforcePersistentRateLimit;
   hasMfa?: typeof checkUserHasVerifiedMfa;
+  checkSessionActive?: typeof assertSessionNotRevoked;
   getHmacSecret?: () => string | null;
   generateAuthToken?: () => string;
 }
@@ -62,6 +64,18 @@ export async function handleOtpVerify(
   );
   if (!verifiedUser) {
     res.status(401).json({ error: 'Authentication required to verify code.' });
+    return;
+  }
+
+  const sessionActive = await (deps.checkSessionActive ?? assertSessionNotRevoked)(
+    supabaseAdmin,
+    verifiedUser
+  );
+  if (!sessionActive) {
+    res.status(401).json({
+      code: 'session_revoked',
+      error: 'Your current session has been revoked. Sign in again.',
+    });
     return;
   }
 

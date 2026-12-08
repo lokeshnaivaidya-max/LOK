@@ -63,30 +63,29 @@ export async function fetchVaultConfig(userId: string): Promise<VaultConfigRecor
   return mapVaultConfigRow(data as Record<string, unknown>);
 }
 
-export async function saveVaultConfig(config: VaultConfigRecord): Promise<VaultConfigRecord> {
+export async function createInitialVaultConfig(
+  config: VaultConfigRecord
+): Promise<VaultConfigRecord> {
   const supabase = requireClient();
   const { data, error } = await supabase
     .from('vault_configs')
-    .upsert(
-      {
-        id: config.id,
-        user_id: config.userId,
-        kdf_algorithm: config.kdfAlgorithm,
-        kdf_iterations: config.kdfIterations,
-        kdf_salt: config.kdfSalt,
-        wrapped_vek: config.wrappedVek,
-        wrap_iv: config.wrapIv,
-        encryption_version: config.encryptionVersion,
-        recovery_wrapped_vek: config.recoveryWrappedVek ?? null,
-        recovery_wrap_iv: config.recoveryWrapIv ?? null,
-        recovery_kdf_salt: config.recoveryKdfSalt ?? null,
-        recovery_key_fingerprint: config.recoveryKeyFingerprint ?? null,
-        recovery_key_version: config.recoveryKeyVersion ?? 0,
-        recovery_enabled_at: config.recoveryEnabledAt ?? null,
-        recovery_rotated_at: config.recoveryRotatedAt ?? null,
-      },
-      { onConflict: 'user_id' }
-    )
+    .insert({
+      id: config.id,
+      user_id: config.userId,
+      kdf_algorithm: config.kdfAlgorithm,
+      kdf_iterations: config.kdfIterations,
+      kdf_salt: config.kdfSalt,
+      wrapped_vek: config.wrappedVek,
+      wrap_iv: config.wrapIv,
+      encryption_version: config.encryptionVersion,
+      recovery_wrapped_vek: config.recoveryWrappedVek ?? null,
+      recovery_wrap_iv: config.recoveryWrapIv ?? null,
+      recovery_kdf_salt: config.recoveryKdfSalt ?? null,
+      recovery_key_fingerprint: config.recoveryKeyFingerprint ?? null,
+      recovery_key_version: config.recoveryKeyVersion ?? 0,
+      recovery_enabled_at: config.recoveryEnabledAt ?? null,
+      recovery_rotated_at: config.recoveryRotatedAt ?? null,
+    })
     .select('*')
     .single();
 
@@ -336,22 +335,11 @@ export async function fetchUserSessions(
   }));
 }
 
-export async function revokeOtherUserSessionsRpc(keepSessionKeyHash: string): Promise<void> {
+export async function revokeOtherUserSessionsRpc(keepSessionKeyHash: string): Promise<number> {
   const supabase = requireClient();
-  const { error } = await supabase.rpc('revoke_other_user_sessions', {
+  const { data, error } = await supabase.rpc('revoke_other_user_sessions', {
     p_keep_session_key_hash: keepSessionKeyHash,
   });
   if (error) throw new Error(error.message);
-}
-
-export async function deleteEntireUserVault(userId: string): Promise<void> {
-  const supabase = requireClient();
-  const [itemsRes, colsRes, cfgRes] = await Promise.all([
-    supabase.from('vault_items').delete().eq('user_id', userId),
-    supabase.from('vault_collections').delete().eq('user_id', userId),
-    supabase.from('vault_configs').delete().eq('user_id', userId),
-  ]);
-  if (itemsRes.error) throw new Error(itemsRes.error.message);
-  if (colsRes.error) throw new Error(colsRes.error.message);
-  if (cfgRes.error) throw new Error(cfgRes.error.message);
+  return Number(data ?? 0);
 }

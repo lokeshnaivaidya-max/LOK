@@ -2,14 +2,17 @@ import type { VercelRequest, VercelResponse } from '@vercel/node';
 import { z } from 'zod';
 import { SERVER_SECURITY_EVENT_CATALOG } from '../src/lib/email/templates';
 import {
+  assertSessionNotRevoked,
   checkUserHasVerifiedMfa,
   computeSessionBindingHash,
   dispatchLokEmailViaSmtp,
+  enforcePersistentRateLimit,
+  getClientIpHash,
   getOtpHmacSecret,
   getSupabaseServiceClient,
   hmacSha256Hex,
   isPayloadWithinLimit,
-  sha256Hex,
+  mapRpcVaultConfigRow,
   validateRequestOrigin,
   verifySupabaseBearerUser,
 } from './_lib/securityServer';
@@ -17,13 +20,22 @@ import {
 const recoveryCompleteSchema = z.object({
   authorizationToken: z.string().min(16).max(256),
   currentSessionKeyHash: z.string().length(64).optional(),
+  expectedUpdatedAt: z.string().min(10).max(64).optional(),
+  kdfAlgorithm: z.literal('PBKDF2-SHA256'),
+  kdfIterations: z.number().int().min(300_000).max(5_000_000),
+  kdfSalt: z.string().min(16).max(256),
+  wrappedVek: z.string().min(24).max(1024),
+  wrapIv: z.string().min(12).max(128),
+  encryptionVersion: z.number().int().min(1).max(10).default(1),
 });
 
 export interface RecoveryCompleteDeps {
   verifyUser?: typeof verifySupabaseBearerUser;
   getServiceClient?: typeof getSupabaseServiceClient;
   dispatchEmail?: typeof dispatchLokEmailViaSmtp;
+  rateLimit?: typeof enforcePersistentRateLimit;
   hasMfa?: typeof checkUserHasVerifiedMfa;
+  checkSessionActive?: typeof assertSessionNotRevoked;
   getHmacSecret?: () => string | null;
 }
 
@@ -38,7 +50,7 @@ export async function handleRecoveryComplete(
     return;
   }
 
-  if (!isPayloadWithinLimit(req, 4096)) {
+  if (!isPayloadWithinLimit(req, 8192)) {
     res.status(413).json({ error: 'Request payload too large.' });
     return;
   }
@@ -63,9 +75,23 @@ export async function handleRecoveryComplete(
     return;
   }
 
+  const sessionActive = await (deps.checkSessionActive ?? assertSessionNotRevoked)(
+    supabaseAdmin,
+    verifiedUser
+  );
+  if (!sessionActive) {
+    res.status(401).json({
+      code: 'session_revoked',
+      error: 'Your session has been revoked. Sign in again to continue.',
+    });
+    return;
+  }
+
   const parsed = recoveryCompleteSchema.safeParse(req.body);
   if (!parsed.success) {
-    res.status(400).json({ error: 'Valid recovery authorization token is required.' });
+    res.status(400).json({
+      error: parsed.error.issues[0]?.message || 'Valid recovery token and encrypted key wrap payload are required.',
+    });
     return;
   }
 
@@ -74,46 +100,99 @@ export async function handleRecoveryComplete(
     verifiedUser.id
   );
   if (mfaEnrolled && verifiedUser.aal !== 'aal2') {
-    res.status(403).json({ error: 'Two-factor verification required.' });
+    res.status(403).json({
+      code: 'mfa_required',
+      error: 'Two-factor verification required.',
+    });
+    return;
+  }
+
+  const rateLimitFn = deps.rateLimit ?? enforcePersistentRateLimit;
+  const ipHash = getClientIpHash(req, hmacSecret);
+  try {
+    const [acctRate, ipRate] = await Promise.all([
+      rateLimitFn(supabaseAdmin, `rec_comp:user:${verifiedUser.id}`, 900, 10),
+      rateLimitFn(supabaseAdmin, `rec_comp:ip:${ipHash}`, 900, 20),
+    ]);
+    if (!acctRate.allowed || !ipRate.allowed) {
+      res.status(429).json({ error: 'Too many recovery attempts. Wait and try again.' });
+      return;
+    }
+  } catch {
+    res.status(503).json({ error: 'Rate limiting service unavailable.' });
     return;
   }
 
   const sessionBindingHash = computeSessionBindingHash(verifiedUser);
+  if (
+    parsed.data.currentSessionKeyHash &&
+    verifiedUser.sessionId &&
+    parsed.data.currentSessionKeyHash !== sessionBindingHash
+  ) {
+    res.status(403).json({ error: 'Session binding mismatch.' });
+    return;
+  }
+
+  const keepSessionHash = parsed.data.currentSessionKeyHash || sessionBindingHash;
   const tokenHmac = hmacSha256Hex(hmacSecret, parsed.data.authorizationToken);
 
-  const { data: consumed, error: consumeErr } = await supabaseAdmin.rpc(
-    'consume_action_authorization',
+  const { data: rpcData, error: rpcErr } = await supabaseAdmin.rpc(
+    'complete_vault_recovery_atomic',
     {
       p_user_id: verifiedUser.id,
-      p_purpose: 'vault_recovery',
       p_token_hmac: tokenHmac,
       p_session_binding_hash: sessionBindingHash,
+      p_keep_session_key_hash: keepSessionHash,
+      p_kdf_algorithm: parsed.data.kdfAlgorithm,
+      p_kdf_iterations: parsed.data.kdfIterations,
+      p_kdf_salt: parsed.data.kdfSalt,
+      p_wrapped_vek: parsed.data.wrappedVek,
+      p_wrap_iv: parsed.data.wrapIv,
+      p_encryption_version: parsed.data.encryptionVersion,
+      p_expected_updated_at: parsed.data.expectedUpdatedAt ?? null,
     }
   );
 
-  if (consumeErr || !consumed) {
+  if (rpcErr) {
+    res.status(500).json({ error: 'Unable to finalize vault recovery atomically.' });
+    return;
+  }
+
+  const row = (Array.isArray(rpcData) ? rpcData[0] : rpcData) as Record<string, unknown> | undefined;
+  if (!row || !row.ok) {
+    const errCode = String(row?.error_code || 'invalid_authorization');
+    if (errCode === 'session_revoked') {
+      res.status(401).json({
+        code: 'session_revoked',
+        error: 'Your session has been revoked. Sign in again.',
+      });
+      return;
+    }
+    if (errCode === 'vault_config_conflict') {
+      res.status(409).json({
+        code: 'vault_config_conflict',
+        error: 'Your vault configuration changed concurrently. Reload and retry recovery.',
+      });
+      return;
+    }
+    if (errCode === 'recovery_not_configured' || errCode === 'vault_not_found') {
+      res.status(403).json({
+        code: errCode,
+        error: 'Personal Recovery Key is not configured for this vault.',
+      });
+      return;
+    }
     res.status(403).json({
+      code: 'invalid_authorization',
       error: 'Recovery authorization token is missing, expired, or already used.',
     });
     return;
   }
 
-  // Revoke other recorded application sessions
-  const keepHash =
-    parsed.data.currentSessionKeyHash ||
-    sha256Hex(verifiedUser.sessionId || verifiedUser.bearerToken);
+  const revokedCount = Number(row.revoked_sessions_count ?? 0);
+  const savedConfig = mapRpcVaultConfigRow(row);
 
-  await supabaseAdmin
-    .from('user_sessions')
-    .update({
-      revoked_at: new Date().toISOString(),
-      revoked_scope: 'recovery',
-    })
-    .eq('user_id', verifiedUser.id)
-    .is('revoked_at', null)
-    .neq('session_key_hash', keepHash);
-
-  // Also sign out other Supabase Auth sessions upstream
+  // Upstream Supabase session sign-out for other devices (non-fatal since DB sessions are already revoked)
   let upstreamRevoked = false;
   try {
     const { error: signOutErr } = await supabaseAdmin.auth.admin.signOut(
@@ -125,20 +204,7 @@ export async function handleRecoveryComplete(
     upstreamRevoked = false;
   }
 
-  // Record non-sensitive security events
-  await supabaseAdmin.from('security_events').insert([
-    {
-      user_id: verifiedUser.id,
-      event_type: 'passphrase_recovered',
-      event_summary: 'Vault passphrase recovered with Personal Recovery Key.',
-    },
-    {
-      user_id: verifiedUser.id,
-      event_type: 'sessions_revoked',
-      event_summary: 'Other sessions signed out following vault recovery.',
-    },
-  ]);
-
+  // Send recovery notification ONLY after atomic commit succeeds
   let emailSent = false;
   try {
     const spec = SERVER_SECURITY_EVENT_CATALOG.passphrase_recovered;
@@ -155,7 +221,9 @@ export async function handleRecoveryComplete(
 
   res.status(200).json({
     ok: true,
-    otherSessionsRevoked: true,
+    config: savedConfig,
+    otherSessionsRevoked: revokedCount > 0,
+    otherSessionsRevokedCount: revokedCount,
     upstreamSessionsRevoked: upstreamRevoked,
     emailSent,
   });

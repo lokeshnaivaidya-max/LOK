@@ -1,6 +1,7 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 import { z } from 'zod';
 import {
+  assertSessionNotRevoked,
   checkUserHasVerifiedMfa,
   computeSessionBindingHash,
   dispatchLokEmailViaSmtp,
@@ -32,6 +33,7 @@ export interface OtpRequestDeps {
   dispatchEmail?: typeof dispatchLokEmailViaSmtp;
   rateLimit?: typeof enforcePersistentRateLimit;
   hasMfa?: typeof checkUserHasVerifiedMfa;
+  checkSessionActive?: typeof assertSessionNotRevoked;
   generateOtp?: () => string;
   getHmacSecret?: () => string | null;
 }
@@ -74,6 +76,18 @@ export async function handleOtpRequest(
 
   if (!verifiedUser.emailConfirmed) {
     res.status(403).json({ error: 'A verified account email address is required.' });
+    return;
+  }
+
+  const sessionActive = await (deps.checkSessionActive ?? assertSessionNotRevoked)(
+    supabaseAdmin,
+    verifiedUser
+  );
+  if (!sessionActive) {
+    res.status(401).json({
+      code: 'session_revoked',
+      error: 'Your current session has been revoked. Sign in again.',
+    });
     return;
   }
 

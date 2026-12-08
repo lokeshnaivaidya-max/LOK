@@ -7,7 +7,8 @@ import { handleOtpVerify } from '../api/otp-verify';
 import { handleRecoveryComplete } from '../api/recovery-complete';
 import { handleDeleteAccount } from '../api/delete-account';
 import { handleSendEmail } from '../api/send-email';
-import { hmacSha256Hex } from '../api/_lib/securityServer';
+import { handleVaultConfigMutation } from '../api/vault-config';
+import { assertSessionNotRevoked, hmacSha256Hex } from '../api/_lib/securityServer';
 
 function createMockRes() {
   const state: {
@@ -53,6 +54,38 @@ function createMockReq(opts: {
   } as unknown as VercelRequest;
 }
 
+function createActiveSessionAdmin(extra: Record<string, unknown> = {}) {
+  return {
+    from: (table: string) => {
+      if (table === 'user_sessions') {
+        return {
+          select: () => ({
+            eq: () => ({
+              eq: () => ({
+                maybeSingle: async () => ({ data: { revoked_at: null }, error: null }),
+              }),
+            }),
+          }),
+        };
+      }
+      if (table === 'user_preferences') {
+        return {
+          select: () => ({
+            eq: () => ({
+              maybeSingle: async () => ({
+                data: { email_security_alerts: true, email_new_device_alerts: true },
+                error: null,
+              }),
+            }),
+          }),
+        };
+      }
+      return {};
+    },
+    ...extra,
+  } as never;
+}
+
 const HMAC_SECRET = 'test-hmac-secret-at-least-32-bytes-long-key';
 const TEST_USER = {
   id: '11111111-1111-4111-8111-111111111111',
@@ -63,6 +96,142 @@ const TEST_USER = {
   sessionId: 'sess-alpha',
   bearerToken: 'mock-jwt',
 };
+
+const VALID_RECOVERY_WRAP = {
+  authorizationToken: 'a'.repeat(32),
+  kdfAlgorithm: 'PBKDF2-SHA256' as const,
+  kdfIterations: 600_000,
+  kdfSalt: 's'.repeat(24),
+  wrappedVek: 'w'.repeat(48),
+  wrapIv: 'i'.repeat(16),
+  encryptionVersion: 1,
+};
+
+test('assertSessionNotRevoked rejects revoked sessions and DB lookup failures cleanly (fail-closed)', async () => {
+  const revokedAdmin = {
+    from: () => ({
+      select: () => ({
+        eq: () => ({
+          eq: () => ({
+            maybeSingle: async () => ({
+              data: { revoked_at: '2026-12-08T08:00:00.000Z' },
+              error: null,
+            }),
+          }),
+        }),
+      }),
+    }),
+  } as never;
+  assert.equal(await assertSessionNotRevoked(revokedAdmin, TEST_USER), false);
+
+  const errorAdmin = {
+    from: () => ({
+      select: () => ({
+        eq: () => ({
+          eq: () => ({
+            maybeSingle: async () => ({
+              data: null,
+              error: { message: 'connection failed' },
+            }),
+          }),
+        }),
+      }),
+    }),
+  } as never;
+  assert.equal(await assertSessionNotRevoked(errorAdmin, TEST_USER), false);
+
+  const activeAdmin = createActiveSessionAdmin();
+  assert.equal(await assertSessionNotRevoked(activeAdmin, TEST_USER), true);
+});
+
+test('All protected /api/* routes reject revoked sessions with HTTP 401 session_revoked', async () => {
+  const revokedAdmin = {
+    from: () => ({
+      select: () => ({
+        eq: () => ({
+          eq: () => ({
+            maybeSingle: async () => ({
+              data: { revoked_at: '2026-12-08T08:00:00.000Z' },
+              error: null,
+            }),
+          }),
+        }),
+      }),
+    }),
+  } as never;
+
+  {
+    const { res, state } = createMockRes();
+    await handleOtpRequest(
+      createMockReq({ body: { purpose: 'vault_recovery' } }),
+      res,
+      { getHmacSecret: () => HMAC_SECRET, getServiceClient: () => revokedAdmin, verifyUser: async () => TEST_USER }
+    );
+    assert.equal(state.statusCode, 401);
+    assert.equal(state.body?.code, 'session_revoked');
+  }
+
+  {
+    const { res, state } = createMockRes();
+    await handleOtpVerify(
+      createMockReq({
+        body: {
+          challengeId: 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb',
+          purpose: 'vault_recovery',
+          code: '123456',
+        },
+      }),
+      res,
+      { getHmacSecret: () => HMAC_SECRET, getServiceClient: () => revokedAdmin, verifyUser: async () => TEST_USER }
+    );
+    assert.equal(state.statusCode, 401);
+    assert.equal(state.body?.code, 'session_revoked');
+  }
+
+  {
+    const { res, state } = createMockRes();
+    await handleRecoveryComplete(
+      createMockReq({ body: VALID_RECOVERY_WRAP }),
+      res,
+      { getHmacSecret: () => HMAC_SECRET, getServiceClient: () => revokedAdmin, verifyUser: async () => TEST_USER }
+    );
+    assert.equal(state.statusCode, 401);
+    assert.equal(state.body?.code, 'session_revoked');
+  }
+
+  {
+    const { res, state } = createMockRes();
+    await handleVaultConfigMutation(
+      createMockReq({ body: { action: 'recovery_key_revoke' } }),
+      res,
+      { getServiceClient: () => revokedAdmin, verifyUser: async () => TEST_USER }
+    );
+    assert.equal(state.statusCode, 401);
+    assert.equal(state.body?.code, 'session_revoked');
+  }
+
+  {
+    const { res, state } = createMockRes();
+    await handleDeleteAccount(
+      createMockReq({ body: { authorizationToken: 'a'.repeat(32), confirmationPhrase: 'DELETE MY ACCOUNT' } }),
+      res,
+      { getHmacSecret: () => HMAC_SECRET, getServiceClient: () => revokedAdmin, verifyUser: async () => TEST_USER }
+    );
+    assert.equal(state.statusCode, 401);
+    assert.equal(state.body?.code, 'session_revoked');
+  }
+
+  {
+    const { res, state } = createMockRes();
+    await handleSendEmail(
+      createMockReq({ body: { template: 'security_alert', eventKey: 'mfa_enabled' } }),
+      res,
+      { getServiceClient: () => revokedAdmin, verifyUser: async () => TEST_USER }
+    );
+    assert.equal(state.statusCode, 401);
+    assert.equal(state.body?.code, 'session_revoked');
+  }
+});
 
 test('/api/otp-request enforces origin, MFA AAL2, 60s cooldown, and HMAC-hashed OTP issuance', async () => {
   // 1. Rejects untrusted origin
@@ -83,7 +252,7 @@ test('/api/otp-request enforces origin, MFA AAL2, 60s cooldown, and HMAC-hashed 
       res,
       {
         getHmacSecret: () => HMAC_SECRET,
-        getServiceClient: () => ({} as never),
+        getServiceClient: () => createActiveSessionAdmin(),
         verifyUser: async () => TEST_USER,
         hasMfa: async () => true,
       }
@@ -96,7 +265,7 @@ test('/api/otp-request enforces origin, MFA AAL2, 60s cooldown, and HMAC-hashed 
   let issuedRpcArgs: Record<string, unknown> = {};
   let emailedOtp: string | undefined;
   {
-    const mockAdmin = {
+    const mockAdmin = createActiveSessionAdmin({
       rpc: async (fn: string, args: Record<string, unknown>) => {
         if (fn === 'issue_otp_challenge') {
           issuedRpcArgs = args;
@@ -113,7 +282,7 @@ test('/api/otp-request enforces origin, MFA AAL2, 60s cooldown, and HMAC-hashed 
         }
         return { data: null, error: null };
       },
-    } as never;
+    });
 
     const { res, state } = createMockRes();
     await handleOtpRequest(
@@ -146,12 +315,12 @@ test('/api/otp-request enforces origin, MFA AAL2, 60s cooldown, and HMAC-hashed 
 
   // 4. Enforces cooldown 429 when DB reports cooldown_remaining_seconds > 0
   {
-    const mockAdmin = {
+    const mockAdmin = createActiveSessionAdmin({
       rpc: async () => ({
         data: [{ challenge_id: null, expires_at: null, cooldown_remaining_seconds: 42 }],
         error: null,
       }),
-    } as never;
+    });
     const { res, state } = createMockRes();
     await handleOtpRequest(
       createMockReq({ body: { purpose: 'vault_recovery' } }),
@@ -174,7 +343,7 @@ test('/api/otp-verify validates single-use consumption, max attempt lockout, and
 
   // Wrong code -> increments attempts, returns remainingAttempts
   {
-    const mockAdmin = {
+    const mockAdmin = createActiveSessionAdmin({
       rpc: async () => ({
         data: [
           {
@@ -186,7 +355,7 @@ test('/api/otp-verify validates single-use consumption, max attempt lockout, and
         ],
         error: null,
       }),
-    } as never;
+    });
     const { res, state } = createMockRes();
     await handleOtpVerify(
       createMockReq({ body: { challengeId, purpose: 'vault_recovery', code: '000000' } }),
@@ -205,7 +374,7 @@ test('/api/otp-verify validates single-use consumption, max attempt lockout, and
 
   // Max attempts exceeded -> HTTP 429
   {
-    const mockAdmin = {
+    const mockAdmin = createActiveSessionAdmin({
       rpc: async () => ({
         data: [
           {
@@ -217,7 +386,7 @@ test('/api/otp-verify validates single-use consumption, max attempt lockout, and
         ],
         error: null,
       }),
-    } as never;
+    });
     const { res, state } = createMockRes();
     await handleOtpVerify(
       createMockReq({ body: { challengeId, purpose: 'vault_recovery', code: '111111' } }),
@@ -237,7 +406,7 @@ test('/api/otp-verify validates single-use consumption, max attempt lockout, and
   {
     let passedAuthTokenHmac: string | undefined;
     const rawToken = crypto.randomBytes(32).toString('base64url');
-    const mockAdmin = {
+    const mockAdmin = createActiveSessionAdmin({
       rpc: async (_fn: string, args: Record<string, unknown>) => {
         passedAuthTokenHmac = String(args.p_auth_token_hmac);
         return {
@@ -252,7 +421,7 @@ test('/api/otp-verify validates single-use consumption, max attempt lockout, and
           error: null,
         };
       },
-    } as never;
+    });
 
     const { res, state } = createMockRes();
     await handleOtpVerify(
@@ -273,26 +442,254 @@ test('/api/otp-verify validates single-use consumption, max attempt lockout, and
   }
 });
 
-test('/api/recovery-complete and /api/delete-account reject unconsumed/mismatched tokens and succeed with atomic consumption', async () => {
-  // Recovery complete rejects invalid/expired auth token
+test('/api/recovery-complete is atomic, rejects failed/expired/conflicting recovery without emailing, and succeeds cleanly', async () => {
+  // 1. Missing re-wrapped vault key fields -> HTTP 400
   {
-    const mockAdmin = {
-      rpc: async () => ({ data: false, error: null }),
-    } as never;
     const { res, state } = createMockRes();
     await handleRecoveryComplete(
       createMockReq({ body: { authorizationToken: 'a'.repeat(32) } }),
       res,
       {
         getHmacSecret: () => HMAC_SECRET,
+        getServiceClient: () => createActiveSessionAdmin(),
+        verifyUser: async () => TEST_USER,
+      }
+    );
+    assert.equal(state.statusCode, 400);
+  }
+
+  // 2. Expired or reused token -> HTTP 403 & ZERO email dispatched
+  {
+    let emailDispatched = false;
+    const mockAdmin = createActiveSessionAdmin({
+      rpc: async () => ({
+        data: [{ ok: false, error_code: 'invalid_authorization', revoked_sessions_count: 0 }],
+        error: null,
+      }),
+    });
+    const { res, state } = createMockRes();
+    await handleRecoveryComplete(
+      createMockReq({ body: VALID_RECOVERY_WRAP }),
+      res,
+      {
+        getHmacSecret: () => HMAC_SECRET,
         getServiceClient: () => mockAdmin,
         verifyUser: async () => TEST_USER,
         hasMfa: async () => false,
+        rateLimit: async () => ({ allowed: true, retryAfterSeconds: 0 }),
+        dispatchEmail: async () => {
+          emailDispatched = true;
+          return { messageId: '<never>' };
+        },
       }
     );
     assert.equal(state.statusCode, 403);
+    assert.equal(state.body?.code, 'invalid_authorization');
+    assert.equal(emailDispatched, false);
   }
 
+  // 3. Concurrent config conflict -> HTTP 409 & ZERO email dispatched
+  {
+    let emailDispatched = false;
+    const mockAdmin = createActiveSessionAdmin({
+      rpc: async () => ({
+        data: [{ ok: false, error_code: 'vault_config_conflict', revoked_sessions_count: 0 }],
+        error: null,
+      }),
+    });
+    const { res, state } = createMockRes();
+    await handleRecoveryComplete(
+      createMockReq({ body: { ...VALID_RECOVERY_WRAP, expectedUpdatedAt: '2026-01-01T00:00:00Z' } }),
+      res,
+      {
+        getHmacSecret: () => HMAC_SECRET,
+        getServiceClient: () => mockAdmin,
+        verifyUser: async () => TEST_USER,
+        hasMfa: async () => false,
+        rateLimit: async () => ({ allowed: true, retryAfterSeconds: 0 }),
+        dispatchEmail: async () => {
+          emailDispatched = true;
+          return { messageId: '<never>' };
+        },
+      }
+    );
+    assert.equal(state.statusCode, 409);
+    assert.equal(state.body?.code, 'vault_config_conflict');
+    assert.equal(emailDispatched, false);
+  }
+
+  // 4. Successful atomic recovery returns authoritative VaultConfigRecord, tracks accurate revokedCount, and dispatches security alert
+  {
+    let rpcName = '';
+    let rpcArgs: Record<string, unknown> = {};
+    let emailedAction = '';
+    let upstreamScope = '';
+
+    const mockAdmin = createActiveSessionAdmin({
+      rpc: async (fn: string, args: Record<string, unknown>) => {
+        rpcName = fn;
+        rpcArgs = args;
+        return {
+          data: [
+            {
+              ok: true,
+              error_code: 'ok',
+              revoked_sessions_count: 2,
+              config_id: 'cfg-1',
+              config_user_id: TEST_USER.id,
+              config_kdf_algorithm: 'PBKDF2-SHA256',
+              config_kdf_iterations: 600_000,
+              config_kdf_salt: VALID_RECOVERY_WRAP.kdfSalt,
+              config_wrapped_vek: VALID_RECOVERY_WRAP.wrappedVek,
+              config_wrap_iv: VALID_RECOVERY_WRAP.wrapIv,
+              config_encryption_version: 1,
+              config_recovery_wrapped_vek: 'rwv'.repeat(12),
+              config_recovery_wrap_iv: 'riv'.repeat(6),
+              config_recovery_kdf_salt: 'rks'.repeat(8),
+              config_recovery_key_fingerprint: 'AA:BB:CC:DD:EE:FF',
+              config_recovery_key_version: 1,
+              config_recovery_enabled_at: '2026-01-01T00:00:00.000Z',
+              config_recovery_rotated_at: null,
+              config_created_at: '2026-01-01T00:00:00.000Z',
+              config_updated_at: '2026-12-08T08:40:00.000Z',
+            },
+          ],
+          error: null,
+        };
+      },
+      auth: {
+        admin: {
+          signOut: async (_token: string, scope: string) => {
+            upstreamScope = scope;
+            return { error: null };
+          },
+        },
+      },
+    });
+
+    const { res, state } = createMockRes();
+    await handleRecoveryComplete(
+      createMockReq({ body: VALID_RECOVERY_WRAP }),
+      res,
+      {
+        getHmacSecret: () => HMAC_SECRET,
+        getServiceClient: () => mockAdmin,
+        verifyUser: async () => TEST_USER,
+        hasMfa: async () => false,
+        rateLimit: async () => ({ allowed: true, retryAfterSeconds: 0 }),
+        dispatchEmail: async (p) => {
+          emailedAction = p.alertAction || '';
+          return { messageId: '<rec-ok>' };
+        },
+      }
+    );
+
+    assert.equal(state.statusCode, 200);
+    assert.equal(rpcName, 'complete_vault_recovery_atomic');
+    assert.equal(rpcArgs.p_wrapped_vek, VALID_RECOVERY_WRAP.wrappedVek);
+    assert.equal(upstreamScope, 'others');
+    assert.equal(state.body?.otherSessionsRevoked, true);
+    assert.equal(state.body?.otherSessionsRevokedCount, 2);
+    assert.equal((state.body?.config as Record<string, unknown>)?.id, 'cfg-1');
+    assert.ok(emailedAction.includes('recovered'));
+  }
+});
+
+test('/api/vault-config enforces MFA, atomic RPC mutations, conflict detection, and vault_reset notifications', async () => {
+  // Passphrase rotation calls update_vault_config_server and emails only on commit
+  let emailedCount = 0;
+  const mockAdmin = createActiveSessionAdmin({
+    rpc: async (fn: string, args: Record<string, unknown>) => {
+      assert.equal(fn, 'update_vault_config_server');
+      assert.equal(args.p_action, 'passphrase_rotate');
+      return {
+        data: [
+          {
+            ok: true,
+            error_code: 'ok',
+            recorded_event_type: 'passphrase_rotated',
+            config_id: 'cfg-1',
+            config_user_id: TEST_USER.id,
+            config_kdf_algorithm: 'PBKDF2-SHA256',
+            config_kdf_iterations: 600_000,
+            config_kdf_salt: VALID_RECOVERY_WRAP.kdfSalt,
+            config_wrapped_vek: VALID_RECOVERY_WRAP.wrappedVek,
+            config_wrap_iv: VALID_RECOVERY_WRAP.wrapIv,
+            config_encryption_version: 1,
+            config_recovery_wrapped_vek: null,
+            config_recovery_wrap_iv: null,
+            config_recovery_kdf_salt: null,
+            config_recovery_key_fingerprint: null,
+            config_recovery_key_version: 0,
+            config_recovery_enabled_at: null,
+            config_recovery_rotated_at: null,
+            config_created_at: '2026-01-01T00:00:00.000Z',
+            config_updated_at: '2026-12-08T08:41:00.000Z',
+          },
+        ],
+        error: null,
+      };
+    },
+  });
+
+  const { res, state } = createMockRes();
+  await handleVaultConfigMutation(
+    createMockReq({
+      body: {
+        action: 'passphrase_rotate',
+        kdfAlgorithm: 'PBKDF2-SHA256',
+        kdfIterations: 600_000,
+        kdfSalt: VALID_RECOVERY_WRAP.kdfSalt,
+        wrappedVek: VALID_RECOVERY_WRAP.wrappedVek,
+        wrapIv: VALID_RECOVERY_WRAP.wrapIv,
+        encryptionVersion: 1,
+      },
+    }),
+    res,
+    {
+      getServiceClient: () => mockAdmin,
+      verifyUser: async () => TEST_USER,
+      hasMfa: async () => false,
+      rateLimit: async () => ({ allowed: true, retryAfterSeconds: 0 }),
+      dispatchEmail: async () => {
+        emailedCount += 1;
+        return { messageId: '<rot-1>' };
+      },
+    }
+  );
+  assert.equal(state.statusCode, 200);
+  assert.equal(emailedCount, 1);
+
+  // Vault reset calls reset_user_vault_atomic and dispatches vault_reset notice
+  let resetNoticeHeading = '';
+  const resetAdmin = createActiveSessionAdmin({
+    rpc: async (fn: string, args: Record<string, unknown>) => {
+      assert.equal(fn, 'reset_user_vault_atomic');
+      assert.equal(args.p_user_id, TEST_USER.id);
+      return { data: true, error: null };
+    },
+  });
+  const resetRes = createMockRes();
+  await handleVaultConfigMutation(
+    createMockReq({ body: { action: 'vault_reset', confirmationPhrase: 'RESET MY VAULT' } }),
+    resetRes.res,
+    {
+      getServiceClient: () => resetAdmin,
+      verifyUser: async () => TEST_USER,
+      hasMfa: async () => false,
+      rateLimit: async () => ({ allowed: true, retryAfterSeconds: 0 }),
+      dispatchEmail: async (p) => {
+        resetNoticeHeading = p.noticeHeading || '';
+        return { messageId: '<rst-1>' };
+      },
+    }
+  );
+  assert.equal(resetRes.state.statusCode, 200);
+  assert.equal(resetRes.state.body?.vaultReset, true);
+  assert.ok(resetNoticeHeading.includes('reset'));
+});
+
+test('/api/delete-account rejects missing phrase and purges tables + auth user before email', async () => {
   // Delete account rejects missing confirmation phrase before hitting DB
   {
     const { res, state } = createMockRes();
@@ -301,7 +698,7 @@ test('/api/recovery-complete and /api/delete-account reject unconsumed/mismatche
       res,
       {
         getHmacSecret: () => HMAC_SECRET,
-        getServiceClient: () => ({} as never),
+        getServiceClient: () => createActiveSessionAdmin(),
         verifyUser: async () => TEST_USER,
       }
     );
@@ -316,14 +713,33 @@ test('/api/recovery-complete and /api/delete-account reject unconsumed/mismatche
         callOrder.push(`rpc:${fn}`);
         return { data: true, error: null };
       },
-      from: (table: string) => ({
-        delete: () => ({
-          eq: async () => {
-            callOrder.push(`delete:${table}`);
-            return { error: null };
-          },
-        }),
-      }),
+      from: (table: string) => {
+        if (table === 'user_sessions') {
+          return {
+            select: () => ({
+              eq: () => ({
+                eq: () => ({
+                  maybeSingle: async () => ({ data: { revoked_at: null }, error: null }),
+                }),
+              }),
+            }),
+            delete: () => ({
+              eq: async () => {
+                callOrder.push(`delete:${table}`);
+                return { error: null };
+              },
+            }),
+          };
+        }
+        return {
+          delete: () => ({
+            eq: async () => {
+              callOrder.push(`delete:${table}`);
+              return { error: null };
+            },
+          }),
+        };
+      },
       auth: {
         admin: {
           deleteUser: async (uid: string) => {
@@ -375,7 +791,7 @@ test('/api/send-email blocks arbitrary client HTML/OTP/recipient injection and d
       }),
       res,
       {
-        getServiceClient: () => ({} as never),
+        getServiceClient: () => createActiveSessionAdmin(),
         verifyUser: async () => TEST_USER,
       }
     );
@@ -384,16 +800,9 @@ test('/api/send-email blocks arbitrary client HTML/OTP/recipient injection and d
 
   // Welcome email dedup skips second send cleanly
   {
-    const mockAdmin = {
-      from: () => ({
-        select: () => ({
-          eq: () => ({
-            maybeSingle: async () => ({ data: { email_security_alerts: true, email_new_device_alerts: true }, error: null }),
-          }),
-        }),
-      }),
+    const mockAdmin = createActiveSessionAdmin({
       rpc: async () => ({ data: false, error: null }),
-    } as never;
+    });
 
     const { res, state } = createMockRes();
     let emailCalled = false;

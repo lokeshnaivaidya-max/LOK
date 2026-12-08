@@ -22,13 +22,20 @@ test('parseDeviceMetadata parses Windows/macOS/Linux/iOS/Android browsers accura
   assert.equal(iphoneSafari.browserName, 'Safari');
 });
 
-test('SQL security migrations enforce AAL2 RLS, service_role OTP isolation, and hardened search_path', () => {
+test('SQL security migrations enforce AAL2 RLS, active-session RLS, atomic recovery, and strict table/RPC grants', () => {
   const m1 = fs.readFileSync(
     path.resolve(process.cwd(), 'supabase/migrations/20260102000001_lok_recovery_sessions_and_mfa.sql'),
     'utf8'
   );
   const m2 = fs.readFileSync(
     path.resolve(process.cwd(), 'supabase/migrations/20260102000002_lok_otp_rate_limits_and_hardening.sql'),
+    'utf8'
+  );
+  const m3 = fs.readFileSync(
+    path.resolve(
+      process.cwd(),
+      'supabase/migrations/20260102000003_lok_atomic_recovery_and_session_enforcement.sql'
+    ),
     'utf8'
   );
 
@@ -40,8 +47,33 @@ test('SQL security migrations enforce AAL2 RLS, service_role OTP isolation, and 
   assert.ok(m2.includes('otp_challenges'));
   assert.ok(m2.includes('action_authorizations'));
   assert.ok(m2.includes('revoke all on table public.otp_challenges from anon, authenticated'));
+  assert.ok(m2.includes('revoke all on table public.action_authorizations from anon, authenticated'));
+  assert.ok(m2.includes('revoke all on table public.api_rate_limits from anon, authenticated'));
+  assert.ok(m2.includes('revoke all on table public.email_dispatch_log from anon, authenticated'));
   assert.ok(m2.includes('verify_and_consume_otp_challenge'));
   assert.ok(m2.includes('for update'));
+
+  // Migration 03 / 04 hardening checks
+  assert.ok(m3.includes('public.user_session_is_active()'));
+  assert.ok(m3.includes('public.is_current_session_active()'));
+  assert.ok(m3.includes('revoke delete on table public.user_sessions from anon, authenticated'));
+  assert.ok(m3.includes('revoke update, delete on table public.vault_configs from anon, authenticated'));
+  assert.ok(m3.includes('revoke update, delete on table public.security_events from anon, authenticated'));
+  assert.ok(m3.includes('guard_user_session_update()'));
+  assert.ok(m3.includes('guard_user_profile_update()'));
+  assert.ok(m3.includes('log_vault_initialized_event()'));
+  assert.ok(m3.includes('complete_vault_recovery_atomic('));
+  assert.ok(m3.includes('update_vault_config_server('));
+  assert.ok(m3.includes('reset_user_vault_atomic('));
+  assert.ok(
+    m3.includes(
+      'revoke all on function public.complete_vault_recovery_atomic(\n  uuid, text, text, text, text, integer, text, text, text, integer, timestamptz\n) from public, anon, authenticated;'
+    )
+  );
+  assert.ok(
+    m3.includes('grant execute on function public.reset_user_vault_atomic(uuid) to service_role;')
+  );
+  assert.ok(m3.includes('if v_count > 0 then'));
 });
 
 test('Public help FAQ, llms.txt, and recovery/MFA/import docs stay aligned with implemented capabilities', () => {

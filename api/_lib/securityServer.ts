@@ -40,10 +40,16 @@ export function hmacSha256Hex(secret: string, value: string): string {
   return crypto.createHmac('sha256', secret).update(value, 'utf8').digest('hex');
 }
 
+const EPHEMERAL_RUNTIME_RATE_SALT = crypto.randomBytes(32).toString('hex');
+
 export function getOtpHmacSecret(): string | null {
   const s = (process.env.LOK_OTP_HMAC_SECRET || '').trim();
   if (!s || s.length < 16) return null;
   return s;
+}
+
+export function getRuntimeRateSalt(): string {
+  return getOtpHmacSecret() || EPHEMERAL_RUNTIME_RATE_SALT;
 }
 
 export function generateSixDigitOtp(): string {
@@ -211,6 +217,54 @@ export async function verifySupabaseBearerUser(
     sessionId: claims.session_id || null,
     bearerToken: token,
     name: user.user_metadata?.full_name || user.user_metadata?.name,
+  };
+}
+
+export async function assertSessionNotRevoked(
+  supabaseAdmin: SupabaseClient,
+  user: Pick<VerifiedBearerUser, 'id' | 'sessionId' | 'bearerToken'>
+): Promise<boolean> {
+  const sessionKeyHash = computeSessionBindingHash(user);
+  try {
+    const { data, error } = await supabaseAdmin
+      .from('user_sessions')
+      .select('revoked_at')
+      .eq('user_id', user.id)
+      .eq('session_key_hash', sessionKeyHash)
+      .maybeSingle();
+
+    if (error) {
+      return false;
+    }
+    if (data && (data as { revoked_at?: string | null }).revoked_at) {
+      return false;
+    }
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+export function mapRpcVaultConfigRow(row: Record<string, unknown>) {
+  return {
+    id: String(row.config_id),
+    userId: String(row.config_user_id),
+    kdfAlgorithm: String(row.config_kdf_algorithm) as 'PBKDF2-SHA256',
+    kdfIterations: Number(row.config_kdf_iterations),
+    kdfSalt: String(row.config_kdf_salt),
+    wrappedVek: String(row.config_wrapped_vek),
+    wrapIv: String(row.config_wrap_iv),
+    encryptionVersion: Number(row.config_encryption_version),
+    recoveryWrappedVek: (row.config_recovery_wrapped_vek as string | null) ?? null,
+    recoveryWrapIv: (row.config_recovery_wrap_iv as string | null) ?? null,
+    recoveryKdfSalt: (row.config_recovery_kdf_salt as string | null) ?? null,
+    recoveryKeyFingerprint: (row.config_recovery_key_fingerprint as string | null) ?? null,
+    recoveryKeyVersion:
+      typeof row.config_recovery_key_version === 'number' ? row.config_recovery_key_version : 0,
+    recoveryEnabledAt: (row.config_recovery_enabled_at as string | null) ?? null,
+    recoveryRotatedAt: (row.config_recovery_rotated_at as string | null) ?? null,
+    createdAt: String(row.config_created_at),
+    updatedAt: String(row.config_updated_at),
   };
 }
 
