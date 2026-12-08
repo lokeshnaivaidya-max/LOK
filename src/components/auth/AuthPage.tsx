@@ -46,12 +46,6 @@ const GitHubLogo = () => (
   </svg>
 );
 
-const AppleLogo = () => (
-  <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-    <path d="M17.05 20.28c-.98.95-2.05.8-3.08.35-1.09-.46-2.09-.48-3.24 0-1.44.62-2.2.44-3.06-.35C2.79 15.25 3.51 7.59 9.05 7.31c1.35.07 2.29.74 3.08.8 1.18-.24 2.31-.93 3.57-.84 1.51.12 2.65.72 3.4 1.8-3.12 1.87-2.38 5.98.48 7.13-.57 1.5-1.31 2.99-2.54 4.09l.01-.01ZM12.03 7.25c-.15-2.23 1.66-4.07 3.74-4.25.29 2.58-2.34 4.5-3.74 4.25Z" />
-  </svg>
-);
-
 export const AuthPage: React.FC<AuthPageProps> = ({ onNavigate }) => {
   const configured = isSupabaseConfigured();
   const missingVars = getMissingSupabaseVars();
@@ -59,7 +53,6 @@ export const AuthPage: React.FC<AuthPageProps> = ({ onNavigate }) => {
   const [loadingProvider, setLoadingProvider] = useState<OAuthProviderId | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [showSetupGuide, setShowSetupGuide] = useState(false);
-  const [legalNote, setLegalNote] = useState<'terms' | 'privacy' | null>(null);
 
   const handleOAuth = async (provider: OAuthProviderId) => {
     setError(null);
@@ -90,7 +83,6 @@ export const AuthPage: React.FC<AuthPageProps> = ({ onNavigate }) => {
   const providers: Array<{ id: OAuthProviderId; label: string; icon: React.ReactNode }> = [
     { id: 'google', label: 'Continue with Google', icon: <GoogleLogo /> },
     { id: 'github', label: 'Continue with GitHub', icon: <GitHubLogo /> },
-    { id: 'apple', label: 'Continue with Apple', icon: <AppleLogo /> },
   ];
 
   return (
@@ -223,7 +215,7 @@ export const AuthPage: React.FC<AuthPageProps> = ({ onNavigate }) => {
                       <span className="font-mono text-[#171D30]">
                         supabase/migrations/20260101000001_lok_initial_schema.sql
                       </span>
-                      , enable Google, GitHub, and Apple OAuth with callback{' '}
+                      , enable Google and GitHub OAuth with callback{' '}
                       <span className="font-mono text-[#171D30] break-all">
                         {siteUrl}/auth/callback
                       </span>
@@ -234,31 +226,28 @@ export const AuthPage: React.FC<AuthPageProps> = ({ onNavigate }) => {
               </div>
             )}
 
-            <div className="pt-2 space-y-3">
-              <div className="flex items-center gap-6 text-xs text-[#5E657A]">
-                <button
-                  type="button"
-                  onClick={() => setLegalNote((v) => (v === 'terms' ? null : 'terms'))}
-                  className="hover:text-[#171D30] transition-colors cursor-pointer"
-                >
-                  Terms of use
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setLegalNote((v) => (v === 'privacy' ? null : 'privacy'))}
-                  className="hover:text-[#171D30] transition-colors cursor-pointer"
-                >
-                  Privacy policy
-                </button>
-              </div>
-
-              {legalNote && (
-                <p className="text-xs leading-relaxed text-[#5E657A] border-t border-[#171D30]/10 pt-3">
-                  {legalNote === 'privacy'
-                    ? 'LOK encrypts and decrypts every password, note, and collection strictly in your browser using AES-256-GCM and a separate vault passphrase that never leaves your device.'
-                    : 'Your account gives you authenticated sync of ciphertext records you own. Because LOK holds zero recovery keys, safeguarding your vault passphrase and encrypted backups remains your responsibility.'}
-                </p>
-              )}
+            <div className="pt-2 flex flex-wrap items-center gap-6 text-xs text-[#5E657A]">
+              <button
+                type="button"
+                onClick={() => onNavigate('/terms')}
+                className="hover:text-[#171D30] transition-colors cursor-pointer"
+              >
+                Terms of use
+              </button>
+              <button
+                type="button"
+                onClick={() => onNavigate('/privacy')}
+                className="hover:text-[#171D30] transition-colors cursor-pointer"
+              >
+                Privacy policy
+              </button>
+              <button
+                type="button"
+                onClick={() => onNavigate('/contact')}
+                className="hover:text-[#171D30] transition-colors cursor-pointer"
+              >
+                Support
+              </button>
             </div>
           </motion.div>
         </div>

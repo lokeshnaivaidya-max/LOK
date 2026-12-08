@@ -11,12 +11,14 @@
 
 In **Authentication → URL Configuration**:
 
-- **Site URL**: `https://your-production-domain.vercel.app` (or `http://localhost:3000` for local dev)
+- **Site URL**: `https://lok-snowy.vercel.app` (or `http://localhost:3000` for local dev)
 - **Additional Redirect URLs**:
   - `http://localhost:3000/auth/callback`
-  - `https://your-production-domain.vercel.app/auth/callback`
+  - `https://lok-snowy.vercel.app/auth/callback`
 
-## 3. Configure OAuth Providers (Google, GitHub, Apple)
+## 3. Configure OAuth Providers (Google & GitHub)
+
+LOK uses **Google** and **GitHub** exclusively as account sign-in providers.
 
 ### Google
 1. In Google Cloud Console, create an OAuth 2.0 Web Client ID.
@@ -28,11 +30,10 @@ In **Authentication → URL Configuration**:
 2. Set Authorization callback URL to `https://<project-ref>.supabase.co/auth/v1/callback`.
 3. Enable **GitHub** in Supabase **Authentication → Providers** and paste Client ID & Client Secret.
 
-### Apple
-1. In Apple Developer, create an App ID and Services ID with Sign In with Apple enabled.
-2. Configure the Return URL to `https://<project-ref>.supabase.co/auth/v1/callback`.
-3. Generate a private key (`.p8`) and configure **Apple** in Supabase **Authentication → Providers**.
+## 4. Transactional Email & Custom SMTP
 
-## 4. Verify RLS Isolation
+See `docs/SMTP_AND_EMAIL_SETUP.md` for configuring Supabase Custom SMTP via `lokvaultsafe@gmail.com` and installing the branded HTML email templates in `docs/email-templates/`.
+
+## 5. Verify RLS Isolation
 
 Using two separate authenticated user JWTs in SQL or integration tests, confirm that User A's `select` / `update` / `delete` queries against `vault_items` return zero rows for User B's records.

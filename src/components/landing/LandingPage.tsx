@@ -10,6 +10,7 @@ import {
   FileText,
   Hash,
   KeyRound,
+  Lock,
   Mail,
   Plus,
   Search,
@@ -20,9 +21,8 @@ import {
 } from 'lucide-react';
 import { LokBrandLogo } from '../branding/LokLogo';
 import { MagneticButton, MaskedHeadline } from '../motion/MotionPrimitives';
-import { LandingNav } from './LandingNav';
+import { EditorialFooter } from './EditorialFooter';
 import {
-  FooterWavesSVG,
   HandDrawnKeySVG,
   HeroSketchbookSVG,
   MagnifyingGlassSVG,
@@ -33,6 +33,7 @@ gsap.registerPlugin(ScrollTrigger);
 
 interface LandingPageProps {
   onNavigate: (to: string) => void;
+  onOpenCookiePreferences: () => void;
   isAuthenticated: boolean;
   autostartDemo?: boolean;
 }
@@ -146,18 +147,63 @@ const PHONE_DEMO_ITEMS = [
   },
 ];
 
+function toBase64Short(bytes: Uint8Array): string {
+  let bin = '';
+  for (let i = 0; i < bytes.length; i += 1) {
+    bin += String.fromCharCode(bytes[i]);
+  }
+  return btoa(bin);
+}
+
 export const LandingPage: React.FC<LandingPageProps> = ({
   onNavigate,
+  onOpenCookiePreferences,
   isAuthenticated,
 }) => {
   const rootRef = useRef<HTMLDivElement>(null);
-  const [activeNav, setActiveNav] = useState<'hero' | 'features' | 'privacy' | 'how-it-works'>(
-    'hero'
-  );
   const [hoveredOrganize, setHoveredOrganize] = useState<string | null>(null);
   const [keepQuery, setKeepQuery] = useState('Find my GitHub login');
   const [encryptionDrawerOpen, setEncryptionDrawerOpen] = useState(false);
   const [phoneQuery, setPhoneQuery] = useState('');
+
+  // Live in-browser Web Crypto preview (never transmitted or saved)
+  const [demoSecret, setDemoSecret] = useState('studio-token-demo');
+  const [demoSealed, setDemoSealed] = useState<{ iv: string; cipher: string }>({
+    iv: 'pending...',
+    cipher: 'pending...',
+  });
+
+  useEffect(() => {
+    let active = true;
+    async function sealDemo() {
+      if (typeof window === 'undefined' || !window.crypto?.subtle) return;
+      try {
+        const key = await window.crypto.subtle.generateKey(
+          { name: 'AES-GCM', length: 256 },
+          false,
+          ['encrypt']
+        );
+        const iv = window.crypto.getRandomValues(new Uint8Array(12));
+        const encoded = new TextEncoder().encode(demoSecret || 'empty');
+        const cipherBuf = await window.crypto.subtle.encrypt(
+          { name: 'AES-GCM', iv },
+          key,
+          encoded
+        );
+        if (!active) return;
+        setDemoSealed({
+          iv: toBase64Short(iv),
+          cipher: toBase64Short(new Uint8Array(cipherBuf)),
+        });
+      } catch {
+        // Ignore if subtle crypto unavailable
+      }
+    }
+    sealDemo();
+    return () => {
+      active = false;
+    };
+  }, [demoSecret]);
 
   const keepMatch = useMemo(() => {
     const q = keepQuery.toLowerCase().trim();
@@ -186,52 +232,45 @@ export const LandingPage: React.FC<LandingPageProps> = ({
     const ctx = gsap.context(() => {
       gsap.utils.toArray<HTMLElement>('.sketch-reveal').forEach((el) => {
         gsap.from(el, {
-          y: 24,
+          y: 22,
           opacity: 0,
           duration: 0.72,
           ease: 'power3.out',
           clearProps: 'transform',
           scrollTrigger: {
             trigger: el,
+            start: 'top 86%',
+            once: true,
+          },
+        });
+      });
+
+      gsap.utils.toArray<SVGPathElement>('.organize-curve, .spine-draw').forEach((path, idx) => {
+        const len = path.getTotalLength();
+        gsap.set(path, { strokeDasharray: len, strokeDashoffset: len });
+        gsap.to(path, {
+          strokeDashoffset: 0,
+          duration: 1.05,
+          delay: (idx % 4) * 0.1,
+          ease: 'power2.out',
+          scrollTrigger: {
+            trigger: path,
             start: 'top 84%',
             once: true,
           },
         });
       });
 
-      // Organize section left-to-right flowing SVG draw animation
-      gsap.utils.toArray<SVGPathElement>('.organize-curve').forEach((path, idx) => {
-        const len = path.getTotalLength();
-        gsap.set(path, { strokeDasharray: len, strokeDashoffset: len });
-        gsap.to(path, {
-          strokeDashoffset: 0,
-          duration: 1.05,
-          delay: idx * 0.11,
-          ease: 'power2.out',
-          scrollTrigger: {
-            trigger: '#organize',
-            start: 'top 76%',
-            once: true,
-          },
-        });
-      });
-
-      const sections: Array<{ id: string; nav: typeof activeNav }> = [
-        { id: 'hero', nav: 'hero' },
-        { id: 'lock', nav: 'features' },
-        { id: 'keep', nav: 'how-it-works' },
-        { id: 'privacy', nav: 'privacy' },
-      ];
-      sections.forEach(({ id, nav }) => {
-        const el = document.getElementById(id);
-        if (!el) return;
-        ScrollTrigger.create({
-          trigger: el,
-          start: 'top 45%',
-          end: 'bottom 45%',
-          onEnter: () => setActiveNav(nav),
-          onEnterBack: () => setActiveNav(nav),
-        });
+      // Subtle scroll-linked float on overlapping sketchbook illustrations
+      gsap.to('.hero-float-parallax', {
+        y: -18,
+        ease: 'none',
+        scrollTrigger: {
+          trigger: '#hero-canvas',
+          start: 'top top',
+          end: 'bottom top',
+          scrub: 0.7,
+        },
       });
     }, rootRef);
 
@@ -242,37 +281,42 @@ export const LandingPage: React.FC<LandingPageProps> = ({
 
   return (
     <div ref={rootRef} className="min-h-screen bg-[#F6F7FA] text-[#171D30]">
-      <LandingNav
-        onNavigate={onNavigate}
-        isAuthenticated={isAuthenticated}
-        activeSection={activeNav}
-      />
+      {/* Discreet integrated brand presence directly on the paper-white canvas (no navbar) */}
+      <div className="mx-auto flex w-full max-w-6xl items-center justify-between px-6 pt-7 lg:px-8">
+        <LokBrandLogo size="sm" surface="light" />
+        <button
+          type="button"
+          onClick={() => onNavigate(openVaultTarget)}
+          className="inline-flex items-center gap-1.5 text-xs font-medium text-[#171D30] hover:text-[#304DA8] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+        >
+          <span>{isAuthenticated ? 'Open vault' : 'Open vault'}</span>
+          <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
+        </button>
+      </div>
 
-      {/* Screen 01 — Landing Page Hero (#F6F7FA) */}
-      <section
-        id="hero"
-        className="relative bg-[#F6F7FA] pt-10 pb-12 sm:pt-14 sm:pb-16 lg:min-h-[calc(100vh-4rem)] flex flex-col justify-between"
-      >
-        <div className="mx-auto w-full max-w-6xl px-6 lg:px-8 my-auto">
+      {/* Opening Asymmetric Sketchbook Composition */}
+      <section id="hero-canvas" className="relative pt-10 pb-12 sm:pt-14 sm:pb-16">
+        <div className="mx-auto w-full max-w-6xl px-6 lg:px-8">
           <div className="grid grid-cols-1 items-center gap-10 lg:grid-cols-12">
             <div className="lg:col-span-6 space-y-6">
               <p className="text-[11px] font-medium tracking-[0.16em] uppercase text-[#5E657A]">
-                YOUR PERSONAL PASSWORD MANAGER
+                Your personal password manager
               </p>
 
-              <h1 className="font-serif text-[3.4rem] leading-[0.95] tracking-[-0.02em] sm:text-[4.5rem] lg:text-[5rem] text-[#171D30]">
+              <h1 className="font-serif text-[3.4rem] leading-[0.95] tracking-[-0.02em] sm:text-[4.6rem] lg:text-[5.25rem] text-[#171D30]">
                 <MaskedHeadline>Lock.</MaskedHeadline>
                 <MaskedHeadline delay={0.08}>Organize.</MaskedHeadline>
                 <span className="relative inline-block">
                   <MaskedHeadline delay={0.16}>
-                    <em className="italic text-[#304DA8] not-italic font-serif italic">Keep.</em>
+                    <em className="italic text-[#304DA8] font-serif">Keep.</em>
                   </MaskedHeadline>
                   <OrangeUnderlineSVG className="mt-1 w-36 sm:w-44" />
                 </span>
               </h1>
 
               <p className="max-w-md text-[15px] leading-relaxed text-[#5E657A]">
-                One place for every password, private note and digital key.
+                One quiet place for every password, private note, API key, and recovery code—encrypted
+                in your browser before anything reaches the cloud.
               </p>
 
               <div className="flex flex-wrap items-center gap-5 pt-1">
@@ -287,119 +331,135 @@ export const LandingPage: React.FC<LandingPageProps> = ({
 
                 <button
                   type="button"
-                  onClick={() => {
-                    document.getElementById('lock')?.scrollIntoView({ behavior: 'smooth' });
-                  }}
+                  onClick={() =>
+                    document.getElementById('encryption-flow')?.scrollIntoView({ behavior: 'smooth' })
+                  }
                   className="inline-flex items-center gap-1.5 text-[13px] font-medium text-[#304DA8] hover:text-[#18213B] transition-colors cursor-pointer"
                 >
-                  <span>Explore LOK</span>
+                  <span>See how it works</span>
                   <ArrowDown className="h-3.5 w-3.5" aria-hidden="true" />
                 </button>
               </div>
             </div>
 
-            <div className="lg:col-span-6 flex items-center justify-center">
-              <HeroSketchbookSVG className="w-full max-w-[490px] h-auto" />
-            </div>
-          </div>
-        </div>
-
-        <div className="mx-auto mt-10 flex w-full max-w-6xl items-center justify-between border-t border-[#171D30]/8 px-6 pt-5 text-[11px] text-[#5E657A] lg:px-8">
-          <button
-            type="button"
-            onClick={() => document.getElementById('lock')?.scrollIntoView({ behavior: 'smooth' })}
-            className="inline-flex items-center gap-1 hover:text-[#171D30] cursor-pointer"
-          >
-            <span>Scroll to explore</span>
-            <ArrowDown className="h-3 w-3" aria-hidden="true" />
-          </button>
-          <span className="font-medium tracking-[0.06em] text-[#171D30]/70">
-            Lock. Organize. Keep.
-          </span>
-        </div>
-      </section>
-
-      {/* Screen 02 — Lock Section (#DEE3FF) */}
-      <section
-        id="lock"
-        className="bg-[#DEE3FF] py-16 sm:py-24 lg:py-28 text-[#171D30]"
-      >
-        <div className="mx-auto max-w-6xl px-6 lg:px-8">
-          <div className="grid grid-cols-1 items-center gap-12 lg:grid-cols-12">
-            <div className="lg:col-span-6 space-y-6 sketch-reveal">
-              <p className="text-[11px] font-medium tracking-[0.16em] uppercase text-[#5E657A]">
-                01 / LOCK
-              </p>
-
-              <h2 className="font-serif text-[3.1rem] leading-[0.98] sm:text-[4.1rem] tracking-[-0.02em]">
-                Everything
-                <br />
-                private.
-              </h2>
-
-              <p className="max-w-md text-[15px] leading-relaxed text-[#171D30]/78">
-                Save your credentials. Reveal them only when you need them.
-              </p>
-
-              <p className="text-[13px] font-medium text-[#304DA8]">
-                Encrypted before it leaves your device.
-              </p>
-
-              <div className="pt-1">
-                <MagneticButton
-                  type="button"
-                  onClick={() => onNavigate(openVaultTarget)}
-                  className="inline-flex items-center gap-2 rounded-lg bg-[#18213B] px-5 py-3 text-[13px] font-medium text-[#F6F7FA] hover:bg-[#304DA8] transition-colors cursor-pointer"
-                >
-                  <span>Explore your vault</span>
-                  <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
-                </MagneticButton>
+            <div className="lg:col-span-6 flex items-center justify-center lg:justify-end">
+              <div className="hero-float-parallax w-full max-w-[490px] lg:-mb-16 relative z-10">
+                <HeroSketchbookSVG className="w-full h-auto" />
               </div>
             </div>
-
-            <div className="lg:col-span-6 flex items-center justify-center sketch-reveal">
-              <HandDrawnKeySVG className="w-full max-w-[430px] h-auto" />
-            </div>
-          </div>
-
-          <div className="mt-16 flex items-center justify-between border-t border-[#171D30]/10 pt-5 text-[11px] text-[#5E657A]">
-            <button
-              type="button"
-              onClick={() =>
-                document.getElementById('organize')?.scrollIntoView({ behavior: 'smooth' })
-              }
-              className="inline-flex items-center gap-1 hover:text-[#171D30] cursor-pointer"
-            >
-              <span>Next: Organize</span>
-              <ArrowDown className="h-3 w-3" aria-hidden="true" />
-            </button>
-            <span>Lock. Organize. Keep.</span>
           </div>
         </div>
       </section>
 
-      {/* Screen 03 — Organize Section (#F6F7FA) */}
+      {/* Organic curved ink bridge flowing seamlessly into the soft periwinkle encryption studio */}
       <section
-        id="organize"
-        className="bg-[#F6F7FA] py-16 sm:py-24 lg:py-28 text-[#171D30]"
+        id="encryption-flow"
+        className="relative bg-[#DEE3FF] pt-16 pb-16 sm:pt-20 sm:pb-20 text-[#171D30]"
       >
+        {/* Top wave contour blending paper white into periwinkle without hard boxy slide bars */}
+        <svg
+          viewBox="0 0 1440 56"
+          fill="none"
+          preserveAspectRatio="none"
+          className="pointer-events-none absolute -top-[42px] left-0 w-full h-[44px]"
+          aria-hidden="true"
+        >
+          <path
+            d="M0 44 C 360 4, 920 56, 1440 14 L 1440 56 L 0 56 Z"
+            fill="#DEE3FF"
+          />
+          <path
+            d="M0 44 C 360 4, 920 56, 1440 14"
+            stroke="#304DA8"
+            strokeWidth="1.5"
+            opacity="0.35"
+            className="spine-draw"
+          />
+        </svg>
+
         <div className="mx-auto max-w-6xl px-6 lg:px-8">
-          <div className="max-w-xl space-y-4 sketch-reveal">
-            <p className="text-[11px] font-medium tracking-[0.16em] uppercase text-[#5E657A]">
-              02 / ORGANIZE
-            </p>
-            <h2 className="font-serif text-[3.1rem] leading-[0.98] sm:text-[4rem] tracking-[-0.02em]">
-              A little less chaos.
-            </h2>
-            <p className="text-[15px] leading-relaxed text-[#5E657A]">
-              Work, life and everything in between. In the right place.
+          <div className="grid grid-cols-1 items-center gap-12 lg:grid-cols-12">
+            <div className="lg:col-span-5 flex justify-center sketch-reveal">
+              <HandDrawnKeySVG className="w-full max-w-[380px] h-auto" />
+            </div>
+
+            <div className="lg:col-span-7 space-y-6 sketch-reveal">
+              <p className="text-[11px] font-medium tracking-[0.16em] uppercase text-[#304DA8]">
+                CLIENT-SIDE SEALING
+              </p>
+
+              <h2 className="font-serif text-[2.9rem] leading-[0.98] sm:text-[3.9rem] tracking-[-0.02em]">
+                Everything private, sealed before leaving your tab.
+              </h2>
+
+              <p className="max-w-lg text-[15px] leading-relaxed text-[#171D30]/80">
+                Your vault passphrase never crosses the network. Try typing any sample note below to
+                watch real <span className="font-mono text-xs">AES-256-GCM</span> browser encryption
+                seal it locally into ciphertext:
+              </p>
+
+              {/* Interactive live Web Crypto demonstration (zero fake data, genuine SubtleCrypto output) */}
+              <div className="max-w-lg space-y-4 pt-1 border-t border-[#171D30]/12">
+                <div className="pt-4">
+                  <label
+                    htmlFor="live-crypto-input"
+                    className="block text-[11px] font-medium text-[#304DA8]"
+                  >
+                    Sample plaintext (stays inside this browser tab)
+                  </label>
+                  <div className="mt-1 flex items-center gap-2 border-b-2 border-[#304DA8]/65 pb-2 focus-within:border-[#18213B]">
+                    <Lock className="h-3.5 w-3.5 text-[#304DA8] shrink-0" aria-hidden="true" />
+                    <input
+                      id="live-crypto-input"
+                      type="text"
+                      value={demoSecret}
+                      onChange={(e) => setDemoSecret(e.target.value)}
+                      placeholder="Type a secret to encrypt..."
+                      className="w-full bg-transparent font-mono text-sm text-[#171D30] focus:outline-none"
+                    />
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-12 gap-3 text-xs font-mono">
+                  <div className="sm:col-span-4 border-b border-[#171D30]/15 pb-2">
+                    <span className="block font-sans text-[10px] uppercase tracking-wider text-[#5E657A]">
+                      Random 96-bit IV
+                    </span>
+                    <span className="mt-0.5 block truncate text-[#171D30]">{demoSealed.iv}</span>
+                  </div>
+                  <div className="sm:col-span-8 border-b border-[#171D30]/15 pb-2">
+                    <span className="block font-sans text-[10px] uppercase tracking-wider text-[#5E657A]">
+                      AES-256-GCM Ciphertext sent to cloud
+                    </span>
+                    <span className="mt-0.5 block truncate text-[#304DA8]">{demoSealed.cipher}</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* Flowing Editorial Organize Stream (#F6F7FA) */}
+      <section id="organize" className="bg-[#F6F7FA] py-16 sm:py-20 text-[#171D30]">
+        <div className="mx-auto max-w-6xl px-6 lg:px-8">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-end sketch-reveal">
+            <div className="lg:col-span-7 space-y-3">
+              <p className="text-[11px] font-medium tracking-[0.16em] uppercase text-[#5E657A]">
+                ORGANIZED WITHOUT CLUTTER
+              </p>
+              <h2 className="font-serif text-[2.9rem] leading-[0.98] sm:text-[3.8rem] tracking-[-0.02em]">
+                A little less chaos.
+              </h2>
+            </div>
+            <p className="lg:col-span-5 text-[15px] leading-relaxed text-[#5E657A]">
+              Work logins, developer API keys, Wi-Fi passwords, and private notes settle cleanly
+              into encrypted collections.
             </p>
           </div>
 
-          {/* Open flowing interactive connection diagram (zero cards) */}
-          <div className="mt-14 sketch-reveal">
+          <div className="mt-12 sketch-reveal">
             <div className="grid grid-cols-1 md:grid-cols-[190px_1fr_140px] items-center gap-6">
-              {/* Left credential types */}
               <div className="space-y-9">
                 {ORGANIZE_ROWS.map((row) => {
                   const active = hoveredOrganize === row.id;
@@ -426,12 +486,11 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                 })}
               </div>
 
-              {/* Flowing hand-drawn curves */}
               <div className="hidden md:block">
                 <svg
                   viewBox="0 -10 360 256"
                   fill="none"
-                  className="w-full h-[248px]"
+                  className="w-full h-[240px]"
                   aria-hidden="true"
                 >
                   {ORGANIZE_ROWS.map((row) => {
@@ -467,8 +526,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                 </svg>
               </div>
 
-              {/* Right collections */}
-              <div className="hidden md:flex flex-col space-y-9 text-right md:text-left">
+              <div className="hidden md:flex flex-col space-y-9">
                 {ORGANIZE_ROWS.map((row) => {
                   const active = hoveredOrganize === row.id;
                   const dimmed = hoveredOrganize !== null && !active;
@@ -491,7 +549,6 @@ export const LandingPage: React.FC<LandingPageProps> = ({
               </div>
             </div>
 
-            {/* Mobile pairing hint */}
             <div className="mt-6 grid grid-cols-2 gap-3 border-t border-[#171D30]/10 pt-5 md:hidden">
               {ORGANIZE_ROWS.map((row) => (
                 <div key={row.id} className="flex items-center justify-between text-xs py-1">
@@ -503,63 +560,36 @@ export const LandingPage: React.FC<LandingPageProps> = ({
               ))}
             </div>
           </div>
-
-          <div className="mt-16 flex items-center justify-between border-t border-[#171D30]/10 pt-5 text-[11px] text-[#5E657A]">
-            <button
-              type="button"
-              onClick={() =>
-                document.getElementById('keep')?.scrollIntoView({ behavior: 'smooth' })
-              }
-              className="inline-flex items-center gap-1 hover:text-[#171D30] cursor-pointer"
-            >
-              <span>Next: Keep</span>
-              <ArrowDown className="h-3 w-3" aria-hidden="true" />
-            </button>
-            <span>Lock. Organize. Keep.</span>
-          </div>
         </div>
       </section>
 
-      {/* Screen 04 — Keep Section (#FCE0CC) */}
-      <section
-        id="keep"
-        className="bg-[#FCE0CC] py-16 sm:py-24 lg:py-28 text-[#171D30]"
-      >
+      {/* Combined Warm Peach Discovery + Handheld Companion Asymmetric Composition */}
+      <section className="relative bg-[#FCE0CC] py-16 sm:py-22 text-[#171D30]">
         <div className="mx-auto max-w-6xl px-6 lg:px-8">
-          <div className="grid grid-cols-1 items-center gap-12 lg:grid-cols-12">
-            <div className="lg:col-span-6 space-y-6 sketch-reveal">
-              <p className="text-[11px] font-medium tracking-[0.16em] uppercase text-[#5E657A]">
-                03 / KEEP
-              </p>
-
-              <h2 className="font-serif text-[3.1rem] leading-[0.98] sm:text-[4.1rem] tracking-[-0.02em]">
-                Find it.
-                <br />
-                Just like that.
-              </h2>
-
-              <p className="max-w-md text-[15px] leading-relaxed text-[#171D30]/78">
-                No digging through folders. No trying to remember which account you used.
-              </p>
-
-              <div className="pt-1">
-                <MagneticButton
-                  type="button"
-                  onClick={() => onNavigate(openVaultTarget)}
-                  className="inline-flex items-center gap-2 rounded-lg bg-[#18213B] px-5 py-3 text-[13px] font-medium text-[#F6F7FA] hover:bg-[#304DA8] transition-colors cursor-pointer"
-                >
-                  <span>Open your vault</span>
-                  <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
-                </MagneticButton>
+          <div className="grid grid-cols-1 items-center gap-14 lg:grid-cols-12">
+            {/* Left: Natural-language search demo + magnifying lens */}
+            <div className="lg:col-span-7 space-y-6 sketch-reveal">
+              <div className="flex flex-col sm:flex-row sm:items-end gap-6">
+                <div className="space-y-4">
+                  <p className="text-[11px] font-medium tracking-[0.16em] uppercase text-[#5E657A]">
+                    INSTANT LOCAL SEARCH
+                  </p>
+                  <h2 className="font-serif text-[2.9rem] leading-[0.98] sm:text-[3.9rem] tracking-[-0.02em]">
+                    Find it.
+                    <br />
+                    Just like that.
+                  </h2>
+                </div>
+                <MagnifyingGlassSVG found className="w-40 sm:w-44 h-auto shrink-0" />
               </div>
-            </div>
 
-            {/* Right: Magnifying glass + open underline search demo (NO card box) */}
-            <div className="lg:col-span-6 flex flex-col items-center sketch-reveal">
-              <MagnifyingGlassSVG found className="w-60 sm:w-64 h-auto" />
+              <p className="max-w-md text-[15px] leading-relaxed text-[#171D30]/80">
+                Press <span className="font-mono text-xs text-[#171D30]">⌘K</span> anytime inside your
+                vault. Plain-language queries match decrypted items strictly inside browser memory.
+              </p>
 
-              <div className="mt-4 w-full max-w-sm space-y-3">
-                <div className="flex items-center gap-2.5 border-b border-[#171D30]/35 pb-2">
+              <div className="max-w-md space-y-3 pt-1">
+                <div className="flex items-center gap-2.5 border-b border-[#171D30]/35 pb-2 focus-within:border-[#304DA8]">
                   <Search className="h-4 w-4 text-[#5E657A] shrink-0" aria-hidden="true" />
                   <input
                     type="text"
@@ -607,180 +637,10 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                 </div>
               </div>
             </div>
-          </div>
 
-          <div className="mt-16 flex items-center justify-between border-t border-[#171D30]/10 pt-5 text-[11px] text-[#5E657A]">
-            <button
-              type="button"
-              onClick={() =>
-                document.getElementById('privacy')?.scrollIntoView({ behavior: 'smooth' })
-              }
-              className="inline-flex items-center gap-1 hover:text-[#171D30] cursor-pointer"
-            >
-              <span>Next: Privacy</span>
-              <ArrowDown className="h-3 w-3" aria-hidden="true" />
-            </button>
-            <span>Lock. Organize. Keep.</span>
-          </div>
-        </div>
-      </section>
-
-      {/* Screen 05 — Privacy Section (#18213B) */}
-      <section
-        id="privacy"
-        className="bg-[#18213B] py-16 sm:py-24 lg:py-28 text-[#F6F7FA]"
-      >
-        <div className="mx-auto max-w-6xl px-6 lg:px-8">
-          <div className="grid grid-cols-1 items-center gap-12 lg:grid-cols-12">
-            <div className="lg:col-span-6 space-y-6 sketch-reveal">
-              <p className="text-[11px] font-medium tracking-[0.16em] uppercase text-[#DEE3FF]/65">
-                PRIVACY
-              </p>
-
-              <h2 className="font-serif text-[3.1rem] leading-[0.98] sm:text-[4.1rem] tracking-[-0.02em] text-[#F6F7FA]">
-                Your vault.
-                <br />
-                Your key.
-              </h2>
-
-              <p className="max-w-md text-[15px] leading-relaxed text-[#DEE3FF]/78">
-                Sign in to your account. Unlock your vault separately. Only your device needs to
-                see your secrets.
-              </p>
-
-              <div>
-                <button
-                  type="button"
-                  onClick={() => setEncryptionDrawerOpen((v) => !v)}
-                  aria-expanded={encryptionDrawerOpen}
-                  className="inline-flex items-center gap-1.5 text-[13px] font-medium text-[#DEE3FF] hover:text-[#E77A48] transition-colors cursor-pointer"
-                >
-                  <span>Learn about encryption</span>
-                  <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
-                </button>
-              </div>
-            </div>
-
-            {/* Right: 3 vertical steps connected by thin line, zero boxes */}
-            <div className="lg:col-span-6 sketch-reveal">
-              <div className="relative pl-12 space-y-10 max-w-md lg:ml-auto">
-                <div
-                  className="absolute left-4 top-3 bottom-3 w-px border-l border-dashed border-[#DEE3FF]/30"
-                  aria-hidden="true"
-                />
-
-                <div className="relative flex items-start gap-4">
-                  <span className="absolute -left-12 flex h-8 w-8 items-center justify-center rounded-full bg-[#DEE3FF] font-mono text-xs font-semibold text-[#171D30]">
-                    01
-                  </span>
-                  <div>
-                    <h3 className="text-base font-medium text-[#F6F7FA]">Sign in</h3>
-                    <p className="mt-0.5 text-sm text-[#DEE3FF]/70">Google, GitHub or Apple</p>
-                  </div>
-                </div>
-
-                <div className="relative flex items-start gap-4">
-                  <span className="absolute -left-12 flex h-8 w-8 items-center justify-center rounded-full bg-[#E77A48] font-mono text-xs font-semibold text-[#FFFFFF]">
-                    02
-                  </span>
-                  <div>
-                    <h3 className="text-base font-medium text-[#F6F7FA]">Unlock locally</h3>
-                    <p className="mt-0.5 text-sm text-[#DEE3FF]/70">A separate vault passphrase</p>
-                  </div>
-                </div>
-
-                <div className="relative flex items-start gap-4">
-                  <span className="absolute -left-12 flex h-8 w-8 items-center justify-center rounded-full bg-[#304DA8] font-mono text-xs font-semibold text-[#FFFFFF]">
-                    03
-                  </span>
-                  <div>
-                    <h3 className="text-base font-medium text-[#F6F7FA]">Sync encrypted</h3>
-                    <p className="mt-0.5 text-sm text-[#DEE3FF]/70">
-                      Only ciphertext reaches the cloud
-                    </p>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          {encryptionDrawerOpen && (
-            <div className="mt-10 border-t border-[#DEE3FF]/18 pt-6 grid grid-cols-1 sm:grid-cols-3 gap-6 text-xs text-[#DEE3FF]/80">
-              <div>
-                <div className="font-medium text-[#F6F7FA]">PBKDF2-SHA256 key derivation</div>
-                <p className="mt-1 leading-relaxed">
-                  600,000 iterations on a per-user salt unwrap your 256-bit Vault Encryption Key
-                  strictly inside Web Crypto memory.
-                </p>
-              </div>
-              <div>
-                <div className="font-medium text-[#F6F7FA]">AES-256-GCM record sealing</div>
-                <p className="mt-1 leading-relaxed">
-                  Every login, note, and collection is encrypted with a fresh random 96-bit IV and
-                  authenticated user/record AAD.
-                </p>
-              </div>
-              <div>
-                <div className="font-medium text-[#F6F7FA]">True zero-knowledge boundary</div>
-                <p className="mt-1 leading-relaxed">
-                  Your vault passphrase never leaves your browser. Supabase stores ciphertext and
-                  row-level ownership policies only.
-                </p>
-              </div>
-            </div>
-          )}
-
-          <div className="mt-16 flex items-center justify-between border-t border-[#DEE3FF]/14 pt-5 text-[11px] text-[#DEE3FF]/65">
-            <button
-              type="button"
-              onClick={() => onNavigate(openVaultTarget)}
-              className="inline-flex items-center gap-1 hover:text-[#F6F7FA] cursor-pointer"
-            >
-              <span>Open your vault</span>
-              <ArrowUpRight className="h-3 w-3" aria-hidden="true" />
-            </button>
-            <span>Lock. Organize. Keep.</span>
-          </div>
-        </div>
-      </section>
-
-      {/* Screen 14 — Mobile Showcase (#DEE3FF) */}
-      <section
-        id="mobile"
-        className="bg-[#DEE3FF] py-16 sm:py-24 lg:py-28 text-[#171D30]"
-      >
-        <div className="mx-auto max-w-6xl px-6 lg:px-8">
-          <div className="grid grid-cols-1 items-center gap-12 lg:grid-cols-12">
-            <div className="lg:col-span-6 space-y-6 sketch-reveal">
-              <h2 className="font-serif text-[3.1rem] leading-[0.98] sm:text-[4.1rem] tracking-[-0.02em]">
-                Your vault,
-                <br />
-                wherever you go.
-              </h2>
-
-              <p className="max-w-md text-[15px] leading-relaxed text-[#171D30]/78">
-                Your passwords and private notes, right at your fingertips.
-              </p>
-
-              <div className="pt-1">
-                <MagneticButton
-                  type="button"
-                  onClick={() => onNavigate(openVaultTarget)}
-                  className="inline-flex items-center gap-2 rounded-lg bg-[#18213B] px-5 py-3 text-[13px] font-medium text-[#F6F7FA] hover:bg-[#304DA8] transition-colors cursor-pointer"
-                >
-                  <span>Open vault</span>
-                  <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
-                </MagneticButton>
-              </div>
-
-              <p className="pt-6 text-[11px] text-[#5E657A]">
-                Available on desktop and mobile
-              </p>
-            </div>
-
-            {/* Right: Crisp Phone UI Preview */}
-            <div className="lg:col-span-6 flex justify-center sketch-reveal">
-              <div className="w-[268px] rounded-[34px] border-[6px] border-[#18213B] bg-[#F6F7FA] p-3.5 shadow-xl">
+            {/* Right: Interactive Mobile Companion Phone Frame */}
+            <div className="lg:col-span-5 flex flex-col items-center lg:items-end sketch-reveal">
+              <div className="w-[272px] rounded-[34px] border-[6px] border-[#18213B] bg-[#F6F7FA] p-3.5 shadow-[0_22px_50px_rgba(24,33,59,0.16)]">
                 <div className="flex items-center justify-between px-2 text-[10px] font-medium text-[#171D30]/75">
                   <span>9:41</span>
                   <span className="h-3.5 w-14 rounded-full bg-[#18213B]" aria-hidden="true" />
@@ -807,7 +667,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                       type="text"
                       value={phoneQuery}
                       onChange={(e) => setPhoneQuery(e.target.value)}
-                      placeholder="Search"
+                      placeholder="Filter mobile preview"
                       aria-label="Filter mobile preview items"
                       className="w-full bg-transparent text-[11px] text-[#171D30] placeholder:text-[#5E657A] focus:outline-none"
                     />
@@ -862,94 +722,132 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                   </span>
                 </div>
               </div>
+              <p className="mt-3 text-[11px] text-[#5E657A]">
+                Responsive on desktop, tablet, and phone
+              </p>
             </div>
-          </div>
-
-          <div className="mt-14 flex items-center justify-end border-t border-[#171D30]/10 pt-5 text-[11px] text-[#5E657A]">
-            <span>Lock. Organize. Keep.</span>
           </div>
         </div>
       </section>
 
-      {/* Screen 15 — Final CTA & Minimal Footer (#304DA8 Cobalt Blue) */}
-      <footer className="relative bg-[#304DA8] text-[#F6F7FA] overflow-hidden">
-        <div className="w-full pt-8 sm:pt-12">
-          <FooterWavesSVG className="w-full h-24 sm:h-32" />
-        </div>
+      {/* Deep Midnight Privacy Architecture Band (#18213B) */}
+      <section id="privacy" className="bg-[#18213B] py-16 sm:py-22 text-[#F6F7FA]">
+        <div className="mx-auto max-w-6xl px-6 lg:px-8">
+          <div className="grid grid-cols-1 items-center gap-12 lg:grid-cols-12">
+            <div className="lg:col-span-6 space-y-6 sketch-reveal">
+              <p className="text-[11px] font-medium tracking-[0.16em] uppercase text-[#DEE3FF]/65">
+                TWO-LAYER ACCESS MODEL
+              </p>
 
-        <div className="mx-auto max-w-6xl px-6 pt-8 pb-16 sm:pb-24 lg:px-8">
-          <div className="max-w-2xl space-y-6 sketch-reveal">
-            <h2 className="font-serif text-[3.2rem] leading-[0.98] sm:text-[4.4rem] tracking-[-0.02em] text-[#F6F7FA]">
-              Lock. Organize. Keep.
-            </h2>
+              <h2 className="font-serif text-[2.9rem] leading-[0.98] sm:text-[3.9rem] tracking-[-0.02em] text-[#F6F7FA]">
+                Your vault.
+                <br />
+                Your key.
+              </h2>
 
-            <p className="text-[15px] leading-relaxed text-[#DEE3FF]">
-              A personal space for everything you need to keep private.
-            </p>
+              <p className="max-w-md text-[15px] leading-relaxed text-[#DEE3FF]/78">
+                Sign in with Google or GitHub. Unlock your vault separately with a passphrase that
+                never leaves your browser.
+              </p>
 
-            <div className="pt-2">
-              <MagneticButton
-                type="button"
-                onClick={() => onNavigate(openVaultTarget)}
-                className="inline-flex items-center gap-2 rounded-lg bg-[#F6F7FA] px-5 py-3 text-[13px] font-medium text-[#171D30] hover:bg-[#DEE3FF] transition-colors cursor-pointer"
-              >
-                <span>Open your vault</span>
-                <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
-              </MagneticButton>
+              <div className="flex flex-wrap items-center gap-5">
+                <MagneticButton
+                  type="button"
+                  onClick={() => onNavigate(openVaultTarget)}
+                  className="inline-flex items-center gap-2 rounded-lg bg-[#F6F7FA] px-5 py-2.5 text-xs font-medium text-[#171D30] hover:bg-[#DEE3FF] transition-colors cursor-pointer"
+                >
+                  <span>Open your vault</span>
+                  <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
+                </MagneticButton>
+
+                <button
+                  type="button"
+                  onClick={() => setEncryptionDrawerOpen((v) => !v)}
+                  aria-expanded={encryptionDrawerOpen}
+                  className="inline-flex items-center gap-1.5 text-[13px] font-medium text-[#DEE3FF] hover:text-[#E77A48] transition-colors cursor-pointer"
+                >
+                  <span>{encryptionDrawerOpen ? 'Hide details' : 'Learn about encryption'}</span>
+                  <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
+                </button>
+              </div>
+            </div>
+
+            <div className="lg:col-span-6 sketch-reveal">
+              <div className="relative pl-12 space-y-9 max-w-md lg:ml-auto">
+                <div
+                  className="absolute left-4 top-3 bottom-3 w-px border-l border-dashed border-[#DEE3FF]/30"
+                  aria-hidden="true"
+                />
+
+                <div className="relative flex items-start gap-4">
+                  <span className="absolute -left-12 flex h-8 w-8 items-center justify-center rounded-full bg-[#DEE3FF] font-mono text-xs font-semibold text-[#171D30]">
+                    01
+                  </span>
+                  <div>
+                    <h3 className="text-base font-medium text-[#F6F7FA]">Sign in</h3>
+                    <p className="mt-0.5 text-sm text-[#DEE3FF]/70">Google or GitHub via PKCE</p>
+                  </div>
+                </div>
+
+                <div className="relative flex items-start gap-4">
+                  <span className="absolute -left-12 flex h-8 w-8 items-center justify-center rounded-full bg-[#E77A48] font-mono text-xs font-semibold text-[#FFFFFF]">
+                    02
+                  </span>
+                  <div>
+                    <h3 className="text-base font-medium text-[#F6F7FA]">Unlock locally</h3>
+                    <p className="mt-0.5 text-sm text-[#DEE3FF]/70">A separate vault passphrase</p>
+                  </div>
+                </div>
+
+                <div className="relative flex items-start gap-4">
+                  <span className="absolute -left-12 flex h-8 w-8 items-center justify-center rounded-full bg-[#304DA8] font-mono text-xs font-semibold text-[#FFFFFF]">
+                    03
+                  </span>
+                  <div>
+                    <h3 className="text-base font-medium text-[#F6F7FA]">Sync encrypted</h3>
+                    <p className="mt-0.5 text-sm text-[#DEE3FF]/70">
+                      Only ciphertext reaches the cloud
+                    </p>
+                  </div>
+                </div>
+              </div>
             </div>
           </div>
 
-          <div className="mt-20 flex flex-wrap items-center justify-between gap-4 border-t border-white/15 pt-6 text-xs text-[#DEE3FF]/80">
-            <a
-              href="/"
-              onClick={(e) => {
-                e.preventDefault();
-                window.scrollTo({ top: 0, behavior: 'smooth' });
-              }}
-              aria-label="LOK top"
-            >
-              <LokBrandLogo size="sm" surface="dark" />
-            </a>
-
-            <div className="flex flex-wrap items-center gap-6">
-              <button
-                type="button"
-                onClick={() =>
-                  document.getElementById('lock')?.scrollIntoView({ behavior: 'smooth' })
-                }
-                className="hover:text-white transition-colors cursor-pointer"
-              >
-                Features
-              </button>
-              <button
-                type="button"
-                onClick={() =>
-                  document.getElementById('privacy')?.scrollIntoView({ behavior: 'smooth' })
-                }
-                className="hover:text-white transition-colors cursor-pointer"
-              >
-                Privacy
-              </button>
-              <button
-                type="button"
-                onClick={() =>
-                  document.getElementById('keep')?.scrollIntoView({ behavior: 'smooth' })
-                }
-                className="hover:text-white transition-colors cursor-pointer"
-              >
-                How it works
-              </button>
-              <button
-                type="button"
-                onClick={() => onNavigate('/auth')}
-                className="hover:text-white transition-colors cursor-pointer"
-              >
-                Sign in
-              </button>
+          {encryptionDrawerOpen && (
+            <div className="mt-10 border-t border-[#DEE3FF]/18 pt-6 grid grid-cols-1 sm:grid-cols-3 gap-6 text-xs text-[#DEE3FF]/80">
+              <div>
+                <div className="font-medium text-[#F6F7FA]">PBKDF2-SHA256 key derivation</div>
+                <p className="mt-1 leading-relaxed">
+                  600,000 iterations on a per-user salt unwrap your 256-bit Vault Encryption Key
+                  strictly inside Web Crypto memory.
+                </p>
+              </div>
+              <div>
+                <div className="font-medium text-[#F6F7FA]">AES-256-GCM record sealing</div>
+                <p className="mt-1 leading-relaxed">
+                  Every login, note, and collection is encrypted with a fresh random 96-bit IV and
+                  authenticated user/record AAD.
+                </p>
+              </div>
+              <div>
+                <div className="font-medium text-[#F6F7FA]">Row Level Security boundary</div>
+                <p className="mt-1 leading-relaxed">
+                  Your vault passphrase never leaves your browser. PostgreSQL RLS enforces strict
+                  per-user isolation on ciphertext rows.
+                </p>
+              </div>
             </div>
-          </div>
+          )}
         </div>
-      </footer>
+      </section>
+
+      {/* Redesigned Cinematic Paper-White Editorial Footer with Giant Pure-Black LOK */}
+      <EditorialFooter
+        onNavigate={onNavigate}
+        onOpenCookiePreferences={onOpenCookiePreferences}
+        isAuthenticated={isAuthenticated}
+      />
     </div>
   );
 };

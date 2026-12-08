@@ -368,3 +368,102 @@ export const FooterWavesSVG: React.FC<{ className?: string }> = ({ className = '
     </svg>
   );
 };
+
+export const MissingPageSketchSVG: React.FC<{ className?: string }> = ({ className = '' }) => {
+  const reduce = useReducedMotion();
+  return (
+    <svg viewBox="0 0 380 260" fill="none" className={className} aria-hidden="true">
+      {/* Soft periwinkle backing spread */}
+      <path
+        d="M66 56L186 48L298 54L316 206L194 218L76 210Z"
+        fill="#DEE3FF"
+        stroke="#18213B"
+        strokeWidth="1.8"
+        strokeLinejoin="round"
+      />
+      {/* Left intact page */}
+      <path
+        d="M78 46C120 42 156 46 186 58L194 206C156 198 118 196 86 200Z"
+        fill="#FFFFFF"
+        stroke="#18213B"
+        strokeWidth="2"
+        strokeLinejoin="round"
+      />
+      {/* Right torn / missing page */}
+      <path
+        d="M186 58C214 48 250 44 282 48L268 82L284 102L264 128L286 154L276 200C244 198 214 200 194 206Z"
+        fill="#FFFFFF"
+        stroke="#18213B"
+        strokeWidth="2"
+        strokeLinejoin="round"
+      />
+      {/* Spine */}
+      <path d="M186 58L194 206" stroke="#18213B" strokeWidth="1.6" strokeLinecap="round" />
+      {/* Ruled lines on left page */}
+      <path d="M102 88H166" stroke="#18213B" strokeWidth="1.4" strokeLinecap="round" opacity="0.32" />
+      <path d="M104 112H164" stroke="#18213B" strokeWidth="1.4" strokeLinecap="round" opacity="0.32" />
+      <path d="M106 136H156" stroke="#304DA8" strokeWidth="2.2" strokeLinecap="round" opacity="0.7" />
+      <path d="M108 164H162" stroke="#18213B" strokeWidth="1.4" strokeLinecap="round" opacity="0.32" />
+      {/* Interrupted dashed path trailing off torn edge */}
+      <motion.path
+        d="M214 118C236 112 254 122 272 114"
+        stroke="#E77A48"
+        strokeWidth="2.4"
+        strokeLinecap="round"
+        initial={reduce ? false : { pathLength: 0 }}
+        animate={{ pathLength: 1 }}
+        transition={{ duration: 0.75, delay: 0.2 }}
+      />
+      <motion.path
+        d="M286 112C312 106 334 118 352 104"
+        stroke="#E77A48"
+        strokeWidth="2"
+        strokeDasharray="5 7"
+        strokeLinecap="round"
+        initial={reduce ? false : { opacity: 0 }}
+        animate={{ opacity: 0.9 }}
+        transition={{ duration: 0.6, delay: 0.5 }}
+      />
+      {/* Crossed mark on missing edge */}
+      <path d="M322 72L334 84M334 72L322 84" stroke="#304DA8" strokeWidth="2.1" strokeLinecap="round" />
+    </svg>
+  );
+};
+
+export const InterruptedPathSVG: React.FC<{ className?: string }> = ({ className = '' }) => {
+  const reduce = useReducedMotion();
+  return (
+    <svg viewBox="0 0 340 120" fill="none" className={className} aria-hidden="true">
+      <motion.path
+        d="M12 68C64 38 112 92 152 56"
+        stroke="#304DA8"
+        strokeWidth="2.2"
+        strokeLinecap="round"
+        initial={reduce ? false : { pathLength: 0 }}
+        animate={{ pathLength: 1 }}
+        transition={{ duration: 0.75, ease: [0.16, 1, 0.3, 1] }}
+      />
+      <motion.path
+        d="M164 46L178 60M178 46L164 60"
+        stroke="#E77A48"
+        strokeWidth="2.4"
+        strokeLinecap="round"
+        initial={reduce ? false : { scale: 0.6, opacity: 0 }}
+        animate={{ scale: 1, opacity: 1 }}
+        transition={{ duration: 0.35, delay: 0.4 }}
+      />
+      <motion.path
+        d="M192 54C234 26 276 82 328 48"
+        stroke="#18213B"
+        strokeWidth="1.8"
+        strokeDasharray="5 6"
+        strokeLinecap="round"
+        opacity="0.55"
+        initial={reduce ? false : { opacity: 0 }}
+        animate={{ opacity: 0.55 }}
+        transition={{ duration: 0.6, delay: 0.45 }}
+      />
+    </svg>
+  );
+};
+

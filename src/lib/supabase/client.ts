@@ -1,7 +1,7 @@
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 
 function readEnv(key: string): string {
-  const env = import.meta.env as Record<string, string | undefined>;
+  const env = (import.meta.env ?? {}) as Record<string, string | undefined>;
   return (env[key] ?? '').trim();
 }
 

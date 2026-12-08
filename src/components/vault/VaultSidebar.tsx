@@ -7,7 +7,6 @@ import {
   Plus,
   Settings,
   ShieldAlert,
-  Sparkles,
   Star,
   Trash2,
 } from 'lucide-react';
@@ -221,7 +220,7 @@ export const VaultSidebar: React.FC<VaultSidebarProps> = ({
           className={navBtnClass(activeSection === 'generator')}
         >
           <span className="inline-flex items-center gap-2 truncate">
-            <Sparkles className="h-3.5 w-3.5 shrink-0 text-[#5E657A]" aria-hidden="true" />
+            <KeyRound className="h-3.5 w-3.5 shrink-0 text-[#5E657A]" aria-hidden="true" />
             <span className="truncate">Password generator</span>
           </span>
         </button>

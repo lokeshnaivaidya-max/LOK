@@ -161,4 +161,4 @@ export interface EncryptedBackupFile {
 
 export type SyncStatus = 'idle' | 'syncing' | 'synced' | 'offline' | 'conflict' | 'error';
 
-export type OAuthProviderId = 'google' | 'github' | 'apple';
+export type OAuthProviderId = 'google' | 'github';

@@ -6,15 +6,35 @@ export type AppRoute =
   | '/auth/callback'
   | '/onboarding'
   | '/vault'
-  | '/settings';
+  | '/settings'
+  | '/privacy'
+  | '/terms'
+  | '/cookies'
+  | '/security'
+  | '/contact'
+  | '/403'
+  | '/offline'
+  | '/not-found';
 
-function normalizePath(pathname: string): AppRoute {
+export function normalizePath(rawPathname: string): AppRoute {
+  const pathname = rawPathname !== '/' && rawPathname.endsWith('/')
+    ? rawPathname.slice(0, -1)
+    : rawPathname;
+
+  if (pathname === '' || pathname === '/') return '/';
   if (pathname === '/auth/callback') return '/auth/callback';
   if (pathname === '/auth') return '/auth';
   if (pathname === '/onboarding') return '/onboarding';
   if (pathname === '/vault' || pathname.startsWith('/vault/')) return '/vault';
   if (pathname === '/settings') return '/settings';
-  return '/';
+  if (pathname === '/privacy') return '/privacy';
+  if (pathname === '/terms') return '/terms';
+  if (pathname === '/cookies') return '/cookies';
+  if (pathname === '/security') return '/security';
+  if (pathname === '/contact') return '/contact';
+  if (pathname === '/403') return '/403';
+  if (pathname === '/offline') return '/offline';
+  return '/not-found';
 }
 
 export function useRouter() {

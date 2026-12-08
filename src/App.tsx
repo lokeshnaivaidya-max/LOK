@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import type { Session } from '@supabase/supabase-js';
 import type {
   CustomCollection,
@@ -23,6 +24,11 @@ import {
   encryptVaultCollection,
   encryptVaultItem,
 } from './lib/crypto/vaultCrypto';
+import {
+  readCookieConsent,
+  saveCookieConsent,
+  type CookieConsentState,
+} from './lib/privacy/cookieConsent';
 import { ThemeProvider } from './hooks/useTheme';
 import { useRouter } from './hooks/useRouter';
 import { LandingPage } from './components/landing/LandingPage';
@@ -31,6 +37,12 @@ import { AuthCallbackPage } from './components/auth/AuthCallbackPage';
 import { OnboardingPage } from './components/vault/OnboardingPage';
 import { VaultUnlockPage } from './components/vault/VaultUnlockPage';
 import { VaultDashboard } from './components/vault/VaultDashboard';
+import { LegalPageView } from './components/legal/LegalPages';
+import { ErrorView, LokErrorBoundary } from './components/errors/ErrorPage';
+import {
+  CookieNoticeBanner,
+  CookiePreferencesModal,
+} from './components/privacy/CookiePreferences';
 
 const DEFAULT_PREFERENCES: UserPreferences = {
   theme: 'light',
@@ -41,12 +53,24 @@ const DEFAULT_PREFERENCES: UserPreferences = {
 
 function LokApplicationShell() {
   const { pathname, search, navigate } = useRouter();
+  const reduceMotion = useReducedMotion();
   const configured = isSupabaseConfigured();
 
   const [session, setSession] = useState<Session | null>(null);
   const [authReady, setAuthReady] = useState<boolean>(!configured);
   const [vaultConfig, setVaultConfig] = useState<VaultConfigRecord | null>(null);
   const [configLoaded, setConfigLoaded] = useState(false);
+  const [configError, setConfigError] = useState(false);
+
+  const [isOffline, setIsOffline] = useState<boolean>(() =>
+    typeof navigator !== 'undefined' ? !navigator.onLine : false
+  );
+
+  // Privacy & browser storage consent
+  const [cookieConsent, setCookieConsent] = useState<CookieConsentState>(() =>
+    readCookieConsent()
+  );
+  const [cookieModalOpen, setCookieModalOpen] = useState(false);
 
   // Strictly in-memory only — never stored in localStorage/sessionStorage
   const [vek, setVek] = useState<CryptoKey | null>(null);
@@ -59,6 +83,17 @@ function LokApplicationShell() {
     setVek(null);
     setItems([]);
     setCollections([]);
+  }, []);
+
+  useEffect(() => {
+    const handleOnline = () => setIsOffline(false);
+    const handleOffline = () => setIsOffline(true);
+    window.addEventListener('online', handleOnline);
+    window.addEventListener('offline', handleOffline);
+    return () => {
+      window.removeEventListener('online', handleOnline);
+      window.removeEventListener('offline', handleOffline);
+    };
   }, []);
 
   // Subscribe to Supabase Auth session
@@ -82,17 +117,34 @@ function LokApplicationShell() {
         clearMemoryVault();
         setVaultConfig(null);
         setConfigLoaded(false);
+        setConfigError(false);
       }
     });
 
     return () => subscription.unsubscribe();
   }, [clearMemoryVault]);
 
+  const loadConfigAndPrefs = useCallback((userId: string) => {
+    setConfigLoaded(false);
+    setConfigError(false);
+    return Promise.all([fetchVaultConfig(userId), fetchUserPreferences(userId)])
+      .then(([cfg, prefs]) => {
+        setVaultConfig(cfg);
+        setPreferences(prefs);
+        setConfigLoaded(true);
+      })
+      .catch(() => {
+        setConfigError(true);
+        setConfigLoaded(true);
+      });
+  }, []);
+
   // Fetch vault config & preferences when authenticated
   useEffect(() => {
     if (!session) return;
     let active = true;
     setConfigLoaded(false);
+    setConfigError(false);
 
     Promise.all([
       fetchVaultConfig(session.user.id),
@@ -105,7 +157,9 @@ function LokApplicationShell() {
         setConfigLoaded(true);
       })
       .catch(() => {
-        if (active) setConfigLoaded(true);
+        if (!active) return;
+        setConfigError(true);
+        setConfigLoaded(true);
       });
 
     return () => {
@@ -132,7 +186,7 @@ function LokApplicationShell() {
         setCollections(decCols);
         setSyncStatus('synced');
       } catch {
-        setSyncStatus('error');
+        setSyncStatus(navigator.onLine ? 'error' : 'offline');
       }
     },
     []
@@ -241,6 +295,10 @@ function LokApplicationShell() {
     await loadAndDecryptVault(vek, session.user.id);
   };
 
+  const handleUpdateCookieConsent = (functional: boolean) => {
+    setCookieConsent(saveCookieConsent(functional));
+  };
+
   const userDisplay = {
     name:
       (session?.user.user_metadata?.full_name as string | undefined) ||
@@ -251,78 +309,100 @@ function LokApplicationShell() {
     providerLabel: (session?.user.app_metadata?.provider as string | undefined) || 'OAuth',
   };
 
-  if (pathname === '/auth/callback') {
-    return <AuthCallbackPage onNavigate={navigate} />;
-  }
+  const searchParams = new URLSearchParams(search);
+  const hasRootOAuthCallback =
+    pathname === '/' &&
+    (searchParams.has('code') || searchParams.has('error_description'));
 
-  if (pathname === '/auth') {
-    if (session && configLoaded) {
-      return vaultConfig ? (
-        <VaultUnlockPage
-          config={vaultConfig}
-          userName={userDisplay.name}
-          userEmail={userDisplay.email}
-          onUnlock={(unlockedKey) => {
-            setVek(unlockedKey);
-            loadAndDecryptVault(unlockedKey, session.user.id);
-            navigate('/vault', true);
-          }}
-          onSignOut={handleSignOut}
-        />
-      ) : (
-        <OnboardingPage
-          userId={session.user.id}
-          userName={userDisplay.name}
-          userEmail={userDisplay.email}
-          onComplete={(cfg, unlockedKey) => {
-            setVaultConfig(cfg);
-            setVek(unlockedKey);
-            navigate('/vault', true);
-          }}
-          onSignOut={handleSignOut}
-        />
-      );
+  const renderRouteContent = () => {
+    if (pathname === '/auth/callback' || hasRootOAuthCallback) {
+      return <AuthCallbackPage onNavigate={navigate} />;
     }
-    return <AuthPage onNavigate={navigate} />;
-  }
 
-  if (pathname === '/onboarding') {
-    if (!authReady) return null;
-    if (!session) return <AuthPage onNavigate={navigate} />;
-    return (
-      <OnboardingPage
-        userId={session.user.id}
-        userName={userDisplay.name}
-        userEmail={userDisplay.email}
-        onComplete={(cfg, unlockedKey) => {
-          setVaultConfig(cfg);
-          setVek(unlockedKey);
-          navigate('/vault', true);
-        }}
-        onSignOut={handleSignOut}
-      />
-    );
-  }
-
-  if (pathname === '/vault' || pathname === '/settings') {
-    if (!authReady) {
+    if (pathname === '/offline' || (isOffline && (pathname === '/auth' || pathname === '/onboarding'))) {
       return (
-        <div className="min-h-screen bg-[#F6F7FA] flex items-center justify-center text-xs text-[#5E657A]">
-          Checking session...
-        </div>
+        <ErrorView
+          variant="offline"
+          isAuthenticated={Boolean(session)}
+          onNavigate={navigate}
+          onRetry={() => window.location.reload()}
+        />
       );
     }
-    if (!session) {
+
+    if (pathname === '/403') {
+      return (
+        <ErrorView
+          variant="forbidden"
+          isAuthenticated={Boolean(session)}
+          onNavigate={navigate}
+        />
+      );
+    }
+
+    if (
+      pathname === '/privacy' ||
+      pathname === '/terms' ||
+      pathname === '/cookies' ||
+      pathname === '/security' ||
+      pathname === '/contact'
+    ) {
+      return (
+        <LegalPageView
+          kind={pathname.slice(1) as 'privacy' | 'terms' | 'cookies' | 'security' | 'contact'}
+          isAuthenticated={Boolean(session)}
+          cookieConsent={cookieConsent}
+          onSaveCookieConsent={handleUpdateCookieConsent}
+          onOpenCookieModal={() => setCookieModalOpen(true)}
+          onNavigate={navigate}
+        />
+      );
+    }
+
+    if (pathname === '/auth') {
+      if (session && configLoaded) {
+        if (configError) {
+          return (
+            <ErrorView
+              variant="sync_failure"
+              isAuthenticated
+              onNavigate={navigate}
+              onRetry={() => loadConfigAndPrefs(session.user.id)}
+            />
+          );
+        }
+        return vaultConfig ? (
+          <VaultUnlockPage
+            config={vaultConfig}
+            userName={userDisplay.name}
+            userEmail={userDisplay.email}
+            onUnlock={(unlockedKey) => {
+              setVek(unlockedKey);
+              loadAndDecryptVault(unlockedKey, session.user.id);
+              navigate('/vault', true);
+            }}
+            onSignOut={handleSignOut}
+          />
+        ) : (
+          <OnboardingPage
+            userId={session.user.id}
+            userName={userDisplay.name}
+            userEmail={userDisplay.email}
+            onComplete={(cfg, unlockedKey) => {
+              setVaultConfig(cfg);
+              setVek(unlockedKey);
+              navigate('/vault', true);
+            }}
+            onSignOut={handleSignOut}
+          />
+        );
+      }
       return <AuthPage onNavigate={navigate} />;
     }
-    if (!configLoaded) {
-      return (
-        <div className="min-h-screen bg-[#DEE3FF] flex items-center justify-center text-xs text-[#5E657A]">
-          Loading encrypted vault configuration...
-        </div>
-      );
-    }
-    if (!vaultConfig) {
+
+    if (pathname === '/onboarding') {
+      if (!authReady) return null;
+      if (!session) return <AuthPage onNavigate={navigate} />;
       return (
         <OnboardingPage
           userId={session.user.id}
@@ -337,69 +417,169 @@ function LokApplicationShell() {
         />
       );
     }
-    if (!vek) {
+
+    if (pathname === '/vault' || pathname === '/settings') {
+      if (!authReady) {
+        return (
+          <div className="min-h-screen bg-[#F6F7FA] flex items-center justify-center text-xs text-[#5E657A]">
+            Checking session...
+          </div>
+        );
+      }
+      if (!session) {
+        return <AuthPage onNavigate={navigate} />;
+      }
+      if (!configLoaded) {
+        return (
+          <div className="min-h-screen bg-[#DEE3FF] flex items-center justify-center text-xs text-[#5E657A]">
+            Loading encrypted vault configuration...
+          </div>
+        );
+      }
+      if (configError) {
+        return (
+          <ErrorView
+            variant={isOffline ? 'offline' : 'sync_failure'}
+            isAuthenticated
+            onNavigate={navigate}
+            onRetry={() => loadConfigAndPrefs(session.user.id)}
+          />
+        );
+      }
+      if (!vaultConfig) {
+        return (
+          <OnboardingPage
+            userId={session.user.id}
+            userName={userDisplay.name}
+            userEmail={userDisplay.email}
+            onComplete={(cfg, unlockedKey) => {
+              setVaultConfig(cfg);
+              setVek(unlockedKey);
+              navigate('/vault', true);
+            }}
+            onSignOut={handleSignOut}
+          />
+        );
+      }
+      if (!vek) {
+        return (
+          <VaultUnlockPage
+            config={vaultConfig}
+            userName={userDisplay.name}
+            userEmail={userDisplay.email}
+            onUnlock={(unlockedKey) => {
+              setVek(unlockedKey);
+              loadAndDecryptVault(unlockedKey, session.user.id);
+            }}
+            onSignOut={handleSignOut}
+          />
+        );
+      }
+
+      if ((syncStatus === 'error' || syncStatus === 'offline') && items.length === 0) {
+        return (
+          <ErrorView
+            variant={syncStatus === 'offline' ? 'offline' : 'sync_failure'}
+            isAuthenticated
+            onNavigate={navigate}
+            onRetry={() => loadAndDecryptVault(vek, session.user.id)}
+          />
+        );
+      }
+
       return (
-        <VaultUnlockPage
-          config={vaultConfig}
-          userName={userDisplay.name}
-          userEmail={userDisplay.email}
-          onUnlock={(unlockedKey) => {
-            setVek(unlockedKey);
-            loadAndDecryptVault(unlockedKey, session.user.id);
-          }}
-          onSignOut={handleSignOut}
+        <div className="h-screen overflow-hidden">
+          <VaultDashboard
+            userId={session.user.id}
+            config={vaultConfig}
+            items={items}
+            collections={collections}
+            preferences={preferences}
+            syncStatus={syncStatus}
+            userDisplay={userDisplay}
+            initialSection={pathname === '/settings' ? 'settings' : 'all'}
+            onSaveItem={handleSaveItem}
+            onDeleteItemPermanently={handleDeletePermanently}
+            onCreateCollection={handleCreateCollection}
+            onUpdatePreferences={setPreferences}
+            onRotateConfig={(nextCfg, nextKey) => {
+              setVaultConfig(nextCfg);
+              setVek(nextKey);
+            }}
+            onImportItems={handleImportItems}
+            onVaultDeleted={() => {
+              clearMemoryVault();
+              setVaultConfig(null);
+              navigate('/onboarding', true);
+            }}
+            onSignOut={handleSignOut}
+            onLockVault={clearMemoryVault}
+            onRetrySync={() => loadAndDecryptVault(vek, session.user.id)}
+          />
+        </div>
+      );
+    }
+
+    if (pathname === '/not-found') {
+      return (
+        <ErrorView
+          variant="not_found"
+          isAuthenticated={Boolean(session)}
+          onNavigate={navigate}
         />
       );
     }
 
-    return (
-      <div className="h-screen overflow-hidden">
-        <VaultDashboard
-          userId={session.user.id}
-          config={vaultConfig}
-          items={items}
-          collections={collections}
-          preferences={preferences}
-          syncStatus={syncStatus}
-          userDisplay={userDisplay}
-          initialSection={pathname === '/settings' ? 'settings' : 'all'}
-          onSaveItem={handleSaveItem}
-          onDeleteItemPermanently={handleDeletePermanently}
-          onCreateCollection={handleCreateCollection}
-          onUpdatePreferences={setPreferences}
-          onRotateConfig={(nextCfg, nextKey) => {
-            setVaultConfig(nextCfg);
-            setVek(nextKey);
-          }}
-          onImportItems={handleImportItems}
-          onVaultDeleted={() => {
-            clearMemoryVault();
-            setVaultConfig(null);
-            navigate('/onboarding', true);
-          }}
-          onSignOut={handleSignOut}
-          onLockVault={clearMemoryVault}
-          onRetrySync={() => loadAndDecryptVault(vek, session.user.id)}
-        />
-      </div>
-    );
-  }
+    const autostartDemo = new URLSearchParams(search).get('autostart') === '1';
 
-  const autostartDemo = new URLSearchParams(search).get('autostart') === '1';
+    return (
+      <LandingPage
+        onNavigate={navigate}
+        onOpenCookiePreferences={() => setCookieModalOpen(true)}
+        isAuthenticated={Boolean(session)}
+        autostartDemo={autostartDemo}
+      />
+    );
+  };
 
   return (
-    <LandingPage
-      onNavigate={navigate}
-      isAuthenticated={Boolean(session)}
-      autostartDemo={autostartDemo}
-    />
+    <>
+      <AnimatePresence mode="wait">
+        <motion.div
+          key={pathname}
+          initial={reduceMotion ? false : { opacity: 0.92 }}
+          animate={{ opacity: 1 }}
+          exit={reduceMotion ? undefined : { opacity: 0.96 }}
+          transition={{ duration: 0.16, ease: 'easeOut' }}
+        >
+          {renderRouteContent()}
+        </motion.div>
+      </AnimatePresence>
+
+      <CookieNoticeBanner
+        consent={cookieConsent}
+        onAcceptAll={() => handleUpdateCookieConsent(true)}
+        onRejectOptional={() => handleUpdateCookieConsent(false)}
+        onOpenPreferences={() => setCookieModalOpen(true)}
+      />
+
+      <CookiePreferencesModal
+        open={cookieModalOpen}
+        consent={cookieConsent}
+        onClose={() => setCookieModalOpen(false)}
+        onSave={handleUpdateCookieConsent}
+        onNavigateCookies={() => navigate('/cookies')}
+      />
+    </>
   );
 }
 
 export default function App() {
   return (
-    <ThemeProvider>
-      <LokApplicationShell />
-    </ThemeProvider>
+    <LokErrorBoundary>
+      <ThemeProvider>
+        <LokApplicationShell />
+      </ThemeProvider>
+    </LokErrorBoundary>
   );
 }
