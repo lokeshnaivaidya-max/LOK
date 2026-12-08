@@ -1,7 +1,10 @@
 import type {
   EncryptedCollectionRecord,
   EncryptedVaultRecord,
+  SecurityEventRecord,
+  SecurityEventType,
   UserPreferences,
+  UserSessionRecord,
   VaultConfigRecord,
 } from '../../types/vault';
 import { getSupabaseClient } from './client';
@@ -23,6 +26,29 @@ function requireClient() {
   return client;
 }
 
+function mapVaultConfigRow(row: Record<string, unknown>): VaultConfigRecord {
+  return {
+    id: String(row.id),
+    userId: String(row.user_id),
+    kdfAlgorithm: row.kdf_algorithm as VaultConfigRecord['kdfAlgorithm'],
+    kdfIterations: Number(row.kdf_iterations),
+    kdfSalt: String(row.kdf_salt),
+    wrappedVek: String(row.wrapped_vek),
+    wrapIv: String(row.wrap_iv),
+    encryptionVersion: Number(row.encryption_version),
+    recoveryWrappedVek: (row.recovery_wrapped_vek as string | null) ?? null,
+    recoveryWrapIv: (row.recovery_wrap_iv as string | null) ?? null,
+    recoveryKdfSalt: (row.recovery_kdf_salt as string | null) ?? null,
+    recoveryKeyFingerprint: (row.recovery_key_fingerprint as string | null) ?? null,
+    recoveryKeyVersion:
+      typeof row.recovery_key_version === 'number' ? row.recovery_key_version : 0,
+    recoveryEnabledAt: (row.recovery_enabled_at as string | null) ?? null,
+    recoveryRotatedAt: (row.recovery_rotated_at as string | null) ?? null,
+    createdAt: String(row.created_at),
+    updatedAt: String(row.updated_at),
+  };
+}
+
 export async function fetchVaultConfig(userId: string): Promise<VaultConfigRecord | null> {
   const supabase = requireClient();
   const { data, error } = await supabase
@@ -34,18 +60,7 @@ export async function fetchVaultConfig(userId: string): Promise<VaultConfigRecor
   if (error) throw new Error(error.message);
   if (!data) return null;
 
-  return {
-    id: data.id,
-    userId: data.user_id,
-    kdfAlgorithm: data.kdf_algorithm,
-    kdfIterations: data.kdf_iterations,
-    kdfSalt: data.kdf_salt,
-    wrappedVek: data.wrapped_vek,
-    wrapIv: data.wrap_iv,
-    encryptionVersion: data.encryption_version,
-    createdAt: data.created_at,
-    updatedAt: data.updated_at,
-  };
+  return mapVaultConfigRow(data as Record<string, unknown>);
 }
 
 export async function saveVaultConfig(config: VaultConfigRecord): Promise<VaultConfigRecord> {
@@ -62,6 +77,13 @@ export async function saveVaultConfig(config: VaultConfigRecord): Promise<VaultC
         wrapped_vek: config.wrappedVek,
         wrap_iv: config.wrapIv,
         encryption_version: config.encryptionVersion,
+        recovery_wrapped_vek: config.recoveryWrappedVek ?? null,
+        recovery_wrap_iv: config.recoveryWrapIv ?? null,
+        recovery_kdf_salt: config.recoveryKdfSalt ?? null,
+        recovery_key_fingerprint: config.recoveryKeyFingerprint ?? null,
+        recovery_key_version: config.recoveryKeyVersion ?? 0,
+        recovery_enabled_at: config.recoveryEnabledAt ?? null,
+        recovery_rotated_at: config.recoveryRotatedAt ?? null,
       },
       { onConflict: 'user_id' }
     )
@@ -69,18 +91,7 @@ export async function saveVaultConfig(config: VaultConfigRecord): Promise<VaultC
     .single();
 
   if (error) throw new Error(error.message);
-  return {
-    id: data.id,
-    userId: data.user_id,
-    kdfAlgorithm: data.kdf_algorithm,
-    kdfIterations: data.kdf_iterations,
-    kdfSalt: data.kdf_salt,
-    wrappedVek: data.wrapped_vek,
-    wrapIv: data.wrap_iv,
-    encryptionVersion: data.encryption_version,
-    createdAt: data.created_at,
-    updatedAt: data.updated_at,
-  };
+  return mapVaultConfigRow(data as Record<string, unknown>);
 }
 
 export async function fetchEncryptedItems(userId: string): Promise<EncryptedVaultRecord[]> {
@@ -197,6 +208,17 @@ export async function deleteEncryptedCollection(
   if (error) throw new Error(error.message);
 }
 
+export const DEFAULT_USER_PREFERENCES: UserPreferences = {
+  theme: 'light',
+  autoLockMinutes: 10,
+  revealDurationSeconds: 20,
+  clipboardClearSeconds: 30,
+  passwordHistoryEnabled: true,
+  passwordHistoryLimit: 5,
+  emailSecurityAlerts: true,
+  emailNewDeviceAlerts: true,
+};
+
 export async function fetchUserPreferences(userId: string): Promise<UserPreferences> {
   const supabase = requireClient();
   const { data, error } = await supabase
@@ -206,19 +228,18 @@ export async function fetchUserPreferences(userId: string): Promise<UserPreferen
     .maybeSingle();
 
   if (error || !data) {
-    return {
-      theme: 'system',
-      autoLockMinutes: 10,
-      revealDurationSeconds: 20,
-      clipboardClearSeconds: 30,
-    };
+    return { ...DEFAULT_USER_PREFERENCES };
   }
 
   return {
-    theme: data.theme,
-    autoLockMinutes: data.auto_lock_minutes,
-    revealDurationSeconds: data.reveal_duration_seconds,
-    clipboardClearSeconds: data.clipboard_clear_seconds,
+    theme: data.theme ?? 'light',
+    autoLockMinutes: data.auto_lock_minutes ?? 10,
+    revealDurationSeconds: data.reveal_duration_seconds ?? 20,
+    clipboardClearSeconds: data.clipboard_clear_seconds ?? 30,
+    passwordHistoryEnabled: data.password_history_enabled ?? true,
+    passwordHistoryLimit: data.password_history_limit ?? 5,
+    emailSecurityAlerts: data.email_security_alerts ?? true,
+    emailNewDeviceAlerts: data.email_new_device_alerts ?? true,
   };
 }
 
@@ -233,24 +254,94 @@ export async function saveUserPreferences(
     auto_lock_minutes: prefs.autoLockMinutes,
     reveal_duration_seconds: prefs.revealDurationSeconds,
     clipboard_clear_seconds: prefs.clipboardClearSeconds,
+    password_history_enabled: prefs.passwordHistoryEnabled,
+    password_history_limit: prefs.passwordHistoryLimit,
+    email_security_alerts: prefs.emailSecurityAlerts,
+    email_new_device_alerts: prefs.emailNewDeviceAlerts,
   });
   if (error) throw new Error(error.message);
 }
 
 export async function logNonSensitiveSecurityEvent(
   userId: string,
-  eventType:
-    | 'vault_initialized'
-    | 'passphrase_rotated'
-    | 'backup_exported'
-    | 'backup_imported'
-    | 'vault_reset'
+  eventType: SecurityEventType,
+  meta?: { eventSummary?: string; deviceSummary?: string }
 ): Promise<void> {
   const supabase = requireClient();
   await supabase.from('security_events').insert({
     user_id: userId,
     event_type: eventType,
+    event_summary: meta?.eventSummary ? meta.eventSummary.slice(0, 200) : null,
+    device_summary: meta?.deviceSummary ? meta.deviceSummary.slice(0, 160) : null,
   });
+}
+
+export async function fetchSecurityEvents(
+  userId: string,
+  limit = 40
+): Promise<SecurityEventRecord[]> {
+  const supabase = requireClient();
+  const { data, error } = await supabase
+    .from('security_events')
+    .select('*')
+    .eq('user_id', userId)
+    .order('created_at', { ascending: false })
+    .limit(limit);
+
+  if (error || !data) return [];
+  return data.map((row) => ({
+    id: row.id,
+    userId: row.user_id,
+    eventType: row.event_type as SecurityEventType,
+    eventSummary: row.event_summary ?? null,
+    deviceSummary: row.device_summary ?? null,
+    readAt: row.read_at ?? null,
+    createdAt: row.created_at,
+  }));
+}
+
+export async function markSecurityEventsRead(eventIds?: string[]): Promise<void> {
+  const supabase = requireClient();
+  await supabase.rpc('mark_security_events_read', {
+    p_event_ids: eventIds ?? null,
+  });
+}
+
+export async function fetchUserSessions(
+  userId: string,
+  currentSessionKeyHash?: string
+): Promise<UserSessionRecord[]> {
+  const supabase = requireClient();
+  const { data, error } = await supabase
+    .from('user_sessions')
+    .select('*')
+    .eq('user_id', userId)
+    .order('last_active_at', { ascending: false })
+    .limit(30);
+
+  if (error || !data) return [];
+  return data.map((row) => ({
+    id: row.id,
+    userId: row.user_id,
+    sessionKeyHash: row.session_key_hash,
+    deviceType: row.device_type,
+    browserName: row.browser_name,
+    osName: row.os_name,
+    userAgentSummary: row.user_agent_summary,
+    lastActiveAt: row.last_active_at,
+    revokedAt: row.revoked_at ?? null,
+    revokedScope: row.revoked_scope ?? null,
+    createdAt: row.created_at,
+    isCurrent: Boolean(currentSessionKeyHash && row.session_key_hash === currentSessionKeyHash),
+  }));
+}
+
+export async function revokeOtherUserSessionsRpc(keepSessionKeyHash: string): Promise<void> {
+  const supabase = requireClient();
+  const { error } = await supabase.rpc('revoke_other_user_sessions', {
+    p_keep_session_key_hash: keepSessionKeyHash,
+  });
+  if (error) throw new Error(error.message);
 }
 
 export async function deleteEntireUserVault(userId: string): Promise<void> {

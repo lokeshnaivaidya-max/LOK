@@ -1,32 +1,46 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
+  Bell,
   CheckCircle2,
   ChevronDown,
   Menu,
   Plus,
   RefreshCw,
   Search,
+  Upload,
   X,
 } from 'lucide-react';
 import type {
   BuiltInCategory,
   CustomCollection,
+  SecurityEventRecord,
   SidebarSection,
   SyncStatus,
   UserPreferences,
+  UserSessionRecord,
   VaultConfigRecord,
   VaultItem,
 } from '../../types/vault';
 import { analyzeVaultSecurity } from '../../lib/security/passwordAnalysis';
 import { smartSearchVault } from '../../lib/search/smartSearch';
+import { deletePasswordHistoryEntry } from '../../lib/vault/passwordHistory';
+import {
+  logNonSensitiveSecurityEvent,
+  markSecurityEventsRead,
+} from '../../lib/supabase/vaultSync';
 import { LokBrandLogo } from '../branding/LokLogo';
 import { CATEGORY_LABELS, VaultSidebar } from './VaultSidebar';
 import { CredentialList, type ListSortMode } from './CredentialList';
 import { CredentialDetail } from './CredentialDetail';
 import { CredentialFormView } from './CredentialFormView';
 import { PasswordGeneratorView } from './PasswordGeneratorView';
+import { PasswordImportView } from './PasswordImportView';
 import { SecurityCenterView } from './SecurityCenterView';
-import { SettingsView } from './SettingsPage';
+import {
+  SettingsView,
+  type SettingsFactorItem,
+  type SettingsTab,
+} from './SettingsPage';
 import { UniversalSearch } from './UniversalSearch';
 
 interface VaultDashboardProps {
@@ -42,6 +56,11 @@ interface VaultDashboardProps {
     providerLabel: string;
   };
   initialSection?: SidebarSection;
+  sessions?: UserSessionRecord[];
+  currentSessionKeyHash?: string;
+  securityEvents?: SecurityEventRecord[];
+  mfaFactors?: SettingsFactorItem[];
+  onRefreshSecurityState?: () => Promise<void>;
   onSaveItem: (item: VaultItem) => Promise<void> | void;
   onDeleteItemPermanently: (itemId: string) => Promise<void> | void;
   onCreateCollection: (name: string) => Promise<void> | void;
@@ -52,6 +71,7 @@ interface VaultDashboardProps {
     importedCollections: CustomCollection[]
   ) => Promise<void>;
   onVaultDeleted: () => void;
+  onAccountDeleted?: () => void;
   onSignOut: () => void;
   onLockVault: () => void;
   onRetrySync?: () => void;
@@ -66,6 +86,11 @@ export const VaultDashboard: React.FC<VaultDashboardProps> = ({
   syncStatus,
   userDisplay,
   initialSection = 'all',
+  sessions = [],
+  currentSessionKeyHash,
+  securityEvents = [],
+  mfaFactors = [],
+  onRefreshSecurityState,
   onSaveItem,
   onDeleteItemPermanently,
   onCreateCollection,
@@ -73,6 +98,7 @@ export const VaultDashboard: React.FC<VaultDashboardProps> = ({
   onRotateConfig,
   onImportItems,
   onVaultDeleted,
+  onAccountDeleted,
   onSignOut,
   onLockVault,
   onRetrySync,
@@ -86,8 +112,11 @@ export const VaultDashboard: React.FC<VaultDashboardProps> = ({
   const [sortMode, setSortMode] = useState<ListSortMode>('az');
   const [searchOpen, setSearchOpen] = useState(false);
 
-  // Inline create / edit mode inside workspace main area (Screens 09 & 10)
+  // Inline create / edit / import modes inside workspace main area
   const [formOpen, setFormOpen] = useState(false);
+  const [importOpen, setImportOpen] = useState(false);
+  const [settingsInitialTab, setSettingsInitialTab] = useState<SettingsTab>('security');
+  const [activityDrawerOpen, setActivityDrawerOpen] = useState(false);
   const [editingItem, setEditingItem] = useState<VaultItem | null>(null);
   const [prefilledPwd, setPrefilledPwd] = useState<string | undefined>(undefined);
 
@@ -98,6 +127,7 @@ export const VaultDashboard: React.FC<VaultDashboardProps> = ({
   useEffect(() => {
     setActiveSection(initialSection);
     setFormOpen(false);
+    setImportOpen(false);
   }, [initialSection]);
 
   const showToast = useCallback((msg: string) => {
@@ -287,8 +317,20 @@ export const VaultDashboard: React.FC<VaultDashboardProps> = ({
     showToast(`Restored "${target.title}"`);
   };
 
+  const handleDeleteHistoryEntry = async (itemId: string, entryId: string) => {
+    const target = items.find((i) => i.id === itemId);
+    if (!target) return;
+    await onSaveItem({
+      ...target,
+      passwordHistory: deletePasswordHistoryEntry(target.passwordHistory, entryId),
+      updatedAt: new Date().toISOString(),
+    });
+    showToast('Removed password history entry');
+  };
+
   const handleOpenItem = (item: VaultItem) => {
     setFormOpen(false);
+    setImportOpen(false);
     setSelectedItemId(item.id);
     if (
       activeSection === 'generator' ||
@@ -309,6 +351,15 @@ export const VaultDashboard: React.FC<VaultDashboardProps> = ({
     activeSection === 'settings';
 
   const avatarInitial = userDisplay.name.trim().charAt(0).toUpperCase() || 'L';
+  const unreadEventsCount = useMemo(
+    () => securityEvents.filter((e) => !e.readAt).length,
+    [securityEvents]
+  );
+
+  const handleMarkAllRead = async () => {
+    await markSecurityEventsRead().catch(() => {});
+    await onRefreshSecurityState?.();
+  };
 
   return (
     <div className="flex h-full min-h-[600px] flex-col bg-[#F6F7FA] text-[#171D30]">
@@ -362,13 +413,13 @@ export const VaultDashboard: React.FC<VaultDashboardProps> = ({
                 <RefreshCw className="h-3 w-3 animate-spin text-[#304DA8]" />
                 <span>Syncing</span>
               </>
-            ) : syncStatus === 'error' || syncStatus === 'offline' ? (
+            ) : syncStatus === 'error' || syncStatus === 'offline' || syncStatus === 'conflict' ? (
               <button
                 type="button"
                 onClick={onRetrySync}
                 className="text-[#B94A48] hover:underline cursor-pointer"
               >
-                Retry sync
+                {syncStatus === 'conflict' ? 'Sync conflict' : 'Retry sync'}
               </button>
             ) : (
               <>
@@ -381,6 +432,35 @@ export const VaultDashboard: React.FC<VaultDashboardProps> = ({
           <button
             type="button"
             onClick={() => {
+              setFormOpen(false);
+              setImportOpen(true);
+            }}
+            title="Import passwords from Chrome, Edge, Firefox, Bitwarden, or 1Password"
+            aria-label="Import passwords"
+            className="hidden sm:inline-flex items-center gap-1.5 rounded-full border border-[#171D30]/15 bg-[#FFFFFF] px-3 py-1.5 text-xs font-medium text-[#171D30] hover:bg-[#DEE3FF]/45 transition-colors shrink-0 cursor-pointer"
+          >
+            <Upload className="h-3.5 w-3.5" aria-hidden="true" />
+            <span>Import</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setActivityDrawerOpen((v) => !v)}
+            aria-label={`Security notifications (${unreadEventsCount} unread)`}
+            className="relative inline-flex h-8 w-8 items-center justify-center rounded-full text-[#5E657A] hover:bg-[#DEE3FF]/50 hover:text-[#171D30] transition-colors cursor-pointer"
+          >
+            <Bell className="h-4 w-4" aria-hidden="true" />
+            {unreadEventsCount > 0 && (
+              <span className="absolute -right-0.5 -top-0.5 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-[#E77A48] px-1 text-[9px] font-bold text-[#171D30]">
+                {unreadEventsCount > 9 ? '9+' : unreadEventsCount}
+              </span>
+            )}
+          </button>
+
+          <button
+            type="button"
+            onClick={() => {
+              setImportOpen(false);
               setEditingItem(null);
               setPrefilledPwd(undefined);
               setFormOpen(true);
@@ -395,6 +475,8 @@ export const VaultDashboard: React.FC<VaultDashboardProps> = ({
             type="button"
             onClick={() => {
               setFormOpen(false);
+              setImportOpen(false);
+              setSettingsInitialTab('profile');
               setActiveSection('settings');
             }}
             title={`${userDisplay.name} · ${userDisplay.providerLabel}`}
@@ -405,6 +487,25 @@ export const VaultDashboard: React.FC<VaultDashboardProps> = ({
           </button>
         </div>
       </header>
+
+      {syncStatus === 'conflict' && (
+        <div
+          role="alert"
+          className="flex flex-wrap items-center justify-between gap-3 border-b border-[#B94A48]/25 bg-[#FCE0CC] px-4 py-2 text-xs text-[#171D30] lg:px-6"
+        >
+          <span>
+            Another session updated an item while you were editing. Reload the latest encrypted
+            version from Supabase to resolve safely.
+          </span>
+          <button
+            type="button"
+            onClick={onRetrySync}
+            className="font-medium text-[#B94A48] hover:underline cursor-pointer"
+          >
+            Reload latest from cloud
+          </button>
+        </div>
+      )}
 
       {/* Main Three-Panel Body */}
       <div className="relative flex flex-1 min-h-0 overflow-hidden">
@@ -418,6 +519,7 @@ export const VaultDashboard: React.FC<VaultDashboardProps> = ({
             activeSection={activeSection}
             onSelectSection={(sec) => {
               setFormOpen(false);
+              setImportOpen(false);
               setActiveSection(sec);
               setMobileNavOpen(false);
               setMobileDetailOpen(false);
@@ -428,6 +530,8 @@ export const VaultDashboard: React.FC<VaultDashboardProps> = ({
             onLockVault={onLockVault}
             onOpenSettings={() => {
               setFormOpen(false);
+              setImportOpen(false);
+              setSettingsInitialTab('security');
               setActiveSection('settings');
               setMobileNavOpen(false);
             }}
@@ -443,6 +547,8 @@ export const VaultDashboard: React.FC<VaultDashboardProps> = ({
               defaultCategory={defaultNewCategory}
               collections={collections}
               breadcrumbSection={sectionTitle}
+              passwordHistoryEnabled={preferences.passwordHistoryEnabled}
+              passwordHistoryLimit={preferences.passwordHistoryLimit}
               onCancel={() => {
                 setFormOpen(false);
                 setEditingItem(null);
@@ -453,6 +559,22 @@ export const VaultDashboard: React.FC<VaultDashboardProps> = ({
                 setFormOpen(false);
                 setEditingItem(null);
                 showToast(editingItem ? `Updated "${saved.title}"` : `Saved "${saved.title}"`);
+              }}
+            />
+          </main>
+        ) : importOpen ? (
+          <main className="flex-1 min-w-0 h-full">
+            <PasswordImportView
+              existingItems={items}
+              onCancel={() => setImportOpen(false)}
+              onConfirmImport={async (importedItems, importedCols) => {
+                await onImportItems(importedItems, importedCols);
+                await logNonSensitiveSecurityEvent(userId, 'passwords_imported', {
+                  eventSummary: `Imported ${importedItems.length} credentials locally into vault.`,
+                }).catch(() => {});
+                setImportOpen(false);
+                showToast(`Imported ${importedItems.length} encrypted credentials`);
+                await onRefreshSecurityState?.();
               }}
             />
           </main>
@@ -470,11 +592,15 @@ export const VaultDashboard: React.FC<VaultDashboardProps> = ({
             )}
             {activeSection === 'security' && (
               <SecurityCenterView
+                items={items}
                 report={securityReport}
                 autoLockMinutes={preferences.autoLockMinutes}
                 revealDurationSeconds={preferences.revealDurationSeconds}
                 onInspectItem={handleOpenItem}
-                onOpenSettings={() => setActiveSection('settings')}
+                onOpenSettings={() => {
+                  setSettingsInitialTab('security');
+                  setActiveSection('settings');
+                }}
               />
             )}
             {activeSection === 'settings' && (
@@ -485,10 +611,18 @@ export const VaultDashboard: React.FC<VaultDashboardProps> = ({
                 items={items}
                 collections={collections}
                 preferences={preferences}
+                sessions={sessions}
+                currentSessionKeyHash={currentSessionKeyHash}
+                securityEvents={securityEvents}
+                mfaFactors={mfaFactors}
+                initialTab={settingsInitialTab}
                 onUpdatePreferences={onUpdatePreferences}
                 onRotateConfig={onRotateConfig}
                 onImportItems={onImportItems}
+                onRefreshSecurityState={onRefreshSecurityState}
+                onOpenPasswordImport={() => setImportOpen(true)}
                 onVaultDeleted={onVaultDeleted}
+                onAccountDeleted={onAccountDeleted}
                 onSignOut={onSignOut}
               />
             )}
@@ -544,6 +678,7 @@ export const VaultDashboard: React.FC<VaultDashboardProps> = ({
                   await onDeleteItemPermanently(id);
                   showToast('Credential permanently erased');
                 }}
+                onDeleteHistoryEntry={handleDeleteHistoryEntry}
                 onCopyField={handleCopyField}
                 onBackMobile={() => setMobileDetailOpen(false)}
               />
@@ -551,6 +686,84 @@ export const VaultDashboard: React.FC<VaultDashboardProps> = ({
           </div>
         )}
       </div>
+
+      {/* Security Activity Slide-over Drawer */}
+      {activityDrawerOpen && (
+        <div className="fixed inset-0 z-40 flex justify-end bg-[#171D30]/25">
+          <div
+            role="dialog"
+            aria-label="Security activity notifications"
+            className="flex h-full w-full max-w-sm flex-col bg-[#FFFFFF] border-l border-[#171D30]/12 shadow-xl"
+          >
+            <div className="flex items-center justify-between border-b border-[#171D30]/10 px-5 py-4">
+              <div>
+                <h2 className="font-serif text-xl text-[#171D30]">Security Activity</h2>
+                <p className="text-[11px] text-[#5E657A]">
+                  Recent sign-ins, recovery, MFA, and export events
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setActivityDrawerOpen(false)}
+                aria-label="Close security notifications"
+                className="text-[#5E657A] hover:text-[#171D30] cursor-pointer"
+              >
+                <X className="h-4 w-4" aria-hidden="true" />
+              </button>
+            </div>
+
+            <div className="flex items-center justify-between border-b border-[#171D30]/8 px-5 py-2.5 text-xs">
+              <button
+                type="button"
+                onClick={handleMarkAllRead}
+                className="font-medium text-[#304DA8] hover:underline cursor-pointer"
+              >
+                Mark all read
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setActivityDrawerOpen(false);
+                  setFormOpen(false);
+                  setImportOpen(false);
+                  setSettingsInitialTab('sessions');
+                  setActiveSection('settings');
+                }}
+                className="text-[#5E657A] hover:text-[#171D30] cursor-pointer"
+              >
+                Manage sessions &amp; alerts
+              </button>
+            </div>
+
+            <div className="flex-1 overflow-y-auto divide-y divide-[#171D30]/8 px-5">
+              {securityEvents.length === 0 ? (
+                <div className="py-8 text-xs text-[#5E657A]">
+                  No security events recorded yet.
+                </div>
+              ) : (
+                securityEvents.map((evt) => (
+                  <div key={evt.id} className="py-3.5 space-y-1">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-xs font-medium text-[#171D30]">
+                        {evt.eventSummary || evt.eventType.replaceAll('_', ' ')}
+                      </span>
+                      {!evt.readAt && (
+                        <span className="h-1.5 w-1.5 rounded-full bg-[#E77A48] shrink-0" />
+                      )}
+                    </div>
+                    {evt.deviceSummary && (
+                      <div className="text-[11px] text-[#5E657A]">{evt.deviceSummary}</div>
+                    )}
+                    <div className="font-mono text-[10px] text-[#5E657A]">
+                      {new Date(evt.createdAt).toLocaleString()}
+                    </div>
+                  </div>
+                ))
+              )}
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Screen 11 — Fullscreen Periwinkle Search */}
       <UniversalSearch

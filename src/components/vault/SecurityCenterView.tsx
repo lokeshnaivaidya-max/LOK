@@ -1,10 +1,15 @@
-import React from 'react';
-import { ArrowUpRight, CheckCircle2 } from 'lucide-react';
+import React, { useRef, useState } from 'react';
+import { ArrowUpRight, CheckCircle2, Loader2, ShieldAlert, X } from 'lucide-react';
 import type { VaultItem } from '../../types/vault';
 import type { VaultSecurityReport } from '../../lib/security/passwordAnalysis';
+import {
+  scanVaultPasswordsForBreaches,
+  type VaultBreachScanSummary,
+} from '../../lib/security/breachCheck';
 import { ServiceIcon } from '../branding/LokLogo';
 
 interface SecurityCenterViewProps {
+  items: VaultItem[];
   report: VaultSecurityReport;
   autoLockMinutes: number;
   revealDurationSeconds: number;
@@ -13,16 +18,70 @@ interface SecurityCenterViewProps {
 }
 
 export const SecurityCenterView: React.FC<SecurityCenterViewProps> = ({
+  items,
   report,
   autoLockMinutes,
   revealDurationSeconds,
   onInspectItem,
   onOpenSettings,
 }) => {
+  const [hibpOptIn, setHibpOptIn] = useState(false);
+  const [scanning, setScanning] = useState(false);
+  const [progress, setProgress] = useState<{ done: number; total: number } | null>(null);
+  const [breachSummary, setBreachSummary] = useState<VaultBreachScanSummary | null>(null);
+  const [breachError, setBreachError] = useState<string | null>(null);
+
+  const abortRef = useRef<AbortController | null>(null);
+  const prefixCacheRef = useRef<Map<string, string>>(new Map());
+
   const strongRatio =
     report.credentialsWithPasswords > 0
       ? Math.round((report.strongPasswordCount / report.credentialsWithPasswords) * 100)
       : 100;
+
+  const handleRunBreachCheck = async () => {
+    if (!hibpOptIn || scanning) return;
+    setBreachError(null);
+    const activeWithSecrets = items
+      .filter((i) => !i.trashedAt && Boolean(i.password))
+      .map((i) => ({ itemId: i.id, title: i.title, password: i.password }));
+
+    if (activeWithSecrets.length === 0) {
+      setBreachSummary({
+        checkedAt: new Date().toISOString(),
+        uniqueSecretsChecked: 0,
+        compromisedItems: [],
+      });
+      return;
+    }
+
+    const controller = new AbortController();
+    abortRef.current = controller;
+    setScanning(true);
+    setProgress({ done: 0, total: activeWithSecrets.length });
+
+    try {
+      const summary = await scanVaultPasswordsForBreaches({
+        entries: activeWithSecrets,
+        prefixCache: prefixCacheRef.current,
+        signal: controller.signal,
+        onProgress: (done, total) => setProgress({ done, total }),
+      });
+      setBreachSummary(summary);
+    } catch (err) {
+      if (!(err instanceof DOMException && err.name === 'AbortError')) {
+        setBreachError(
+          err instanceof Error
+            ? err.message
+            : 'Unable to complete Have I Been Pwned range check.'
+        );
+      }
+    } finally {
+      abortRef.current = null;
+      setScanning(false);
+      setProgress(null);
+    }
+  };
 
   return (
     <div className="h-full overflow-y-auto bg-[#FFFFFF] px-6 py-8 sm:px-12">
@@ -30,13 +89,13 @@ export const SecurityCenterView: React.FC<SecurityCenterViewProps> = ({
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div className="space-y-1.5">
             <p className="text-[11px] font-medium tracking-[0.16em] uppercase text-[#304DA8]">
-              SECURITY
+              SECURITY CENTER
             </p>
             <h1 className="font-serif text-4xl sm:text-[2.7rem] leading-tight text-[#171D30]">
-              Vault health.
+              Vault health &amp; breach check.
             </h1>
             <p className="text-xs text-[#5E657A]">
-              Analyzed locally in browser memory from your decrypted items.
+              Analyzed locally in browser memory from your decrypted entries.
             </p>
           </div>
           <button
@@ -49,10 +108,16 @@ export const SecurityCenterView: React.FC<SecurityCenterViewProps> = ({
           </button>
         </div>
 
-        {/* Hairline summary row (Zero cards) */}
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-6 border-t border-b border-[#171D30]/10 py-5">
+        {/* Hairline summary row */}
+        <div className="grid grid-cols-2 sm:grid-cols-5 gap-6 border-t border-b border-[#171D30]/10 py-5">
           <div>
-            <div className="text-[11px] text-[#5E657A]">Strong secrets</div>
+            <div className="text-[11px] text-[#5E657A]">Health score</div>
+            <div className="mt-1 font-serif text-3xl text-[#304DA8] tabular-nums">
+              {report.healthScore}
+            </div>
+          </div>
+          <div>
+            <div className="text-[11px] text-[#5E657A]">Strong</div>
             <div className="mt-1 font-serif text-3xl text-[#171D30] tabular-nums">
               {report.credentialsWithPasswords === 0 ? '—' : `${strongRatio}%`}
             </div>
@@ -70,12 +135,122 @@ export const SecurityCenterView: React.FC<SecurityCenterViewProps> = ({
             </div>
           </div>
           <div>
-            <div className="text-[11px] text-[#5E657A]">Older than 180d</div>
+            <div className="text-[11px] text-[#5E657A]">Older &gt;180d</div>
             <div className="mt-1 font-serif text-3xl text-[#171D30] tabular-nums">
               {report.oldItems.length}
             </div>
           </div>
         </div>
+
+        {/* Opt-in K-Anonymity Data Breach Check */}
+        <section className="space-y-4 border-b border-[#171D30]/10 pb-6">
+          <div className="flex flex-wrap items-start justify-between gap-4">
+            <div className="space-y-1 max-w-lg">
+              <h2 className="text-xs font-medium uppercase tracking-[0.12em] text-[#304DA8]">
+                Exposed password check (k-anonymity)
+              </h2>
+              <p className="text-xs leading-relaxed text-[#5E657A]">
+                Checks whether stored passwords appear in known public Have I Been Pwned datasets by
+                sending only the first 5 characters of a local SHA-1 hash with padding—never your
+                full password, titles, URLs, or email address.
+              </p>
+            </div>
+
+            <div className="flex items-center gap-2">
+              {scanning ? (
+                <button
+                  type="button"
+                  onClick={() => abortRef.current?.abort()}
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-[#171D30]/20 px-3 py-1.5 text-xs font-medium text-[#171D30] hover:bg-[#F6F7FA] cursor-pointer"
+                >
+                  <X className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span>Cancel ({progress?.done ?? 0}/{progress?.total ?? 0})</span>
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  disabled={!hibpOptIn}
+                  onClick={handleRunBreachCheck}
+                  className="inline-flex items-center gap-1.5 rounded-lg bg-[#18213B] px-4 py-2 text-xs font-medium text-[#F6F7FA] hover:bg-[#304DA8] disabled:opacity-45 cursor-pointer"
+                >
+                  <span>Check passwords</span>
+                </button>
+              )}
+            </div>
+          </div>
+
+          <label className="flex items-center gap-2 text-xs text-[#5E657A] cursor-pointer">
+            <input
+              type="checkbox"
+              checked={hibpOptIn}
+              onChange={(e) => setHibpOptIn(e.target.checked)}
+              className="h-4 w-4 accent-[#304DA8]"
+            />
+            <span>
+              Allow querying 5-character SHA-1 hash prefixes against api.pwnedpasswords.com
+            </span>
+          </label>
+
+          {scanning && (
+            <div className="flex items-center gap-2 text-xs text-[#304DA8]">
+              <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+              <span>Comparing padded SHA-1 suffix ranges locally...</span>
+            </div>
+          )}
+
+          {breachError && (
+            <div className="border-l-2 border-[#B94A48] pl-3 py-1 text-xs text-[#B94A48]">
+              {breachError}
+            </div>
+          )}
+
+          {breachSummary && (
+            <div className="space-y-3 pt-1">
+              {breachSummary.compromisedItems.length === 0 ? (
+                <div className="flex items-center gap-2 text-xs text-[#304DA8]">
+                  <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
+                  <span>
+                    None of your {breachSummary.uniqueSecretsChecked} unique checked passwords
+                    appeared in known HIBP password datasets.
+                  </span>
+                </div>
+              ) : (
+                <div className="divide-y divide-[#171D30]/10 border-t border-b border-[#171D30]/10">
+                  {breachSummary.compromisedItems.map((hit) => {
+                    const matchedItem = items.find((i) => i.id === hit.itemId);
+                    return (
+                      <div
+                        key={hit.itemId}
+                        className="flex items-center justify-between gap-3 py-3 text-xs"
+                      >
+                        <div className="flex items-center gap-2.5 min-w-0">
+                          <ShieldAlert className="h-4 w-4 text-[#B94A48] shrink-0" />
+                          <div className="min-w-0">
+                            <div className="font-medium text-[#171D30] truncate">{hit.title}</div>
+                            <div className="text-[#B94A48]">
+                              This password appeared {hit.count.toLocaleString()} times in known
+                              breach datasets (this does not necessarily mean this specific account
+                              was hacked).
+                            </div>
+                          </div>
+                        </div>
+                        {matchedItem && (
+                          <button
+                            type="button"
+                            onClick={() => onInspectItem(matchedItem)}
+                            className="font-medium text-[#304DA8] hover:underline shrink-0 cursor-pointer"
+                          >
+                            Rotate ↗
+                          </button>
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+          )}
+        </section>
 
         {/* Weak Passwords */}
         <section className="space-y-3">
@@ -154,6 +329,59 @@ export const SecurityCenterView: React.FC<SecurityCenterViewProps> = ({
             </div>
           )}
         </section>
+
+        {/* Duplicate Accounts & Aging Secrets */}
+        {report.duplicateGroups.length > 0 && (
+          <section className="space-y-3">
+            <h2 className="text-xs font-medium uppercase tracking-[0.12em] text-[#5E657A]">
+              Duplicate credentials ({report.duplicateGroups.length} pairs)
+            </h2>
+            <div className="divide-y divide-[#171D30]/10 border-t border-b border-[#171D30]/10">
+              {report.duplicateGroups.map((dup) => (
+                <div key={dup.accountKey} className="py-3 space-y-1.5">
+                  <div className="text-xs font-mono text-[#5E657A]">{dup.accountKey}</div>
+                  <div className="flex flex-wrap gap-3">
+                    {dup.items.map((item) => (
+                      <button
+                        key={item.id}
+                        type="button"
+                        onClick={() => onInspectItem(item)}
+                        className="text-xs font-medium text-[#304DA8] hover:underline cursor-pointer"
+                      >
+                        {item.title}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              ))}
+            </div>
+          </section>
+        )}
+
+        {report.oldItems.length > 0 && (
+          <section className="space-y-3">
+            <h2 className="text-xs font-medium uppercase tracking-[0.12em] text-[#5E657A]">
+              Aging secrets &gt; 180 days ({report.oldItems.length})
+            </h2>
+            <div className="divide-y divide-[#171D30]/10 border-t border-b border-[#171D30]/10">
+              {report.oldItems.map(({ item, daysOld }) => (
+                <div key={item.id} className="flex items-center justify-between gap-3 py-3">
+                  <div className="text-xs">
+                    <span className="font-medium text-[#171D30]">{item.title}</span>{' '}
+                    <span className="text-[#5E657A]">· unchanged for {daysOld} days</span>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => onInspectItem(item)}
+                    className="text-xs font-medium text-[#304DA8] hover:underline cursor-pointer"
+                  >
+                    Review ↗
+                  </button>
+                </div>
+              ))}
+            </div>
+          </section>
+        )}
 
         {/* Active Protection Policy */}
         <section className="divide-y divide-[#171D30]/10 border-t border-b border-[#171D30]/10 text-xs">

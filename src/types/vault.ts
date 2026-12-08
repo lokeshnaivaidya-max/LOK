@@ -44,6 +44,12 @@ export interface CustomField {
   sensitive: boolean;
 }
 
+export interface PasswordHistoryEntry {
+  id: string;
+  password: string;
+  changedAt: string;
+}
+
 export interface VaultItem {
   id: string;
   type: CredentialType;
@@ -58,6 +64,7 @@ export interface VaultItem {
   notes: string;
   tags: string[];
   customFields: CustomField[];
+  passwordHistory?: PasswordHistoryEntry[];
   // Financial fields
   bankName?: string;
   accountNumber?: string;
@@ -116,6 +123,14 @@ export interface VaultConfigRecord {
   wrappedVek: string;
   wrapIv: string;
   encryptionVersion: number;
+  // Optional client-side Personal Recovery Kit wrap metadata (never stores raw recovery key)
+  recoveryWrappedVek?: string | null;
+  recoveryWrapIv?: string | null;
+  recoveryKdfSalt?: string | null;
+  recoveryKeyFingerprint?: string | null;
+  recoveryKeyVersion?: number;
+  recoveryEnabledAt?: string | null;
+  recoveryRotatedAt?: string | null;
   createdAt: string;
   updatedAt: string;
 }
@@ -149,6 +164,51 @@ export interface UserPreferences {
   autoLockMinutes: number;
   revealDurationSeconds: number;
   clipboardClearSeconds: number;
+  passwordHistoryEnabled: boolean;
+  passwordHistoryLimit: number;
+  emailSecurityAlerts: boolean;
+  emailNewDeviceAlerts: boolean;
+}
+
+export type SecurityEventType =
+  | 'vault_initialized'
+  | 'passphrase_rotated'
+  | 'passphrase_recovered'
+  | 'recovery_key_created'
+  | 'recovery_key_rotated'
+  | 'recovery_key_revoked'
+  | 'mfa_enabled'
+  | 'mfa_disabled'
+  | 'new_device'
+  | 'sessions_revoked'
+  | 'backup_exported'
+  | 'backup_imported'
+  | 'passwords_imported'
+  | 'vault_reset';
+
+export interface SecurityEventRecord {
+  id: string;
+  userId: string;
+  eventType: SecurityEventType;
+  eventSummary?: string | null;
+  deviceSummary?: string | null;
+  readAt?: string | null;
+  createdAt: string;
+}
+
+export interface UserSessionRecord {
+  id: string;
+  userId: string;
+  sessionKeyHash: string;
+  deviceType: 'Desktop' | 'Mobile' | 'Tablet' | 'Browser';
+  browserName: string;
+  osName: string;
+  userAgentSummary: string;
+  lastActiveAt: string;
+  revokedAt?: string | null;
+  revokedScope?: string | null;
+  createdAt: string;
+  isCurrent?: boolean;
 }
 
 export interface EncryptedBackupFile {

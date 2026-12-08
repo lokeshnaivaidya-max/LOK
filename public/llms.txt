@@ -10,11 +10,11 @@ Notice: This llms.txt file is an optional informational convenience index for AI
 - Source Repository: https://github.com/lokeshnaivaidya-max/LOK
 - Official Support Email: lokvaultsafe@gmail.com
 - Platform Availability: Browser-based web application (desktop and mobile browsers). No Android or native mobile app has been released.
-- Authentication: Google OAuth and GitHub OAuth via Supabase PKCE only.
-- Client Cryptography: Random 256-bit Vault Encryption Key (VEK) wrapped locally via PBKDF2-HMAC-SHA256 (600,000 iterations, random 128-bit salt); each record encrypted with AES-256-GCM, a fresh 96-bit IV, and record-bound AAD.
-- Cloud Storage & Access Control: Encrypted ciphertext and operational metadata (user ID, timestamps, revision numbers) stored in Supabase PostgreSQL with Row Level Security (`auth.uid() = user_id`).
-- Implemented Features: 11 built-in categories + custom encrypted collections, local natural-language search (`Cmd/Ctrl+K`), cryptographic password/passphrase generator, in-memory password health center, local zero-leakage brand recognition, and encrypted `.lok-backup.json` export/import.
-- Recovery & Security Boundaries: LOK never transmits the vault passphrase or stores escrowed master recovery keys. Email verification/OTP alone cannot decrypt a vault or recover a forgotten passphrase. LOK has not undergone an independent third-party security audit.
+- Authentication & MFA: Google OAuth and GitHub OAuth via Supabase PKCE, plus optional TOTP Two-Factor Authentication (AAL2 enforced at database RLS).
+- Client Cryptography: Random 256-bit Vault Encryption Key (VEK) wrapped locally via PBKDF2-HMAC-SHA256 (600,000 iterations) and optionally via a 256-bit Personal Recovery Key (HKDF-SHA256); each record and encrypted password history list is sealed with AES-256-GCM, a fresh 96-bit IV, and record-bound AAD.
+- Cloud Storage & Access Control: Encrypted ciphertext and operational metadata (user ID, device sessions, security audit log, timestamps, revisions) stored in Supabase PostgreSQL with Row Level Security (`auth.uid() = user_id` and AAL2 verification).
+- Implemented Features: 11 built-in categories + custom encrypted collections, local natural-language search (`Cmd/Ctrl+K`), cryptographic password/passphrase generator, encrypted password history, in-memory password health center with opt-in HIBP k-anonymity prefix checks, client-side Chrome/Edge/Firefox/Bitwarden/1Password importer, active device session management, permanent account deletion, and encrypted `.lok-backup.json` export/import.
+- Recovery & Security Boundaries: LOK never transmits the vault passphrase or stores unencrypted recovery keys on the server. Email OTP verification alone never decrypts the vault—it authorizes only an authenticated recovery workflow requiring your offline Personal Recovery Key. LOK has not undergone an independent third-party security audit.
 
 ## Public Documentation
 - [Home](https://lok-snowy.vercel.app/): Overview, client-side AES-256-GCM live demonstration, organization model, and two-layer access model.

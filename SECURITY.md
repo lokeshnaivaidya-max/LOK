@@ -6,27 +6,30 @@
    - On vault initialization (`/onboarding`), the browser generates a random 256-bit AES-GCM **Vault Encryption Key (VEK)** and a random 128-bit per-user salt.
    - The user's **Vault Passphrase** derives a 256-bit **Key Encryption Key (KEK)** using `PBKDF2-HMAC-SHA256` at `600,000` iterations.
    - The VEK is wrapped (`AES-GCM` with a random 96-bit IV and AAD `lok:wrap:v1:<userId>:<configId>`) before storing `wrapped_vek`, `wrap_iv`, and `kdf_salt` in Supabase `vault_configs`.
+   - Optionally (enrolled by default during onboarding and manageable in Settings), a random 256-bit **Personal Recovery Key** (`LOK-XXXX-...`) derives an independent wrapping key via `HKDF-SHA256` (`lok:recovery-wrap:v<ver>:<userId>:<configId>`) to wrap an extractable copy of the VEK locally. Neither the raw recovery key nor the unwrapped VEK ever leave the browser.
    - When unlocked, the active session VEK is unwrapped into memory with `extractable: false`.
 
-2. **Record Encryption & Authenticated Binding**:
-   - Every credential item and custom collection is serialized and encrypted in the browser with `AES-256-GCM` and a fresh 96-bit random IV per write.
+2. **Record Encryption, Password History & Authenticated Binding**:
+   - Every credential item (including encrypted `passwordHistory`) and custom collection is serialized and encrypted in the browser with `AES-256-GCM` and a fresh 96-bit random IV per write.
    - Ciphertext is bound to its owning record via AES-GCM Additional Authenticated Data (`lok:record:v1:<userId>:<recordType>:<recordId>`), preventing cross-user or cross-record ciphertext swapping.
-   - Sensitive fields (account titles, usernames, emails, URLs, categories, tags, notes, passwords, API keys, card numbers) reside solely inside `ciphertext`.
+   - Sensitive fields (account titles, usernames, emails, URLs, categories, tags, notes, passwords, password history, API keys, card numbers) reside solely inside `ciphertext`.
 
-3. **Row Level Security (RLS) & Sync Integrity**:
-   - Every table in `supabase/migrations/20260101000001_lok_initial_schema.sql` enables RLS with `TO authenticated` policies checking `auth.uid() = user_id` (or `id`).
-   - Database triggers block `user_id` ownership reassignment on updates.
-   - `sync_vault_item` performs optimistic revision checks to prevent silent multi-device overwrites.
+3. **AAL2 TOTP MFA, Row Level Security & OTP Verification Isolation**:
+   - Database migrations (`20260101000001` & `20260102000001` & `20260102000002`) enforce RLS across all user tables checking both `auth.uid() = user_id` and `user_satisfies_aal2()` whenever verified TOTP MFA factors exist.
+   - Custom 6-digit OTP challenges (`otp_challenges`), short-lived action authorizations (`action_authorizations`), rate limits (`api_rate_limits`), and email dedup logs (`email_dispatch_log`) isolate access strictly to `service_role` with `revoke all from anon, authenticated`.
+   - OTP codes are stored as HMAC-SHA256 digests (`LOK_OTP_HMAC_SECRET`), bound to `user_id`, `purpose`, and `session_binding_hash`, with a 60-second resend cooldown, max 5 failed attempts, and atomic single-use `FOR UPDATE` row consumption.
+   - `sync_vault_item` performs optimistic revision checks with `set search_path = public, auth` and AAL2 verification.
 
-4. **Browser & Content Security**:
-   - Strict `Content-Security-Policy`, `Strict-Transport-Security`, `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`, and `Referrer-Policy` headers are configured in `vercel.json`.
-   - External URLs are validated to allow `http:` / `https:` schemes only.
+4. **Browser Boundaries & Privacy-Preserving Checks**:
+   - Strict `Content-Security-Policy` (allowing only `'self'`, configured Supabase endpoint, and `https://api.pwnedpasswords.com`), `Strict-Transport-Security`, `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`, and `Referrer-Policy` headers are configured in `vercel.json`.
+   - Local QR SVG rendering for TOTP enrollment uses `qrcode` offline in memory — `otpauth://` URIs are never sent to external QR services.
+   - Compromised password scans send only the 5-character uppercase SHA-1 hex prefix to `https://api.pwnedpasswords.com/range/` with `Add-Padding: true`.
+   - Cross-tab `BroadcastChannel` (`lok-vault-security-sync`) propagates lock and sign-out events immediately across open tabs.
    - Payment card CVV security codes are intentionally never stored.
 
 ## Explicit Security Limitations
 
 - **JavaScript Memory Lifetime**: Web browsers do not provide guaranteed deterministic zeroization of JavaScript strings or heap memory. Locking or signing out clears all application references to the VEK and decrypted records immediately, and auto-lock timers lock inactive sessions, but OS/browser memory reclamation remains under browser engine control.
-- **No Passphrase Recovery**: Because LOK never transmits the vault passphrase or stores recovery keys on the server, forgotten passphrases cannot be reset or recovered. Users are advised to export encrypted `.lok-backup.json` backups.
-- **Clipboard Clearing**: Web applications can only attempt to overwrite the system clipboard while the browser tab holds focus (`navigator.clipboard.writeText('')`). Operating-system clipboard history utilities cannot be cleared by any web application.
-- **Client Runtime Trust**: Like all web-based zero-knowledge applications, client-side encryption trusts the served JavaScript bundle and the user's browser environment (extensions, OS security).
-- **Independent Audit Status**: This codebase has not undergone an independent third-party cryptographic security audit.
+- **Unrecoverable Passphrase + Recovery Key Loss**: Email verification codes (OTPs) alone never decrypt vault ciphertext. If a user loses both their vault passphrase and their offline Personal Recovery Key without an exported encrypted `.lok-backup.json` archive, stored vault records cannot be decrypted.
+- **Clipboard Clearing & Browser Session Revocation**: Web applications can only attempt to overwrite the clipboard while focused, and JWT access tokens remain valid until natural Supabase JWT expiration (checked on focus/API calls via `user_sessions`).
+- **Client Runtime Trust & Independent Audit Status**: Like all web-based client-side encryption apps, LOK trusts the served bundle and browser runtime. This codebase has not undergone an independent third-party cryptographic security audit.

@@ -38,32 +38,32 @@ const SecuritySections = [
   {
     id: 'kdf-wrapping',
     number: '01',
-    title: 'PBKDF2-SHA256 & Key Wrapping',
-    text: 'During onboarding, your browser generates a random 256-bit Vault Encryption Key (VEK) paired with a 128-bit salt. Your separate vault passphrase derives a wrapping key using 600,000 PBKDF2-HMAC-SHA256 iterations to wrap the VEK strictly inside browser memory before cloud synchronization.',
+    title: 'PBKDF2-SHA256, Key Wrapping & Recovery Kits',
+    text: 'During onboarding, your browser generates a random 256-bit Vault Encryption Key (VEK) paired with a 128-bit salt. Your separate vault passphrase derives a wrapping key using 600,000 PBKDF2-HMAC-SHA256 iterations, and an optional 256-bit Personal Recovery Key derives an independent wrapping key via HKDF-SHA256 strictly inside browser memory before cloud synchronization.',
   },
   {
     id: 'aes-gcm-aad',
     number: '02',
     title: 'AES-256-GCM with Record AAD Binding',
-    text: 'Every credential record and custom collection is sealed individually using a fresh 96-bit random IV and Authenticated Additional Data (AAD) cryptographically binding ciphertext to its owning userId, recordType, and recordId.',
+    text: 'Every credential record (including per-entry password history) and custom collection is sealed individually using a fresh 96-bit random IV and Authenticated Additional Data (AAD) cryptographically binding ciphertext to its owning userId, recordType, and recordId.',
   },
   {
-    id: 'rls-csp',
+    id: 'mfa-and-rls',
     number: '03',
-    title: 'Row Level Security & Strict Browser Boundaries',
-    text: 'Supabase PostgreSQL enforces Row Level Security requiring auth.uid() = user_id on every user table, alongside optimistic revision checking and strict Vercel HTTP security headers (CSP, HSTS, X-Frame-Options DENY). Payment card CVV codes are never stored.',
+    title: 'AAL2 TOTP MFA, Row Level Security & OTP Safeguards',
+    text: 'Supabase PostgreSQL enforces Row Level Security requiring auth.uid() = user_id AND AAL2 session satisfaction whenever TOTP MFA is enrolled. Server-side OTP challenges for recovery and permanent account deletion are stored strictly as short-lived HMAC-SHA256 digests with per-user cooldowns, 5-attempt lockout, and single-use consumption.',
   },
   {
-    id: 'brand-privacy',
+    id: 'brand-and-breach-privacy',
     number: '04',
-    title: 'Zero-Leakage Local Brand Recognition',
-    text: 'Service recognition runs completely offline inside browser memory against a bundled local catalog. LOK never transmits credential titles, usernames, or account URLs to third-party favicon or logo services. Optional custom uploaded images are re-encoded locally to clean raster PNGs without SVG script execution.',
+    title: 'Local Brand Recognition & K-Anonymity Checks',
+    text: 'Service recognition and CSV/JSON imports run completely offline inside browser memory. Optional compromised-password scans send only the first 5 hex characters of a SHA-1 hash via Have I Been Pwned k-anonymity range queries with response padding enabled—never sending plaintext passwords or domains.',
   },
   {
     id: 'disclosure',
     number: '05',
     title: 'Responsible Vulnerability Disclosure',
-    text: 'If you observe a potential security issue, notify us privately at lokvaultsafe@gmail.com with reproduction notes. Never run destructive testing against other users’ accounts and never include live secrets, OTPs, or passphrases in reports.',
+    text: 'If you observe a potential security issue, notify us privately at lokvaultsafe@gmail.com with reproduction notes. Never run destructive testing against other users’ accounts and never include live secrets, OTPs, recovery keys, or passphrases in reports.',
   },
 ];
 

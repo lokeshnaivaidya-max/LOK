@@ -1,22 +1,29 @@
-import crypto from 'node:crypto';
-import fs from 'node:fs';
-import path from 'node:path';
 import type { VercelRequest, VercelResponse } from '@vercel/node';
-import nodemailer from 'nodemailer';
 import { z } from 'zod';
 import {
-  LOK_CID_LOGO,
-  LOK_OFFICIAL_EMAIL,
-  renderLokEmailTemplate,
+  SERVER_SECURITY_EVENT_CATALOG,
+  type ServerSecurityEmailEventKey,
 } from '../src/lib/email/templates';
+import {
+  checkUserHasVerifiedMfa,
+  constantTimeMatch,
+  dispatchLokEmailViaSmtp,
+  enforcePersistentRateLimit,
+  getClientIpHash,
+  getSupabaseServiceClient,
+  isPayloadWithinLimit,
+  validateRequestOrigin,
+  verifySupabaseBearerUser,
+} from './_lib/securityServer';
 
-const sendEmailSchema = z.object({
+const internalEmailSchema = z.object({
   template: z.enum(['welcome', 'recovery_otp', 'security_alert', 'new_device', 'account_notice']),
   to: z.string().email().max(240),
   recipientName: z.string().max(120).optional(),
-  otpCode: z.string().min(4).max(16).optional(),
-  expiresInMinutes: z.number().int().min(1).max(1440).optional(),
-  deviceSummary: z.string().max(200).optional(),
+  otpCode: z.string().min(6).max(16).optional(),
+  otpPurposeLabel: z.string().max(160).optional(),
+  expiresInMinutes: z.number().int().min(1).max(60).optional(),
+  deviceSummary: z.string().max(180).optional(),
   locationHint: z.string().max(120).optional(),
   ipMasked: z.string().max(64).optional(),
   alertAction: z.string().max(200).optional(),
@@ -24,55 +31,46 @@ const sendEmailSchema = z.object({
   noticeBody: z.string().max(2000).optional(),
 });
 
-function constantTimeMatch(provided: string | undefined, expected: string | undefined): boolean {
-  if (!provided || !expected) return false;
-  const a = Buffer.from(provided);
-  const b = Buffer.from(expected);
-  if (a.length !== b.length) return false;
-  return crypto.timingSafeEqual(a, b);
+const clientEmailSchema = z.object({
+  template: z.enum(['welcome', 'new_device', 'security_alert']),
+  eventKey: z
+    .enum([
+      'passphrase_changed',
+      'passphrase_recovered',
+      'recovery_key_created',
+      'recovery_key_rotated',
+      'recovery_key_revoked',
+      'mfa_enabled',
+      'mfa_disabled',
+      'sessions_revoked',
+      'vault_reset',
+    ])
+    .optional(),
+  deviceSummary: z.string().max(160).optional(),
+  dedupKey: z.string().min(4).max(120).optional(),
+});
+
+export interface SendEmailDeps {
+  verifyUser?: typeof verifySupabaseBearerUser;
+  getServiceClient?: typeof getSupabaseServiceClient;
+  dispatchEmail?: typeof dispatchLokEmailViaSmtp;
+  rateLimit?: typeof enforcePersistentRateLimit;
+  hasMfa?: typeof checkUserHasVerifiedMfa;
 }
 
-async function verifySupabaseBearerUser(
-  authHeader: string | undefined
-): Promise<{ id: string; email?: string } | null> {
-  if (!authHeader || !authHeader.startsWith('Bearer ')) return null;
-  const token = authHeader.slice('Bearer '.length).trim();
-  if (!token) return null;
-
-  const supabaseUrl = (process.env.NEXT_PUBLIC_SUPABASE_URL || process.env.VITE_SUPABASE_URL || '').trim();
-  const publishableKey = (
-    process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY ||
-    process.env.VITE_SUPABASE_PUBLISHABLE_KEY ||
-    ''
-  ).trim();
-  if (!supabaseUrl || !publishableKey) return null;
-
-  const res = await fetch(`${supabaseUrl.replace(/\/+$/, '')}/auth/v1/user`, {
-    method: 'GET',
-    headers: {
-      Authorization: `Bearer ${token}`,
-      apikey: publishableKey,
-    },
-  });
-  if (!res.ok) return null;
-  const user = (await res.json()) as { id?: string; email?: string };
-  if (!user?.id) return null;
-  return { id: user.id, email: user.email };
-}
-
-function resolveOfficialLogoPath(): string {
-  const publicDir = path.resolve(process.cwd(), 'public');
-  const candidate = path.resolve(publicDir, 'brand', 'logo.png');
-  if (!candidate.startsWith(publicDir + path.sep) || !fs.existsSync(candidate)) {
-    throw new Error('Official LOK logo asset not found.');
-  }
-  return candidate;
-}
-
-export default async function handler(req: VercelRequest, res: VercelResponse): Promise<void> {
+export async function handleSendEmail(
+  req: VercelRequest,
+  res: VercelResponse,
+  deps: SendEmailDeps = {}
+): Promise<void> {
   if (req.method !== 'POST') {
     res.setHeader('Allow', 'POST');
     res.status(405).json({ error: 'Method not allowed' });
+    return;
+  }
+
+  if (!isPayloadWithinLimit(req, 16_384)) {
+    res.status(413).json({ error: 'Request payload exceeds safety limit.' });
     return;
   }
 
@@ -81,86 +79,215 @@ export default async function handler(req: VercelRequest, res: VercelResponse): 
   const headerSecret = Array.isArray(providedSecret) ? providedSecret[0] : providedSecret;
   const isInternalAuthorized = constantTimeMatch(headerSecret, internalSecret);
 
-  let verifiedUser: { id: string; email?: string } | null = null;
-  if (!isInternalAuthorized) {
-    const authHeader = req.headers.authorization;
-    verifiedUser = await verifySupabaseBearerUser(
-      Array.isArray(authHeader) ? authHeader[0] : authHeader
+  const dispatchEmail = deps.dispatchEmail ?? dispatchLokEmailViaSmtp;
+
+  if (isInternalAuthorized) {
+    const parsedInternal = internalEmailSchema.safeParse(req.body);
+    if (!parsedInternal.success) {
+      res.status(400).json({ error: parsedInternal.error.issues[0]?.message || 'Invalid email payload.' });
+      return;
+    }
+
+    try {
+      const info = await dispatchEmail({
+        ...parsedInternal.data,
+        recipientEmail: parsedInternal.data.to,
+      });
+      res.status(200).json({ ok: true, messageId: info.messageId });
+    } catch (err) {
+      if (err instanceof Error && err.message === 'SMTP_NOT_CONFIGURED') {
+        res.status(503).json({ error: 'Transactional email delivery is not configured.' });
+        return;
+      }
+      res.status(500).json({ error: 'Unable to send email notification at this time.' });
+    }
+    return;
+  }
+
+  if (!validateRequestOrigin(req)) {
+    res.status(403).json({ error: 'Untrusted request origin.' });
+    return;
+  }
+
+  const verifyUser = deps.verifyUser ?? verifySupabaseBearerUser;
+  const verifiedUser = await verifyUser(req.headers.authorization);
+  if (!verifiedUser) {
+    res.status(401).json({ error: 'Authentication required to dispatch email notifications.' });
+    return;
+  }
+
+  if (!verifiedUser.emailConfirmed) {
+    res.status(403).json({ error: 'A verified account email address is required.' });
+    return;
+  }
+
+  const parsedClient = clientEmailSchema.safeParse(req.body);
+  if (!parsedClient.success) {
+    res.status(400).json({ error: parsedClient.error.issues[0]?.message || 'Invalid notification request.' });
+    return;
+  }
+
+  const getServiceClient = deps.getServiceClient ?? getSupabaseServiceClient;
+  const supabaseAdmin = getServiceClient();
+  if (!supabaseAdmin) {
+    res.status(503).json({ error: 'Server security services are unavailable on this deployment.' });
+    return;
+  }
+
+  const hasMfa = deps.hasMfa ?? checkUserHasVerifiedMfa;
+  if (parsedClient.data.template === 'security_alert') {
+    const mfaEnrolled = await hasMfa(supabaseAdmin, verifiedUser.id);
+    if (mfaEnrolled && verifiedUser.aal !== 'aal2') {
+      res.status(403).json({ error: 'Two-factor verification required.' });
+      return;
+    }
+  }
+
+  const rateLimitFn = deps.rateLimit ?? enforcePersistentRateLimit;
+  const ipHash = getClientIpHash(req, process.env.LOK_OTP_HMAC_SECRET || 'lok-rate-salt');
+
+  try {
+    const [userRate, ipRate] = await Promise.all([
+      rateLimitFn(
+        supabaseAdmin,
+        `email:user:${verifiedUser.id}:${parsedClient.data.template}`,
+        900,
+        10
+      ),
+      rateLimitFn(supabaseAdmin, `email:ip:${ipHash}`, 900, 25),
+    ]);
+
+    if (!userRate.allowed || !ipRate.allowed) {
+      res.setHeader(
+        'Retry-After',
+        String(Math.max(userRate.retryAfterSeconds, ipRate.retryAfterSeconds))
+      );
+      res.status(429).json({ error: 'Email notification rate limit reached. Try again later.' });
+      return;
+    }
+  } catch {
+    res.status(503).json({ error: 'Unable to validate rate limit state.' });
+    return;
+  }
+
+  // Enforce user notification preferences & strict welcome one-time delivery
+  const { data: prefs } = await supabaseAdmin
+    .from('user_preferences')
+    .select('email_security_alerts, email_new_device_alerts')
+    .eq('user_id', verifiedUser.id)
+    .maybeSingle();
+
+  if (parsedClient.data.template === 'security_alert' && prefs?.email_security_alerts === false) {
+    res.status(200).json({ ok: true, skipped: 'disabled_by_preference' });
+    return;
+  }
+
+  if (parsedClient.data.template === 'new_device' && prefs?.email_new_device_alerts === false) {
+    res.status(200).json({ ok: true, skipped: 'disabled_by_preference' });
+    return;
+  }
+
+  let welcomeClaimed = false;
+  if (parsedClient.data.template === 'welcome') {
+    const { data: claimed, error: claimErr } = await supabaseAdmin.rpc(
+      'claim_welcome_email_dispatch',
+      { p_user_id: verifiedUser.id }
     );
-    if (!verifiedUser) {
-      res.status(401).json({ error: 'Authentication required to dispatch email notifications.' });
+    if (claimErr) {
+      res.status(500).json({ error: 'Unable to verify welcome notification status.' });
+      return;
+    }
+    if (!claimed) {
+      res.status(200).json({ ok: true, skipped: 'already_sent' });
+      return;
+    }
+    welcomeClaimed = true;
+  }
+
+  if (parsedClient.data.dedupKey) {
+    const { data: existingDedup } = await supabaseAdmin
+      .from('email_dispatch_log')
+      .select('id')
+      .eq('user_id', verifiedUser.id)
+      .eq('dedup_key', parsedClient.data.dedupKey)
+      .maybeSingle();
+
+    if (existingDedup) {
+      res.status(200).json({ ok: true, skipped: 'deduplicated' });
       return;
     }
   }
 
-  const parsed = sendEmailSchema.safeParse(req.body);
-  if (!parsed.success) {
-    res.status(400).json({ error: parsed.error.issues[0]?.message || 'Invalid email payload.' });
-    return;
-  }
+  // Build strictly server-generated notification payload (client cannot inject arbitrary email bodies)
+  let emailPayload: Omit<
+    Parameters<typeof dispatchLokEmailViaSmtp>[0],
+    'recipientEmail' | 'recipientName'
+  >;
 
-  // Non-internal requests can only send notifications strictly to the authenticated user's verified email
-  if (!isInternalAuthorized) {
-    if (
-      !verifiedUser?.email ||
-      verifiedUser.email.toLowerCase() !== parsed.data.to.toLowerCase()
-    ) {
-      res.status(403).json({ error: 'Recipients are restricted to your verified account email.' });
+  if (parsedClient.data.template === 'welcome') {
+    emailPayload = { template: 'welcome' };
+  } else if (parsedClient.data.template === 'new_device') {
+    emailPayload = {
+      template: 'new_device',
+      deviceSummary: (parsedClient.data.deviceSummary || 'Authenticated browser session').slice(0, 120),
+      locationHint: 'Verified OAuth session',
+      ipMasked: 'Masked',
+    };
+  } else {
+    const eventKey = parsedClient.data.eventKey as ServerSecurityEmailEventKey | undefined;
+    if (!eventKey || !(eventKey in SERVER_SECURITY_EVENT_CATALOG)) {
+      res.status(400).json({ error: 'Valid security eventKey is required.' });
       return;
     }
-    if (parsed.data.template === 'recovery_otp') {
-      res.status(403).json({ error: 'OTP dispatch requires server-authorized workflow.' });
-      return;
-    }
-  }
-
-  const smtpUser = (process.env.GMAIL_SMTP_USER || LOK_OFFICIAL_EMAIL).trim();
-  const smtpPass = (process.env.GMAIL_SMTP_APP_PASSWORD || '').trim();
-  if (!smtpPass) {
-    res.status(503).json({
-      error:
-        'Gmail SMTP is not configured on this deployment yet. Set GMAIL_SMTP_APP_PASSWORD in Vercel Environment Variables.',
-    });
-    return;
+    const spec = SERVER_SECURITY_EVENT_CATALOG[eventKey];
+    emailPayload = {
+      template: spec.template,
+      alertAction: spec.alertAction,
+      noticeHeading: spec.noticeHeading,
+      noticeBody: spec.noticeBody,
+    };
   }
 
   try {
-    const logoPath = resolveOfficialLogoPath();
-    const rendered = renderLokEmailTemplate({
-      ...parsed.data,
-      recipientEmail: parsed.data.to,
-      logoSrc: `cid:${LOK_CID_LOGO}`,
+    const info = await dispatchEmail({
+      ...emailPayload,
+      recipientEmail: verifiedUser.email,
+      recipientName: verifiedUser.name,
     });
 
-    const transporter = nodemailer.createTransport({
-      host: 'smtp.gmail.com',
-      port: 465,
-      secure: true,
-      auth: {
-        user: smtpUser,
-        pass: smtpPass,
-      },
-    });
-
-    const info = await transporter.sendMail({
-      from: `LOK <${smtpUser}>`,
-      to: parsed.data.to,
-      replyTo: LOK_OFFICIAL_EMAIL,
-      subject: rendered.subject,
-      html: rendered.html,
-      text: rendered.text,
-      attachments: [
-        {
-          filename: 'lok-logo.png',
-          path: logoPath,
-          cid: LOK_CID_LOGO,
-          contentDisposition: 'inline',
-        },
-      ],
+    await supabaseAdmin.from('email_dispatch_log').insert({
+      user_id: verifiedUser.id,
+      template: emailPayload.template,
+      event_key: parsedClient.data.eventKey || parsedClient.data.template,
+      dedup_key: parsedClient.data.dedupKey || null,
+      status: 'sent',
     });
 
     res.status(200).json({ ok: true, messageId: info.messageId });
-  } catch {
+  } catch (err) {
+    if (welcomeClaimed) {
+      await supabaseAdmin
+        .from('user_profiles')
+        .update({ welcome_email_sent_at: null })
+        .eq('id', verifiedUser.id);
+    }
+
+    await supabaseAdmin.from('email_dispatch_log').insert({
+      user_id: verifiedUser.id,
+      template: emailPayload.template,
+      event_key: parsedClient.data.eventKey || parsedClient.data.template,
+      dedup_key: null,
+      status: 'failed',
+    });
+
+    if (err instanceof Error && err.message === 'SMTP_NOT_CONFIGURED') {
+      res.status(503).json({ error: 'Transactional email delivery is not configured.' });
+      return;
+    }
     res.status(500).json({ error: 'Unable to send email notification at this time.' });
   }
+}
+
+export default async function handler(req: VercelRequest, res: VercelResponse): Promise<void> {
+  return handleSendEmail(req, res);
 }

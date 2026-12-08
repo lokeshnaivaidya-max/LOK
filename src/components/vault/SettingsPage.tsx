@@ -1,9 +1,28 @@
-import React, { useState } from 'react';
-import { ArrowUpRight, CheckCircle2 } from 'lucide-react';
+import React, { useEffect, useState } from 'react';
+import QRCode from 'qrcode';
+import {
+  AlertTriangle,
+  ArrowUpRight,
+  CheckCircle2,
+  Download,
+  KeyRound,
+  Laptop,
+  Loader2,
+  Mail,
+  MonitorSmartphone,
+  ShieldAlert,
+  ShieldCheck,
+  Smartphone,
+  Tablet,
+  Trash2,
+  Upload,
+} from 'lucide-react';
 import type {
   CustomCollection,
   EncryptedBackupFile,
+  SecurityEventRecord,
   UserPreferences,
+  UserSessionRecord,
   VaultConfigRecord,
   VaultItem,
 } from '../../types/vault';
@@ -12,16 +31,35 @@ import {
   importEncryptedBackup,
   rotateVaultPassphrase,
 } from '../../lib/crypto/vaultCrypto';
+import {
+  enrollOrRotateRecoveryKey,
+  revokeRecoveryKey,
+} from '../../lib/crypto/recoveryKey';
 import { passphraseSchema } from '../../lib/security/validation';
+import { getSupabaseClient } from '../../lib/supabase/client';
+import {
+  deleteAccountPermanentlyApi,
+  dispatchClientSecurityEmail,
+  requestOtpChallengeApi,
+  verifyOtpChallengeApi,
+} from '../../lib/supabase/sessionManager';
 import {
   deleteEntireUserVault,
   logNonSensitiveSecurityEvent,
+  revokeOtherUserSessionsRpc,
   saveUserPreferences,
   saveVaultConfig,
 } from '../../lib/supabase/vaultSync';
 import { useTheme } from '../../hooks/useTheme';
+import { RecoveryKitSheet } from './RecoveryKitModal';
 
-type SettingsTab = 'profile' | 'appearance' | 'security' | 'backups';
+export type SettingsTab = 'profile' | 'appearance' | 'security' | 'sessions' | 'backups';
+
+export interface SettingsFactorItem {
+  id: string;
+  friendlyName?: string;
+  createdAt?: string;
+}
 
 export interface SettingsViewProps {
   userId: string;
@@ -29,18 +67,27 @@ export interface SettingsViewProps {
     name: string;
     email?: string;
     providerLabel: string;
+    emailVerified?: boolean;
   };
   config: VaultConfigRecord;
   items: VaultItem[];
   collections: CustomCollection[];
   preferences: UserPreferences;
+  sessions?: UserSessionRecord[];
+  currentSessionKeyHash?: string;
+  securityEvents?: SecurityEventRecord[];
+  mfaFactors?: SettingsFactorItem[];
+  initialTab?: SettingsTab;
   onUpdatePreferences: (next: UserPreferences) => void;
   onRotateConfig: (nextConfig: VaultConfigRecord, nextVek: CryptoKey) => void;
   onImportItems: (
     importedItems: VaultItem[],
     importedCollections: CustomCollection[]
   ) => Promise<void>;
+  onRefreshSecurityState?: () => Promise<void>;
+  onOpenPasswordImport?: () => void;
   onVaultDeleted: () => void;
+  onAccountDeleted?: () => void;
   onSignOut: () => void;
 }
 
@@ -51,23 +98,60 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
   items,
   collections,
   preferences,
+  sessions = [],
+  currentSessionKeyHash,
+  securityEvents = [],
+  mfaFactors = [],
+  initialTab = 'security',
   onUpdatePreferences,
   onRotateConfig,
   onImportItems,
+  onRefreshSecurityState,
+  onOpenPasswordImport,
   onVaultDeleted,
+  onAccountDeleted,
   onSignOut,
 }) => {
   const { preference: themePref, setPreference: setThemePref } = useTheme();
-  const [activeTab, setActiveTab] = useState<SettingsTab>('security');
+  const [activeTab, setActiveTab] = useState<SettingsTab>(initialTab);
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
-  // Passphrase rotation expandable row
+  useEffect(() => {
+    setActiveTab(initialTab);
+  }, [initialTab]);
+
+  // Passphrase rotation
   const [showRotateForm, setShowRotateForm] = useState(false);
   const [currentPass, setCurrentPass] = useState('');
   const [newPass, setNewPass] = useState('');
   const [confirmNewPass, setConfirmNewPass] = useState('');
   const [rotating, setRotating] = useState(false);
+
+  // Personal Recovery Kit management
+  const [recoveryPanelMode, setRecoveryPanelMode] = useState<'none' | 'create_or_rotate' | 'revoke'>(
+    'none'
+  );
+  const [recoveryPassphrase, setRecoveryPassphrase] = useState('');
+  const [recoveryBusy, setRecoveryBusy] = useState(false);
+  const [freshRecoveryKit, setFreshRecoveryKit] = useState<{
+    recoveryKey: string;
+    fingerprint: string;
+    generatedAtIso: string;
+  } | null>(null);
+
+  // TOTP MFA management
+  const [mfaEnrolling, setMfaEnrolling] = useState<{
+    factorId: string;
+    qrDataUri: string;
+    secret: string;
+    friendlyName: string;
+  } | null>(null);
+  const [mfaFriendlyName, setMfaFriendlyName] = useState('Authenticator App');
+  const [mfaVerifyCode, setMfaVerifyCode] = useState('');
+  const [mfaBusy, setMfaBusy] = useState(false);
+  const [unenrollTargetId, setUnenrollTargetId] = useState<string | null>(null);
+  const [unenrollCode, setUnenrollCode] = useState('');
 
   // Backup export/import
   const [showExportForm, setShowExportForm] = useState(false);
@@ -78,7 +162,29 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
   // Vault deletion
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
   const [deleteConfirmText, setDeleteConfirmText] = useState('');
-  const [deleting, setDeleting] = useState(false);
+  const [deletingVault, setDeletingVault] = useState(false);
+
+  // Permanent account deletion (OTP verified)
+  const [showAccountDelete, setShowAccountDelete] = useState(false);
+  const [acctDeleteChallengeId, setAcctDeleteChallengeId] = useState<string | null>(null);
+  const [acctDeleteOtp, setAcctDeleteOtp] = useState('');
+  const [acctDeleteAuthToken, setAcctDeleteAuthToken] = useState<string | null>(null);
+  const [acctDeletePhrase, setAcctDeletePhrase] = useState('');
+  const [acctDeleteBusy, setAcctDeleteBusy] = useState(false);
+
+  // Sessions
+  const [revokingSessions, setRevokingSessions] = useState(false);
+
+  const hasRecoveryKey = Boolean(
+    config.recoveryWrappedVek && config.recoveryWrapIv && config.recoveryKdfSalt
+  );
+
+  const getAccessToken = async (): Promise<string | null> => {
+    const supabase = getSupabaseClient();
+    if (!supabase) return null;
+    const { data } = await supabase.auth.getSession();
+    return data.session?.access_token ?? null;
+  };
 
   const handleSavePrefs = async (next: UserPreferences) => {
     setErrorMessage(null);
@@ -115,19 +221,298 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
         config
       );
       const saved = await saveVaultConfig(nextConfig);
-      await logNonSensitiveSecurityEvent(userId, 'passphrase_rotated').catch(() => {});
+      await logNonSensitiveSecurityEvent(userId, 'passphrase_rotated', {
+        eventSummary: 'Vault passphrase rotated cleanly.',
+      }).catch(() => {});
+
+      const token = await getAccessToken();
+      if (token) {
+        await dispatchClientSecurityEmail(token, {
+          template: 'security_alert',
+          eventKey: 'passphrase_changed',
+        });
+      }
+
       onRotateConfig(saved, vek);
       setCurrentPass('');
       setNewPass('');
       setConfirmNewPass('');
       setShowRotateForm(false);
       setStatusMessage('Vault passphrase rotated successfully.');
+      await onRefreshSecurityState?.();
     } catch (err) {
       setErrorMessage(
         err instanceof Error ? err.message : 'Failed to verify current passphrase.'
       );
     } finally {
       setRotating(false);
+    }
+  };
+
+  const handleCreateOrRotateRecoveryKey = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setErrorMessage(null);
+    setStatusMessage(null);
+    if (!recoveryPassphrase) return;
+
+    setRecoveryBusy(true);
+    try {
+      const { config: updatedConfig, recoveryKey, vek } = await enrollOrRotateRecoveryKey(
+        recoveryPassphrase,
+        config
+      );
+      const saved = await saveVaultConfig(updatedConfig);
+      onRotateConfig(saved, vek);
+
+      await logNonSensitiveSecurityEvent(
+        userId,
+        hasRecoveryKey ? 'recovery_key_rotated' : 'recovery_key_created',
+        {
+          eventSummary: hasRecoveryKey
+            ? 'Personal Recovery Key regenerated (previous key invalidated).'
+            : 'Personal Recovery Key enrolled for encrypted vault recovery.',
+        }
+      ).catch(() => {});
+
+      const token = await getAccessToken();
+      if (token) {
+        await dispatchClientSecurityEmail(token, {
+          template: 'security_alert',
+          eventKey: hasRecoveryKey ? 'recovery_key_rotated' : 'recovery_key_created',
+        });
+      }
+
+      setRecoveryPassphrase('');
+      setRecoveryPanelMode('none');
+      setFreshRecoveryKit({
+        recoveryKey,
+        fingerprint: saved.recoveryKeyFingerprint || 'LOK-RECOVERY',
+        generatedAtIso: saved.recoveryRotatedAt || new Date().toISOString(),
+      });
+      await onRefreshSecurityState?.();
+    } catch (err) {
+      setErrorMessage(
+        err instanceof Error
+          ? err.message
+          : 'Unable to verify current vault passphrase for Recovery Key update.'
+      );
+    } finally {
+      setRecoveryBusy(false);
+    }
+  };
+
+  const handleRevokeRecoveryKey = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setErrorMessage(null);
+    setStatusMessage(null);
+    if (!recoveryPassphrase) return;
+
+    setRecoveryBusy(true);
+    try {
+      const { config: updatedConfig, vek } = await revokeRecoveryKey(recoveryPassphrase, config);
+      const saved = await saveVaultConfig(updatedConfig);
+      onRotateConfig(saved, vek);
+
+      await logNonSensitiveSecurityEvent(userId, 'recovery_key_revoked', {
+        eventSummary: 'Personal Recovery Key revoked by vault owner.',
+      }).catch(() => {});
+
+      const token = await getAccessToken();
+      if (token) {
+        await dispatchClientSecurityEmail(token, {
+          template: 'security_alert',
+          eventKey: 'recovery_key_revoked',
+        });
+      }
+
+      setRecoveryPassphrase('');
+      setRecoveryPanelMode('none');
+      setStatusMessage('Personal Recovery Key revoked.');
+      await onRefreshSecurityState?.();
+    } catch (err) {
+      setErrorMessage(
+        err instanceof Error ? err.message : 'Unable to verify vault passphrase.'
+      );
+    } finally {
+      setRecoveryBusy(false);
+    }
+  };
+
+  const handleStartMfaEnroll = async () => {
+    setErrorMessage(null);
+    setStatusMessage(null);
+    const supabase = getSupabaseClient();
+    if (!supabase) {
+      setErrorMessage('Supabase authentication client is unavailable.');
+      return;
+    }
+
+    setMfaBusy(true);
+    try {
+      const label = mfaFriendlyName.trim() || `Authenticator ${mfaFactors.length + 1}`;
+      const uniqueLabel = mfaFactors.some((f) => f.friendlyName === label)
+        ? `${label} (${mfaFactors.length + 1})`
+        : label;
+
+      const { data, error } = await supabase.auth.mfa.enroll({
+        factorType: 'totp',
+        friendlyName: uniqueLabel,
+      });
+      if (error || !data) {
+        throw new Error(error?.message || 'Unable to start TOTP authenticator enrollment.');
+      }
+
+      const svg = await QRCode.toString(data.totp.uri, {
+        type: 'svg',
+        margin: 1,
+        width: 184,
+        color: {
+          dark: '#18213B',
+          light: '#FFFFFF',
+        },
+      });
+      const qrDataUri = `data:image/svg+xml;utf8,${encodeURIComponent(svg)}`;
+      setMfaEnrolling({
+        factorId: data.id,
+        qrDataUri,
+        secret: data.totp.secret,
+        friendlyName: uniqueLabel,
+      });
+      setMfaVerifyCode('');
+    } catch (err) {
+      setErrorMessage(
+        err instanceof Error ? err.message : 'Unable to start two-factor setup.'
+      );
+    } finally {
+      setMfaBusy(false);
+    }
+  };
+
+  const handleVerifyMfaEnroll = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!mfaEnrolling) return;
+    setErrorMessage(null);
+
+    const normalized = mfaVerifyCode.replace(/\D/g, '');
+    if (normalized.length !== 6) {
+      setErrorMessage('Enter the 6-digit code generated by your authenticator app.');
+      return;
+    }
+
+    const supabase = getSupabaseClient();
+    if (!supabase) return;
+
+    setMfaBusy(true);
+    try {
+      const { data: challenge, error: chErr } = await supabase.auth.mfa.challenge({
+        factorId: mfaEnrolling.factorId,
+      });
+      if (chErr || !challenge) {
+        throw new Error(chErr?.message || 'Unable to verify authenticator code.');
+      }
+
+      const { error: verErr } = await supabase.auth.mfa.verify({
+        factorId: mfaEnrolling.factorId,
+        challengeId: challenge.id,
+        code: normalized,
+      });
+      if (verErr) {
+        throw new Error(verErr.message || 'Invalid 6-digit code.');
+      }
+
+      await logNonSensitiveSecurityEvent(userId, 'mfa_enabled', {
+        eventSummary: `Two-factor authenticator enrolled (${mfaEnrolling.friendlyName}).`,
+      }).catch(() => {});
+
+      const token = await getAccessToken();
+      if (token) {
+        await dispatchClientSecurityEmail(token, {
+          template: 'security_alert',
+          eventKey: 'mfa_enabled',
+        });
+      }
+
+      setMfaEnrolling(null);
+      setMfaVerifyCode('');
+      setStatusMessage('Two-factor authentication enabled for your account.');
+      await onRefreshSecurityState?.();
+    } catch (err) {
+      setErrorMessage(err instanceof Error ? err.message : 'Failed to verify authenticator.');
+    } finally {
+      setMfaBusy(false);
+    }
+  };
+
+  const handleCancelMfaEnroll = async () => {
+    if (mfaEnrolling) {
+      const supabase = getSupabaseClient();
+      if (supabase) {
+        await supabase.auth.mfa.unenroll({ factorId: mfaEnrolling.factorId }).catch(() => {});
+      }
+    }
+    setMfaEnrolling(null);
+    setMfaVerifyCode('');
+  };
+
+  const handleUnenrollMfa = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!unenrollTargetId) return;
+    setErrorMessage(null);
+
+    const normalized = unenrollCode.replace(/\D/g, '');
+    if (normalized.length !== 6) {
+      setErrorMessage('Enter a current 6-digit authenticator code to remove this factor.');
+      return;
+    }
+
+    const supabase = getSupabaseClient();
+    if (!supabase) return;
+
+    setMfaBusy(true);
+    try {
+      // Fresh factor verification before unenrolling
+      const { data: ch, error: chErr } = await supabase.auth.mfa.challenge({
+        factorId: unenrollTargetId,
+      });
+      if (chErr || !ch) {
+        throw new Error(chErr?.message || 'Unable to verify current authenticator.');
+      }
+      const { error: verErr } = await supabase.auth.mfa.verify({
+        factorId: unenrollTargetId,
+        challengeId: ch.id,
+        code: normalized,
+      });
+      if (verErr) {
+        throw new Error(verErr.message || 'Invalid authenticator code.');
+      }
+
+      const { error: unErr } = await supabase.auth.mfa.unenroll({ factorId: unenrollTargetId });
+      if (unErr) {
+        throw new Error(unErr.message || 'Unable to remove authenticator.');
+      }
+
+      await logNonSensitiveSecurityEvent(userId, 'mfa_disabled', {
+        eventSummary: 'Two-factor authenticator removed from account.',
+      }).catch(() => {});
+
+      const token = await getAccessToken();
+      if (token) {
+        await dispatchClientSecurityEmail(token, {
+          template: 'security_alert',
+          eventKey: 'mfa_disabled',
+        });
+      }
+
+      setUnenrollTargetId(null);
+      setUnenrollCode('');
+      setStatusMessage('Authenticator factor removed.');
+      await onRefreshSecurityState?.();
+    } catch (err) {
+      setErrorMessage(
+        err instanceof Error ? err.message : 'Unable to remove two-factor authenticator.'
+      );
+    } finally {
+      setMfaBusy(false);
     }
   };
 
@@ -153,7 +538,9 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
       URL.revokeObjectURL(url);
       setExportPassphrase('');
       setShowExportForm(false);
-      await logNonSensitiveSecurityEvent(userId, 'backup_exported').catch(() => {});
+      await logNonSensitiveSecurityEvent(userId, 'backup_exported', {
+        eventSummary: 'Encrypted .lok-backup.json archive exported locally.',
+      }).catch(() => {});
       setStatusMessage('Encrypted backup exported.');
     } catch (err) {
       setErrorMessage(err instanceof Error ? err.message : 'Failed to export backup.');
@@ -172,7 +559,9 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
       const parsedJson = JSON.parse(importFileText) as EncryptedBackupFile;
       const decrypted = await importEncryptedBackup(parsedJson, importPassphrase);
       await onImportItems(decrypted.items, decrypted.collections);
-      await logNonSensitiveSecurityEvent(userId, 'backup_imported').catch(() => {});
+      await logNonSensitiveSecurityEvent(userId, 'backup_imported', {
+        eventSummary: `Merged ${decrypted.items.length} encrypted credentials from backup.`,
+      }).catch(() => {});
       setImportPassphrase('');
       setImportFileText(null);
       setStatusMessage(`Imported ${decrypted.items.length} encrypted credentials.`);
@@ -186,35 +575,173 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
   const handleDeleteVault = async (e: React.FormEvent) => {
     e.preventDefault();
     if (deleteConfirmText !== 'DELETE MY VAULT') return;
-    setDeleting(true);
+    setDeletingVault(true);
+    setErrorMessage(null);
     try {
       await deleteEntireUserVault(userId);
+      await logNonSensitiveSecurityEvent(userId, 'vault_reset', {
+        eventSummary: 'Encrypted vault deleted while keeping OAuth account.',
+      }).catch(() => {});
+
+      const token = await getAccessToken();
+      if (token) {
+        await dispatchClientSecurityEmail(token, {
+          template: 'security_alert',
+          eventKey: 'vault_reset',
+        });
+      }
+
       onVaultDeleted();
     } catch (err) {
       setErrorMessage(err instanceof Error ? err.message : 'Failed to delete vault.');
-      setDeleting(false);
+      setDeletingVault(false);
+    }
+  };
+
+  const handleRequestAccountDeleteOtp = async () => {
+    setErrorMessage(null);
+    const token = await getAccessToken();
+    if (!token) {
+      setErrorMessage('Active authentication session required.');
+      return;
+    }
+    setAcctDeleteBusy(true);
+    try {
+      const res = await requestOtpChallengeApi(token, 'account_delete');
+      setAcctDeleteChallengeId(res.challengeId);
+      setStatusMessage(
+        `Sent a 6-digit account deletion verification code to ${userDisplay.email || 'your account email'}.`
+      );
+    } catch (err) {
+      setErrorMessage(err instanceof Error ? err.message : 'Unable to send verification code.');
+    } finally {
+      setAcctDeleteBusy(false);
+    }
+  };
+
+  const handleVerifyAccountDeleteOtp = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setErrorMessage(null);
+    const token = await getAccessToken();
+    if (!token || !acctDeleteChallengeId) return;
+
+    setAcctDeleteBusy(true);
+    try {
+      const verified = await verifyOtpChallengeApi(token, {
+        challengeId: acctDeleteChallengeId,
+        purpose: 'account_delete',
+        code: acctDeleteOtp.replace(/\D/g, ''),
+      });
+      setAcctDeleteAuthToken(verified.authorizationToken);
+      setAcctDeleteOtp('');
+    } catch (err) {
+      setErrorMessage(err instanceof Error ? err.message : 'Invalid verification code.');
+    } finally {
+      setAcctDeleteBusy(false);
+    }
+  };
+
+  const handlePermanentAccountDelete = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setErrorMessage(null);
+    if (acctDeletePhrase !== 'DELETE MY ACCOUNT' || !acctDeleteAuthToken) return;
+    const token = await getAccessToken();
+    if (!token) return;
+
+    setAcctDeleteBusy(true);
+    try {
+      await deleteAccountPermanentlyApi(token, {
+        authorizationToken: acctDeleteAuthToken,
+        confirmationPhrase: 'DELETE MY ACCOUNT',
+      });
+      const supabase = getSupabaseClient();
+      if (supabase) {
+        await supabase.auth.signOut().catch(() => {});
+      }
+      onAccountDeleted?.();
+      if (!onAccountDeleted) {
+        onSignOut();
+      }
+    } catch (err) {
+      setErrorMessage(
+        err instanceof Error ? err.message : 'Failed to permanently delete account.'
+      );
+      setAcctDeleteBusy(false);
+    }
+  };
+
+  const handleRevokeOtherSessions = async () => {
+    if (!currentSessionKeyHash) return;
+    setRevokingSessions(true);
+    setErrorMessage(null);
+    try {
+      await revokeOtherUserSessionsRpc(currentSessionKeyHash);
+      const supabase = getSupabaseClient();
+      if (supabase) {
+        await supabase.auth.signOut({ scope: 'others' }).catch(() => {});
+      }
+      await logNonSensitiveSecurityEvent(userId, 'sessions_revoked', {
+        eventSummary: 'Revoked all other active sessions.',
+      }).catch(() => {});
+
+      const token = await getAccessToken();
+      if (token) {
+        await dispatchClientSecurityEmail(token, {
+          template: 'security_alert',
+          eventKey: 'sessions_revoked',
+        });
+      }
+
+      setStatusMessage('Other active sessions revoked.');
+      await onRefreshSecurityState?.();
+    } catch (err) {
+      setErrorMessage(
+        err instanceof Error ? err.message : 'Unable to revoke other sessions.'
+      );
+    } finally {
+      setRevokingSessions(false);
+    }
+  };
+
+  const handleSignOutEverywhere = async () => {
+    setRevokingSessions(true);
+    try {
+      const supabase = getSupabaseClient();
+      if (supabase) {
+        await supabase.auth.signOut({ scope: 'global' }).catch(() => {});
+      }
+      onSignOut();
+    } finally {
+      setRevokingSessions(false);
     }
   };
 
   const underlineInput =
     'w-full bg-transparent border-b border-[#171D30]/20 pb-2 pt-1 font-mono text-xs text-[#171D30] focus:border-[#304DA8] focus:outline-none';
 
+  const DeviceIcon = ({ type }: { type: string }) => {
+    if (type === 'Mobile') return <Smartphone className="h-4 w-4 text-[#304DA8]" />;
+    if (type === 'Tablet') return <Tablet className="h-4 w-4 text-[#304DA8]" />;
+    return <Laptop className="h-4 w-4 text-[#304DA8]" />;
+  };
+
   return (
     <div className="h-full overflow-y-auto bg-[#FFFFFF] px-6 py-8 sm:px-12">
       <div className="mx-auto max-w-2xl space-y-7">
-        {/* Heading + Horizontal Tabs (Slide 13) */}
+        {/* Heading + Horizontal Tabs */}
         <div className="space-y-4">
           <h1 className="font-serif text-4xl sm:text-[2.7rem] leading-tight text-[#171D30]">
             Settings
           </h1>
 
-          <div className="flex flex-wrap items-center gap-7 border-b border-[#171D30]/12">
+          <div className="flex flex-wrap items-center gap-6 border-b border-[#171D30]/12">
             {(
               [
                 { id: 'profile', label: 'Profile' },
                 { id: 'appearance', label: 'Appearance' },
                 { id: 'security', label: 'Security' },
-                { id: 'backups', label: 'Backups' },
+                { id: 'sessions', label: 'Sessions & activity' },
+                { id: 'backups', label: 'Backups & import' },
               ] as const
             ).map((tab) => {
               const active = activeTab === tab.id;
@@ -241,7 +768,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
 
         {statusMessage && (
           <div className="flex items-center gap-2 border-l-2 border-[#304DA8] pl-3 py-1 text-xs text-[#171D30]">
-            <CheckCircle2 className="h-3.5 w-3.5 text-[#304DA8]" aria-hidden="true" />
+            <CheckCircle2 className="h-3.5 w-3.5 text-[#304DA8] shrink-0" aria-hidden="true" />
             <span>{statusMessage}</span>
           </div>
         )}
@@ -252,7 +779,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
           </div>
         )}
 
-        {/* Security Tab (Matches Slide 13 exact rows) */}
+        {/* Security Tab */}
         {activeTab === 'security' && (
           <div className="divide-y divide-[#171D30]/10">
             <div className="flex items-center justify-between gap-4 py-5">
@@ -333,12 +860,100 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
               </select>
             </div>
 
+            {/* Password History Retention */}
+            <div className="flex flex-wrap items-center justify-between gap-4 py-5">
+              <div>
+                <div className="text-sm font-medium text-[#171D30]">
+                  Encrypted password history
+                </div>
+                <div className="mt-0.5 text-xs text-[#5E657A]">
+                  Save replaced passwords inside each entry’s encrypted payload
+                </div>
+              </div>
+              <div className="flex items-center gap-4">
+                <label className="inline-flex items-center gap-1.5 text-xs text-[#171D30] cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={preferences.passwordHistoryEnabled}
+                    onChange={(e) =>
+                      handleSavePrefs({
+                        ...preferences,
+                        passwordHistoryEnabled: e.target.checked,
+                      })
+                    }
+                    className="accent-[#304DA8]"
+                  />
+                  <span>Enabled</span>
+                </label>
+                {preferences.passwordHistoryEnabled && (
+                  <select
+                    aria-label="Password history limit"
+                    value={preferences.passwordHistoryLimit}
+                    onChange={(e) =>
+                      handleSavePrefs({
+                        ...preferences,
+                        passwordHistoryLimit: Number(e.target.value),
+                      })
+                    }
+                    className="bg-transparent text-xs font-medium text-[#304DA8] focus:outline-none cursor-pointer"
+                  >
+                    {[1, 3, 5, 10, 25].map((n) => (
+                      <option key={n} value={n}>
+                        Keep {n}
+                      </option>
+                    ))}
+                  </select>
+                )}
+              </div>
+            </div>
+
+            {/* Security Email Preferences */}
+            <div className="py-5 space-y-3">
+              <div>
+                <div className="text-sm font-medium text-[#171D30]">Security email alerts</div>
+                <div className="mt-0.5 text-xs text-[#5E657A]">
+                  Verification OTPs are always sent regardless of optional alert settings
+                </div>
+              </div>
+              <div className="flex flex-wrap gap-6 text-xs text-[#171D30]">
+                <label className="inline-flex items-center gap-2 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={preferences.emailSecurityAlerts}
+                    onChange={(e) =>
+                      handleSavePrefs({
+                        ...preferences,
+                        emailSecurityAlerts: e.target.checked,
+                      })
+                    }
+                    className="accent-[#304DA8]"
+                  />
+                  <span>Notify on passphrase, MFA, or recovery changes</span>
+                </label>
+                <label className="inline-flex items-center gap-2 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={preferences.emailNewDeviceAlerts}
+                    onChange={(e) =>
+                      handleSavePrefs({
+                        ...preferences,
+                        emailNewDeviceAlerts: e.target.checked,
+                      })
+                    }
+                    className="accent-[#304DA8]"
+                  />
+                  <span>Notify on new device sign-in</span>
+                </label>
+              </div>
+            </div>
+
+            {/* Passphrase Rotation */}
             <div className="py-5 space-y-4">
               <div className="flex items-center justify-between gap-4">
                 <div>
                   <div className="text-sm font-medium text-[#171D30]">Vault passphrase</div>
                   <div className="mt-0.5 text-xs text-[#5E657A]">
-                    Change your encryption passphrase
+                    Change your encryption passphrase without re-encrypting stored items
                   </div>
                 </div>
                 <button
@@ -393,88 +1008,580 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
               )}
             </div>
 
+            {/* Personal Recovery Kit */}
             <div className="py-5 space-y-4">
-              <div className="flex items-center justify-between gap-4">
+              <div className="flex flex-wrap items-start justify-between gap-4">
                 <div>
-                  <div className="text-sm font-medium text-[#171D30]">Encrypted backup</div>
+                  <div className="inline-flex items-center gap-1.5 text-sm font-medium text-[#171D30]">
+                    <KeyRound className="h-3.5 w-3.5 text-[#304DA8]" aria-hidden="true" />
+                    <span>Personal Recovery Kit</span>
+                  </div>
                   <div className="mt-0.5 text-xs text-[#5E657A]">
-                    Export an encrypted copy of your vault ({items.length} items)
+                    {hasRecoveryKey ? (
+                      <>
+                        Enrolled · Fingerprint{' '}
+                        <span className="font-mono text-[#171D30]">
+                          {config.recoveryKeyFingerprint}
+                        </span>
+                      </>
+                    ) : (
+                      'Not enrolled yet. Create a 256-bit key to enable passphrase recovery.'
+                    )}
                   </div>
                 </div>
-                <button
-                  type="button"
-                  onClick={() => setShowExportForm((v) => !v)}
-                  className="inline-flex items-center gap-1 text-xs font-medium text-[#304DA8] hover:underline cursor-pointer"
-                >
-                  <span>Export</span>
-                  <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
-                </button>
+                <div className="flex items-center gap-3 text-xs font-medium">
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setRecoveryPanelMode((m) =>
+                        m === 'create_or_rotate' ? 'none' : 'create_or_rotate'
+                      )
+                    }
+                    className="text-[#304DA8] hover:underline cursor-pointer"
+                  >
+                    {hasRecoveryKey ? 'Regenerate key' : 'Create recovery kit'}
+                  </button>
+                  {hasRecoveryKey && (
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setRecoveryPanelMode((m) => (m === 'revoke' ? 'none' : 'revoke'))
+                      }
+                      className="text-[#B94A48] hover:underline cursor-pointer"
+                    >
+                      Revoke
+                    </button>
+                  )}
+                </div>
               </div>
 
-              {showExportForm && (
+              {recoveryPanelMode === 'create_or_rotate' && (
                 <form
-                  onSubmit={handleExportBackup}
-                  className="flex flex-wrap items-end gap-4 pt-1"
+                  onSubmit={handleCreateOrRotateRecoveryKey}
+                  className="rounded-lg bg-[#F6F7FA] p-4 space-y-3"
                 >
-                  <div className="flex-1 min-w-[200px]">
-                    <input
-                      type="password"
-                      required
-                      minLength={10}
-                      placeholder="Backup passphrase (min 10 characters)"
-                      value={exportPassphrase}
-                      onChange={(e) => setExportPassphrase(e.target.value)}
-                      className={underlineInput}
-                    />
+                  <p className="text-xs text-[#5E657A] leading-relaxed">
+                    {hasRecoveryKey
+                      ? 'Regenerating creates a brand-new 256-bit Personal Recovery Key and invalidates any previously printed sheets.'
+                      : 'Enter your current vault passphrase to wrap a fresh 256-bit Personal Recovery Key locally.'}
+                  </p>
+                  <div className="flex flex-wrap items-end gap-3">
+                    <div className="flex-1 min-w-[200px]">
+                      <input
+                        type="password"
+                        required
+                        placeholder="Confirm current vault passphrase"
+                        value={recoveryPassphrase}
+                        onChange={(e) => setRecoveryPassphrase(e.target.value)}
+                        className={underlineInput}
+                      />
+                    </div>
+                    <button
+                      type="submit"
+                      disabled={recoveryBusy}
+                      className="rounded-lg bg-[#18213B] px-4 py-2 text-xs font-medium text-[#F6F7FA] hover:bg-[#304DA8] disabled:opacity-50 cursor-pointer"
+                    >
+                      {recoveryBusy
+                        ? 'Deriving key...'
+                        : hasRecoveryKey
+                          ? 'Regenerate Recovery Kit'
+                          : 'Generate Recovery Kit'}
+                    </button>
                   </div>
-                  <button
-                    type="submit"
-                    className="rounded-lg bg-[#18213B] px-4 py-2 text-xs font-medium text-[#F6F7FA] hover:bg-[#304DA8] cursor-pointer"
-                  >
-                    Download .lok-backup.json
-                  </button>
                 </form>
+              )}
+
+              {recoveryPanelMode === 'revoke' && (
+                <form
+                  onSubmit={handleRevokeRecoveryKey}
+                  className="rounded-lg bg-[#FCE0CC]/55 p-4 space-y-3"
+                >
+                  <p className="text-xs text-[#171D30] leading-relaxed">
+                    Revoking clears recovery wrapping metadata from Supabase. Without a Recovery
+                    Key, forgetting your vault passphrase makes stored data unrecoverable.
+                  </p>
+                  <div className="flex flex-wrap items-end gap-3">
+                    <div className="flex-1 min-w-[200px]">
+                      <input
+                        type="password"
+                        required
+                        placeholder="Confirm current vault passphrase"
+                        value={recoveryPassphrase}
+                        onChange={(e) => setRecoveryPassphrase(e.target.value)}
+                        className={underlineInput}
+                      />
+                    </div>
+                    <button
+                      type="submit"
+                      disabled={recoveryBusy}
+                      className="rounded-lg bg-[#B94A48] px-4 py-2 text-xs font-medium text-white disabled:opacity-50 cursor-pointer"
+                    >
+                      {recoveryBusy ? 'Revoking...' : 'Confirm revoke'}
+                    </button>
+                  </div>
+                </form>
+              )}
+
+              {freshRecoveryKit && (
+                <div className="pt-2">
+                  <RecoveryKitSheet
+                    accountName={userDisplay.name}
+                    accountEmail={userDisplay.email}
+                    recoveryKey={freshRecoveryKit.recoveryKey}
+                    fingerprint={freshRecoveryKit.fingerprint}
+                    generatedAtIso={freshRecoveryKit.generatedAtIso}
+                    confirmButtonLabel="I saved my new Recovery Kit"
+                    onConfirmDone={() => {
+                      setFreshRecoveryKit(null);
+                      setStatusMessage('New Personal Recovery Kit activated.');
+                    }}
+                  />
+                </div>
               )}
             </div>
 
-            {/* Danger Zone */}
-            <div className="py-5 space-y-3">
-              <div className="flex items-center justify-between gap-4">
+            {/* Two-Factor Authentication (TOTP MFA) */}
+            <div className="py-5 space-y-4">
+              <div className="flex flex-wrap items-start justify-between gap-4">
                 <div>
-                  <div className="text-sm font-medium text-[#B94A48]">Delete vault</div>
+                  <div className="inline-flex items-center gap-1.5 text-sm font-medium text-[#171D30]">
+                    <ShieldCheck className="h-3.5 w-3.5 text-[#304DA8]" aria-hidden="true" />
+                    <span>Two-factor authentication (TOTP)</span>
+                  </div>
                   <div className="mt-0.5 text-xs text-[#5E657A]">
-                    Permanently erase your encrypted vault and key config
+                    {mfaFactors.length > 0
+                      ? `${mfaFactors.length} authenticator ${mfaFactors.length === 1 ? 'app' : 'apps'} protecting vault access`
+                      : 'Add a TOTP authenticator app for AAL2 database and session enforcement'}
                   </div>
                 </div>
-                <button
-                  type="button"
-                  onClick={() => setShowDeleteConfirm((v) => !v)}
-                  className="text-xs font-medium text-[#B94A48] hover:underline cursor-pointer"
-                >
-                  {showDeleteConfirm ? 'Cancel' : 'Delete ↗'}
-                </button>
+                {!mfaEnrolling && (
+                  <button
+                    type="button"
+                    disabled={mfaBusy}
+                    onClick={handleStartMfaEnroll}
+                    className="rounded-lg border border-[#171D30]/15 px-3 py-1.5 text-xs font-medium text-[#304DA8] hover:bg-[#F6F7FA] cursor-pointer"
+                  >
+                    Add authenticator app
+                  </button>
+                )}
               </div>
 
-              {showDeleteConfirm && (
-                <form onSubmit={handleDeleteVault} className="flex flex-wrap items-end gap-4 pt-1">
-                  <div className="flex-1 min-w-[200px]">
-                    <input
-                      type="text"
-                      placeholder="Type DELETE MY VAULT"
-                      value={deleteConfirmText}
-                      onChange={(e) => setDeleteConfirmText(e.target.value)}
-                      className={underlineInput}
+              {!mfaEnrolling && mfaFactors.length === 0 && (
+                <div className="flex flex-wrap items-center gap-3 text-xs">
+                  <label htmlFor="mfa-device-label" className="text-[#5E657A]">
+                    Device label:
+                  </label>
+                  <input
+                    id="mfa-device-label"
+                    type="text"
+                    value={mfaFriendlyName}
+                    onChange={(e) => setMfaFriendlyName(e.target.value)}
+                    className="w-48 bg-transparent border-b border-[#171D30]/20 pb-1 text-xs text-[#171D30] focus:border-[#304DA8] focus:outline-none"
+                  />
+                </div>
+              )}
+
+              {mfaEnrolling && (
+                <form
+                  onSubmit={handleVerifyMfaEnroll}
+                  className="rounded-lg bg-[#F6F7FA] p-5 space-y-4"
+                >
+                  <div className="flex flex-col sm:flex-row items-start gap-5">
+                    <img
+                      src={mfaEnrolling.qrDataUri}
+                      alt="Scan TOTP QR code with authenticator app"
+                      width={168}
+                      height={168}
+                      className="rounded-md bg-white p-2 border border-[#171D30]/12 shrink-0"
                     />
+                    <div className="space-y-3 min-w-0 flex-1">
+                      <p className="text-xs font-medium text-[#171D30]">
+                        Scan locally with Google Authenticator, 1Password, Authy, or Ente Auth
+                      </p>
+                      <p className="text-[11px] text-[#5E657A] leading-relaxed">
+                        This QR code was generated inside your browser memory and never sent to any
+                        external QR service.
+                      </p>
+                      <div>
+                        <div className="text-[10px] uppercase tracking-wider text-[#5E657A]">
+                          Manual setup key
+                        </div>
+                        <div className="mt-1 font-mono text-xs break-all text-[#171D30]">
+                          {mfaEnrolling.secret}
+                        </div>
+                      </div>
+                      <div className="flex flex-wrap items-end gap-3 pt-1">
+                        <div className="w-40">
+                          <label htmlFor="mfa-verify-code" className="block text-[11px] text-[#304DA8]">
+                            6-digit code
+                          </label>
+                          <input
+                            id="mfa-verify-code"
+                            type="text"
+                            inputMode="numeric"
+                            maxLength={6}
+                            required
+                            value={mfaVerifyCode}
+                            onChange={(e) =>
+                              setMfaVerifyCode(e.target.value.replace(/\D/g, '').slice(0, 6))
+                            }
+                            placeholder="000000"
+                            className="mt-1 w-full bg-transparent border-b-2 border-[#304DA8] pb-1 font-mono text-base tracking-[0.2em] text-[#171D30] focus:outline-none"
+                          />
+                        </div>
+                        <button
+                          type="submit"
+                          disabled={mfaBusy}
+                          className="rounded-lg bg-[#18213B] px-4 py-2 text-xs font-medium text-white hover:bg-[#304DA8] cursor-pointer"
+                        >
+                          {mfaBusy ? 'Verifying...' : 'Verify & enable'}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={handleCancelMfaEnroll}
+                          className="text-xs text-[#5E657A] hover:text-[#171D30] cursor-pointer"
+                        >
+                          Cancel
+                        </button>
+                      </div>
+                    </div>
                   </div>
-                  <button
-                    type="submit"
-                    disabled={deleteConfirmText !== 'DELETE MY VAULT' || deleting}
-                    className="rounded-lg bg-[#B94A48] px-4 py-2 text-xs font-medium text-white disabled:opacity-45 cursor-pointer"
-                  >
-                    {deleting ? 'Deleting...' : 'Permanently delete'}
-                  </button>
                 </form>
               )}
+
+              {mfaFactors.length > 0 && (
+                <div className="divide-y divide-[#171D30]/8 border-t border-[#171D30]/8">
+                  {mfaFactors.map((factor) => (
+                    <div key={factor.id} className="py-3 space-y-2.5">
+                      <div className="flex items-center justify-between gap-4">
+                        <div className="min-w-0">
+                          <div className="text-xs font-medium text-[#171D30]">
+                            {factor.friendlyName || 'TOTP Authenticator'}
+                          </div>
+                          {factor.createdAt && (
+                            <div className="text-[11px] font-mono text-[#5E657A]">
+                              Added {new Date(factor.createdAt).toLocaleDateString()}
+                            </div>
+                          )}
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setUnenrollTargetId((prev) => (prev === factor.id ? null : factor.id));
+                            setUnenrollCode('');
+                          }}
+                          className="text-xs text-[#B94A48] hover:underline cursor-pointer"
+                        >
+                          {unenrollTargetId === factor.id ? 'Cancel' : 'Remove'}
+                        </button>
+                      </div>
+
+                      {unenrollTargetId === factor.id && (
+                        <form
+                          onSubmit={handleUnenrollMfa}
+                          className="flex flex-wrap items-end gap-3 pt-1"
+                        >
+                          <input
+                            type="text"
+                            inputMode="numeric"
+                            maxLength={6}
+                            required
+                            placeholder="6-digit authenticator code"
+                            value={unenrollCode}
+                            onChange={(e) =>
+                              setUnenrollCode(e.target.value.replace(/\D/g, '').slice(0, 6))
+                            }
+                            className="w-48 bg-transparent border-b border-[#B94A48]/60 pb-1 font-mono text-xs text-[#171D30] focus:outline-none"
+                          />
+                          <button
+                            type="submit"
+                            disabled={mfaBusy}
+                            className="rounded-lg bg-[#B94A48] px-3 py-1.5 text-xs font-medium text-white cursor-pointer"
+                          >
+                            Confirm remove
+                          </button>
+                        </form>
+                      )}
+                    </div>
+                  ))}
+                  <p className="pt-2.5 text-[11px] leading-relaxed text-[#5E657A]">
+                    Tip: Enroll a second backup authenticator device above so a lost phone never
+                    locks you out of your account.
+                  </p>
+                </div>
+              )}
+            </div>
+
+            {/* Danger Zone: Delete Vault vs Permanent Account Deletion */}
+            <div className="py-5 space-y-6">
+              <div className="space-y-3">
+                <div className="flex items-center justify-between gap-4">
+                  <div>
+                    <div className="text-sm font-medium text-[#B94A48]">Reset encrypted vault</div>
+                    <div className="mt-0.5 text-xs text-[#5E657A]">
+                      Erase all encrypted credentials and collections while keeping your OAuth login
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setShowDeleteConfirm((v) => !v)}
+                    className="text-xs font-medium text-[#B94A48] hover:underline cursor-pointer"
+                  >
+                    {showDeleteConfirm ? 'Cancel' : 'Reset vault ↗'}
+                  </button>
+                </div>
+
+                {showDeleteConfirm && (
+                  <form onSubmit={handleDeleteVault} className="flex flex-wrap items-end gap-4 pt-1">
+                    <div className="flex-1 min-w-[200px]">
+                      <input
+                        type="text"
+                        placeholder="Type DELETE MY VAULT"
+                        value={deleteConfirmText}
+                        onChange={(e) => setDeleteConfirmText(e.target.value)}
+                        className={underlineInput}
+                      />
+                    </div>
+                    <button
+                      type="submit"
+                      disabled={deleteConfirmText !== 'DELETE MY VAULT' || deletingVault}
+                      className="rounded-lg bg-[#B94A48] px-4 py-2 text-xs font-medium text-white disabled:opacity-45 cursor-pointer"
+                    >
+                      {deletingVault ? 'Deleting vault...' : 'Delete encrypted vault'}
+                    </button>
+                  </form>
+                )}
+              </div>
+
+              <div className="border-t border-[#171D30]/10 pt-5 space-y-3">
+                <div className="flex items-center justify-between gap-4">
+                  <div>
+                    <div className="inline-flex items-center gap-1.5 text-sm font-medium text-[#B94A48]">
+                      <ShieldAlert className="h-3.5 w-3.5" aria-hidden="true" />
+                      <span>Delete account permanently</span>
+                    </div>
+                    <div className="mt-0.5 text-xs text-[#5E657A]">
+                      Permanently deletes your LOK user account, vault records, preferences,
+                      sessions, and authentication record after email verification.
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setShowAccountDelete((v) => !v)}
+                    className="text-xs font-medium text-[#B94A48] hover:underline cursor-pointer shrink-0"
+                  >
+                    {showAccountDelete ? 'Cancel' : 'Delete account ↗'}
+                  </button>
+                </div>
+
+                {showAccountDelete && (
+                  <div className="rounded-lg bg-[#FCE0CC]/55 p-4 space-y-4">
+                    <div className="flex items-start gap-2 text-xs text-[#171D30] leading-relaxed">
+                      <AlertTriangle className="h-4 w-4 text-[#B94A48] shrink-0 mt-0.5" />
+                      <span>
+                        Permanent deletion erases all cloud records immediately. Any encrypted
+                        <span className="font-mono"> .lok-backup.json</span> files or printed
+                        Recovery Kits you saved offline remain on your own devices.
+                      </span>
+                    </div>
+
+                    {!acctDeleteAuthToken ? (
+                      <div className="space-y-3">
+                        <div className="flex flex-wrap items-center justify-between gap-3">
+                          <span className="text-xs text-[#5E657A]">
+                            Step 1: Verify your email with a 6-digit security code.
+                          </span>
+                          <button
+                            type="button"
+                            disabled={acctDeleteBusy}
+                            onClick={handleRequestAccountDeleteOtp}
+                            className="inline-flex items-center gap-1.5 rounded-lg bg-[#18213B] px-3.5 py-2 text-xs font-medium text-white hover:bg-[#304DA8] cursor-pointer"
+                          >
+                            <Mail className="h-3.5 w-3.5" aria-hidden="true" />
+                            <span>{acctDeleteChallengeId ? 'Resend OTP' : 'Send 6-digit code'}</span>
+                          </button>
+                        </div>
+
+                        {acctDeleteChallengeId && (
+                          <form
+                            onSubmit={handleVerifyAccountDeleteOtp}
+                            className="flex flex-wrap items-end gap-3"
+                          >
+                            <input
+                              type="text"
+                              inputMode="numeric"
+                              maxLength={6}
+                              required
+                              placeholder="Enter 6-digit email code"
+                              value={acctDeleteOtp}
+                              onChange={(e) =>
+                                setAcctDeleteOtp(e.target.value.replace(/\D/g, '').slice(0, 6))
+                              }
+                              className="w-48 bg-transparent border-b border-[#B94A48]/60 pb-1 font-mono text-xs text-[#171D30] focus:outline-none"
+                            />
+                            <button
+                              type="submit"
+                              disabled={acctDeleteBusy || acctDeleteOtp.length !== 6}
+                              className="rounded-lg bg-[#B94A48] px-4 py-2 text-xs font-medium text-white disabled:opacity-45 cursor-pointer"
+                            >
+                              Verify code
+                            </button>
+                          </form>
+                        )}
+                      </div>
+                    ) : (
+                      <form onSubmit={handlePermanentAccountDelete} className="space-y-3">
+                        <p className="text-xs font-medium text-[#171D30]">
+                          Step 2: Type <span className="font-mono">DELETE MY ACCOUNT</span> to
+                          permanently erase your account.
+                        </p>
+                        <div className="flex flex-wrap items-end gap-3">
+                          <div className="flex-1 min-w-[200px]">
+                            <input
+                              type="text"
+                              required
+                              placeholder="DELETE MY ACCOUNT"
+                              value={acctDeletePhrase}
+                              onChange={(e) => setAcctDeletePhrase(e.target.value)}
+                              className={underlineInput}
+                            />
+                          </div>
+                          <button
+                            type="submit"
+                            disabled={acctDeletePhrase !== 'DELETE MY ACCOUNT' || acctDeleteBusy}
+                            className="inline-flex items-center gap-1.5 rounded-lg bg-[#B94A48] px-4 py-2 text-xs font-medium text-white disabled:opacity-45 cursor-pointer"
+                          >
+                            {acctDeleteBusy ? (
+                              <>
+                                <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                                <span>Deleting account...</span>
+                              </>
+                            ) : (
+                              <>
+                                <Trash2 className="h-3.5 w-3.5" />
+                                <span>Erase account forever</span>
+                              </>
+                            )}
+                          </button>
+                        </div>
+                      </form>
+                    )}
+                  </div>
+                )}
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* Sessions & Activity Tab */}
+        {activeTab === 'sessions' && (
+          <div className="space-y-8">
+            <div className="space-y-4">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div>
+                  <h2 className="text-base font-medium text-[#171D30] flex items-center gap-2">
+                    <MonitorSmartphone className="h-4 w-4 text-[#304DA8]" aria-hidden="true" />
+                    <span>Signed-in devices &amp; browser sessions</span>
+                  </h2>
+                  <p className="mt-0.5 text-xs text-[#5E657A]">
+                    Revoking sessions clears server refresh tokens and prompts immediate sign-out on
+                    active browser tabs.
+                  </p>
+                </div>
+                <div className="flex flex-wrap items-center gap-3 text-xs">
+                  <button
+                    type="button"
+                    disabled={revokingSessions}
+                    onClick={handleRevokeOtherSessions}
+                    className="rounded-lg border border-[#171D30]/15 px-3 py-1.5 font-medium text-[#171D30] hover:bg-[#F6F7FA] cursor-pointer"
+                  >
+                    Sign out other sessions
+                  </button>
+                  <button
+                    type="button"
+                    disabled={revokingSessions}
+                    onClick={handleSignOutEverywhere}
+                    className="rounded-lg bg-[#B94A48] px-3 py-1.5 font-medium text-white cursor-pointer"
+                  >
+                    Sign out everywhere
+                  </button>
+                </div>
+              </div>
+
+              <div className="divide-y divide-[#171D30]/10 border-t border-b border-[#171D30]/10">
+                {sessions.length === 0 ? (
+                  <div className="py-5 text-xs text-[#5E657A]">
+                    No device sessions recorded yet.
+                  </div>
+                ) : (
+                  sessions.map((sess) => {
+                    const isCurrent =
+                      Boolean(currentSessionKeyHash) &&
+                      sess.sessionKeyHash === currentSessionKeyHash;
+                    return (
+                      <div
+                        key={sess.id}
+                        className="flex flex-wrap items-center justify-between gap-4 py-4"
+                      >
+                        <div className="flex items-center gap-3 min-w-0">
+                          <DeviceIcon type={sess.deviceType} />
+                          <div className="min-w-0">
+                            <div className="flex flex-wrap items-center gap-2">
+                              <span className="text-sm font-medium text-[#171D30]">
+                                {sess.browserName} · {sess.osName}
+                              </span>
+                              {isCurrent && (
+                                <span className="rounded bg-[#DEE3FF] px-1.5 py-0.5 text-[10px] font-medium text-[#304DA8]">
+                                  Current session
+                                </span>
+                              )}
+                              {sess.revokedAt && (
+                                <span className="rounded bg-[#FCE0CC] px-1.5 py-0.5 text-[10px] font-medium text-[#B94A48]">
+                                  Revoked
+                                </span>
+                              )}
+                            </div>
+                            <div className="mt-0.5 text-[11px] font-mono text-[#5E657A]">
+                              Last active {new Date(sess.lastActiveAt).toLocaleString()} · Signed in{' '}
+                              {new Date(sess.createdAt).toLocaleDateString()}
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+                    );
+                  })
+                )}
+              </div>
+            </div>
+
+            <div className="space-y-3">
+              <h2 className="text-base font-medium text-[#171D30]">Recent security events</h2>
+              <div className="divide-y divide-[#171D30]/10 border-t border-b border-[#171D30]/10">
+                {securityEvents.length === 0 ? (
+                  <div className="py-5 text-xs text-[#5E657A]">
+                    No security events logged yet.
+                  </div>
+                ) : (
+                  securityEvents.slice(0, 20).map((evt) => (
+                    <div
+                      key={evt.id}
+                      className="flex flex-wrap items-center justify-between gap-3 py-3 text-xs"
+                    >
+                      <div className="min-w-0">
+                        <div className="font-medium text-[#171D30]">
+                          {evt.eventSummary || evt.eventType.replaceAll('_', ' ')}
+                        </div>
+                        {evt.deviceSummary && (
+                          <div className="text-[11px] text-[#5E657A]">{evt.deviceSummary}</div>
+                        )}
+                      </div>
+                      <div className="font-mono text-[11px] text-[#5E657A] shrink-0">
+                        {new Date(evt.createdAt).toLocaleString()}
+                      </div>
+                    </div>
+                  ))
+                )}
+              </div>
             </div>
           </div>
         )}
@@ -559,9 +1666,31 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
           </div>
         )}
 
-        {/* Backups Tab */}
+        {/* Backups & Import Tab */}
         {activeTab === 'backups' && (
           <div className="divide-y divide-[#171D30]/10">
+            {onOpenPasswordImport && (
+              <div className="py-5 flex flex-wrap items-center justify-between gap-4">
+                <div>
+                  <div className="text-sm font-medium text-[#171D30]">
+                    Import from browser or password manager
+                  </div>
+                  <div className="mt-0.5 text-xs text-[#5E657A]">
+                    Import CSV or JSON exports from Google Chrome, Edge, Firefox, Bitwarden, or
+                    1Password locally with duplicate detection.
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={onOpenPasswordImport}
+                  className="inline-flex items-center gap-1.5 rounded-lg bg-[#18213B] px-4 py-2 text-xs font-medium text-[#F6F7FA] hover:bg-[#304DA8] cursor-pointer"
+                >
+                  <Upload className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span>Open password importer</span>
+                </button>
+              </div>
+            )}
+
             <form onSubmit={handleExportBackup} className="py-5 space-y-4">
               <div>
                 <div className="text-sm font-medium text-[#171D30]">Export encrypted backup</div>
@@ -584,12 +1713,15 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                 </div>
                 <button
                   type="submit"
-                  className="rounded-lg bg-[#18213B] px-4 py-2 text-xs font-medium text-[#F6F7FA] hover:bg-[#304DA8] cursor-pointer"
+                  className="inline-flex items-center gap-1.5 rounded-lg bg-[#18213B] px-4 py-2 text-xs font-medium text-[#F6F7FA] hover:bg-[#304DA8] cursor-pointer"
                 >
-                  Export ↗
+                  <Download className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span>Export archive</span>
                 </button>
               </div>
             </form>
+
+            {showExportForm && null}
 
             <form onSubmit={handleImportBackup} className="py-5 space-y-4">
               <div>
@@ -623,7 +1755,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                   type="submit"
                   className="rounded-lg border border-[#171D30]/15 px-4 py-2 text-xs font-medium text-[#171D30] hover:bg-[#F6F7FA] cursor-pointer"
                 >
-                  Import & merge
+                  Import &amp; merge
                 </button>
               </div>
             </form>

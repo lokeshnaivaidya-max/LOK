@@ -5,14 +5,100 @@ export type LokEmailTemplateType =
   | 'new_device'
   | 'account_notice';
 
+export type ServerSecurityEmailEventKey =
+  | 'passphrase_changed'
+  | 'passphrase_recovered'
+  | 'recovery_key_created'
+  | 'recovery_key_rotated'
+  | 'recovery_key_revoked'
+  | 'mfa_enabled'
+  | 'mfa_disabled'
+  | 'sessions_revoked'
+  | 'vault_reset'
+  | 'account_deleted';
+
 export const LOK_OFFICIAL_EMAIL = 'lokvaultsafe@gmail.com';
 export const LOK_CID_LOGO = 'lok-official-logo@lok';
+
+export interface ServerGeneratedEventSpec {
+  template: 'security_alert' | 'account_notice';
+  subjectSuffix: string;
+  alertAction: string;
+  noticeHeading?: string;
+  noticeBody?: string;
+}
+
+export const SERVER_SECURITY_EVENT_CATALOG: Record<
+  ServerSecurityEmailEventKey,
+  ServerGeneratedEventSpec
+> = {
+  passphrase_changed: {
+    template: 'security_alert',
+    subjectSuffix: 'Vault passphrase changed',
+    alertAction: 'Your LOK vault passphrase was rotated and re-wrapped locally.',
+  },
+  passphrase_recovered: {
+    template: 'security_alert',
+    subjectSuffix: 'Vault passphrase recovered',
+    alertAction:
+      'Your LOK vault passphrase was recovered using your Personal Recovery Key and verified email/MFA session. Other sessions were revoked.',
+  },
+  recovery_key_created: {
+    template: 'security_alert',
+    subjectSuffix: 'Personal Recovery Key created',
+    alertAction: 'A new Personal Recovery Key was created for your encrypted LOK vault.',
+  },
+  recovery_key_rotated: {
+    template: 'security_alert',
+    subjectSuffix: 'Personal Recovery Key regenerated',
+    alertAction:
+      'Your Personal Recovery Key was rotated. Earlier recovery keys no longer unwrap your vault.',
+  },
+  recovery_key_revoked: {
+    template: 'security_alert',
+    subjectSuffix: 'Personal Recovery Key revoked',
+    alertAction:
+      'Your Personal Recovery Key wrap material was removed from your vault configuration.',
+  },
+  mfa_enabled: {
+    template: 'security_alert',
+    subjectSuffix: 'Two-factor authentication enabled',
+    alertAction: 'A TOTP authenticator factor was verified and enabled on your LOK account.',
+  },
+  mfa_disabled: {
+    template: 'security_alert',
+    subjectSuffix: 'Two-factor authentication updated',
+    alertAction: 'A TOTP two-factor authentication factor was removed from your LOK account.',
+  },
+  sessions_revoked: {
+    template: 'security_alert',
+    subjectSuffix: 'Other active sessions signed out',
+    alertAction: 'All other LOK sessions were signed out from your account settings.',
+  },
+  vault_reset: {
+    template: 'account_notice',
+    subjectSuffix: 'Encrypted vault reset completed',
+    alertAction: 'Encrypted vault reset completed.',
+    noticeHeading: 'Your encrypted LOK vault was reset.',
+    noticeBody:
+      'All previously encrypted vault records, custom collections, and key wrapping material for your account were erased after explicit confirmation. Your OAuth account remains active for creating a fresh vault.',
+  },
+  account_deleted: {
+    template: 'account_notice',
+    subjectSuffix: 'Account permanently deleted',
+    alertAction: 'LOK account permanently deleted.',
+    noticeHeading: 'Your LOK account has been deleted.',
+    noticeBody:
+      'Your LOK account, encrypted vault items, custom collections, preferences, sessions, and key configuration have been permanently purged from application tables following your verified deletion request.',
+  },
+};
 
 export interface EmailTemplatePayload {
   template: LokEmailTemplateType;
   recipientEmail: string;
   recipientName?: string;
   otpCode?: string;
+  otpPurposeLabel?: string;
   expiresInMinutes?: number;
   deviceSummary?: string;
   locationHint?: string;
@@ -170,16 +256,16 @@ export function renderLokEmailTemplate(payload: EmailTemplatePayload): RenderedE
             </table>
           </td>
         </tr>`,
-      warningTitle: 'Protect your vault passphrase',
+      warningTitle: 'Protect your vault passphrase & Recovery Kit',
       warningBody:
-        'LOK never receives or stores your vault passphrase. Export an encrypted backup (.lok-backup.json) inside Settings after saving important credentials.',
+        'LOK never receives or stores your vault passphrase or Personal Recovery Key. Save your Personal Recovery Kit offline and export encrypted backups (.lok-backup.json) inside Settings.',
     });
 
     const text = [
       `Welcome to LOK, ${payload.recipientName?.trim() || 'there'}.`,
       `Account: ${payload.recipientEmail}`,
       'Sign in continues strictly through Google or GitHub OAuth.',
-      'Protect your separate vault passphrase and maintain encrypted backups.',
+      'Protect your separate vault passphrase, store your Personal Recovery Kit offline, and maintain encrypted backups.',
       `Support: ${LOK_OFFICIAL_EMAIL}`,
     ].join('\n\n');
 
@@ -188,13 +274,15 @@ export function renderLokEmailTemplate(payload: EmailTemplatePayload): RenderedE
 
   if (payload.template === 'recovery_otp') {
     const code = escapeHtml(payload.otpCode || '{{ .Token }}');
-    const ttl = payload.expiresInMinutes ?? 60;
-    const subject = 'LOK — Account verification code';
+    const ttl = payload.expiresInMinutes ?? 5;
+    const purposeText = escapeHtml(
+      payload.otpPurposeLabel || 'Confirm your sensitive account action.'
+    );
+    const subject = 'LOK — 6-digit verification code';
     const html = buildEmailShell({
       kicker: 'VERIFICATION CODE',
       heading: 'Confirm your account action.',
-      intro:
-        'Enter this one-time verification code to verify your email address for your LOK account. Account authentication remains exclusively through Google or GitHub OAuth.',
+      intro: `${purposeText} Enter this single-use verification code to authorize the request. Email verification alone never decrypts your vault or recovers a forgotten passphrase.`,
       logoSrc,
       bodyRows: `
         <tr>
@@ -218,14 +306,15 @@ export function renderLokEmailTemplate(payload: EmailTemplatePayload): RenderedE
         </tr>`,
       warningTitle: 'Security notice',
       warningBody:
-        'Never share this code with anyone. LOK support never asks for passwords, API keys, OTPs, or your vault passphrase. Email verification never decrypts your vault or recovers a forgotten vault passphrase.',
+        'Never share this code with anyone. LOK support never asks for passwords, API keys, OTPs, personal recovery keys, or your vault passphrase. Email verification never decrypts your vault.',
     });
 
     const text = [
       'Your LOK verification code:',
       `${payload.otpCode || '{{ .Token }}'}`,
+      `Purpose: ${payload.otpPurposeLabel || 'Confirm sensitive account action'}`,
       `Expires in ${ttl} minutes. Single use only.`,
-      'Email verification never decrypts your vault or recovers a forgotten vault passphrase.',
+      'Email verification never decrypts your vault or bypasses your vault passphrase / Personal Recovery Key.',
       `Support: ${LOK_OFFICIAL_EMAIL}`,
     ].join('\n\n');
 
@@ -267,7 +356,7 @@ export function renderLokEmailTemplate(payload: EmailTemplatePayload): RenderedE
           </td>
         </tr>`,
       warningTitle: 'Not you?',
-      warningBody: `Revoke active sessions immediately inside your Google or GitHub security console, rotate your vault passphrase inside Settings, and email ${LOK_OFFICIAL_EMAIL}. Never include passwords or passphrases in support replies.`,
+      warningBody: `Sign out other sessions in Settings, revoke connected sessions in your Google or GitHub security console, rotate your vault passphrase, and contact ${LOK_OFFICIAL_EMAIL}. Never include passwords or passphrases in replies.`,
     });
 
     const text = [
@@ -275,7 +364,7 @@ export function renderLokEmailTemplate(payload: EmailTemplatePayload): RenderedE
       `Account: ${payload.recipientEmail}`,
       `Device: ${payload.deviceSummary || 'Unrecognized browser session'}`,
       `Observed at: ${payload.timestampIso || timestamp}`,
-      `If this was not you, revoke Google/GitHub sessions immediately and contact ${LOK_OFFICIAL_EMAIL}.`,
+      `If this was not you, sign out other sessions in Settings and contact ${LOK_OFFICIAL_EMAIL}.`,
     ].join('\n\n');
 
     return { subject, html, text };
@@ -308,7 +397,7 @@ export function renderLokEmailTemplate(payload: EmailTemplatePayload): RenderedE
           </td>
         </tr>`,
       warningTitle: 'Confidentiality reminder',
-      warningBody: `Official messages originate strictly from ${LOK_OFFICIAL_EMAIL}. Never send credentials, API keys, OTPs, or your vault passphrase by email.`,
+      warningBody: `Official messages originate strictly from ${LOK_OFFICIAL_EMAIL}. Never send credentials, API keys, OTPs, Personal Recovery Keys, or your vault passphrase by email.`,
     });
 
     const text = [
@@ -322,7 +411,9 @@ export function renderLokEmailTemplate(payload: EmailTemplatePayload): RenderedE
   }
 
   // Default: security_alert
-  const actionLabel = escapeHtml(payload.alertAction || 'Vault configuration or security settings updated');
+  const actionLabel = escapeHtml(
+    payload.alertAction || 'Vault configuration or security settings updated'
+  );
   const subject = 'LOK — Security activity alert';
   const html = buildEmailShell({
     kicker: 'SECURITY ALERT',
@@ -350,7 +441,7 @@ export function renderLokEmailTemplate(payload: EmailTemplatePayload): RenderedE
         </td>
       </tr>`,
     warningTitle: 'Important reminder',
-    warningBody: `If you did not authorize this event, revoke connected Google or GitHub OAuth sessions immediately and contact ${LOK_OFFICIAL_EMAIL}. Never reply with passwords, API keys, OTPs, or your vault passphrase.`,
+    warningBody: `If you did not authorize this event, revoke other active sessions in Settings, revoke Google or GitHub OAuth tokens immediately, and contact ${LOK_OFFICIAL_EMAIL}. Never reply with passwords, API keys, OTPs, Personal Recovery Keys, or your vault passphrase.`,
   });
 
   const text = [
@@ -358,7 +449,7 @@ export function renderLokEmailTemplate(payload: EmailTemplatePayload): RenderedE
     `Account: ${payload.recipientEmail}`,
     `Event: ${payload.alertAction || 'Vault configuration or security settings updated'}`,
     `Observed at: ${timestamp}`,
-    `If unrecognized, revoke Google/GitHub sessions and contact ${LOK_OFFICIAL_EMAIL}.`,
+    `If unrecognized, revoke sessions immediately and contact ${LOK_OFFICIAL_EMAIL}.`,
   ].join('\n\n');
 
   return { subject, html, text };

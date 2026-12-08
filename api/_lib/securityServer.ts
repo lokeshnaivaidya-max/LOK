@@ -1,0 +1,307 @@
+import crypto from 'node:crypto';
+import fs from 'node:fs';
+import path from 'node:path';
+import type { VercelRequest } from '@vercel/node';
+import { createClient, type SupabaseClient } from '@supabase/supabase-js';
+import nodemailer from 'nodemailer';
+import {
+  LOK_CID_LOGO,
+  LOK_OFFICIAL_EMAIL,
+  renderLokEmailTemplate,
+  type EmailTemplatePayload,
+} from '../../src/lib/email/templates';
+
+export interface VerifiedBearerUser {
+  id: string;
+  email: string;
+  emailConfirmed: boolean;
+  aal: 'aal1' | 'aal2';
+  sessionId: string | null;
+  bearerToken: string;
+  name?: string;
+}
+
+export function constantTimeMatch(
+  provided: string | undefined,
+  expected: string | undefined
+): boolean {
+  if (!provided || !expected) return false;
+  const a = Buffer.from(provided);
+  const b = Buffer.from(expected);
+  if (a.length !== b.length) return false;
+  return crypto.timingSafeEqual(a, b);
+}
+
+export function sha256Hex(value: string): string {
+  return crypto.createHash('sha256').update(value, 'utf8').digest('hex');
+}
+
+export function hmacSha256Hex(secret: string, value: string): string {
+  return crypto.createHmac('sha256', secret).update(value, 'utf8').digest('hex');
+}
+
+export function getOtpHmacSecret(): string | null {
+  const s = (process.env.LOK_OTP_HMAC_SECRET || '').trim();
+  if (!s || s.length < 16) return null;
+  return s;
+}
+
+export function generateSixDigitOtp(): string {
+  return crypto.randomInt(0, 1_000_000).toString().padStart(6, '0');
+}
+
+export function isPayloadWithinLimit(req: VercelRequest, maxBytes = 16_384): boolean {
+  const contentLength = req.headers['content-length'];
+  const lengthStr = Array.isArray(contentLength) ? contentLength[0] : contentLength;
+  if (lengthStr) {
+    const parsedLen = Number.parseInt(lengthStr, 10);
+    if (Number.isFinite(parsedLen) && parsedLen > maxBytes) {
+      return false;
+    }
+  }
+  if (req.body !== undefined && req.body !== null) {
+    const raw = typeof req.body === 'string' ? req.body : JSON.stringify(req.body);
+    if (Buffer.byteLength(raw, 'utf8') > maxBytes) {
+      return false;
+    }
+  }
+  return true;
+}
+
+export function validateRequestOrigin(req: VercelRequest): boolean {
+  const originHeader = req.headers.origin;
+  const origin = Array.isArray(originHeader) ? originHeader[0] : originHeader;
+  if (!origin) {
+    // Non-browser / same-origin fetch without Origin header is allowed; browser cross-site POSTs always send Origin.
+    return true;
+  }
+
+  let parsed: URL;
+  try {
+    parsed = new URL(origin);
+  } catch {
+    return false;
+  }
+
+  const allowedOrigins = new Set<string>([
+    'https://lok-snowy.vercel.app',
+    'http://localhost:3000',
+    'http://127.0.0.1:3000',
+  ]);
+
+  const configuredSite = (
+    process.env.NEXT_PUBLIC_SITE_URL ||
+    process.env.VITE_SITE_URL ||
+    ''
+  ).trim();
+  if (configuredSite) {
+    try {
+      allowedOrigins.add(new URL(configuredSite).origin);
+    } catch {
+      // ignore invalid URL
+    }
+  }
+
+  const vercelUrl = (process.env.VERCEL_URL || '').trim();
+  if (vercelUrl) {
+    allowedOrigins.add(`https://${vercelUrl.replace(/^https?:\/\//, '')}`);
+  }
+
+  const hostHeader = req.headers.host;
+  const host = Array.isArray(hostHeader) ? hostHeader[0] : hostHeader;
+  if (host && (parsed.host === host || allowedOrigins.has(parsed.origin))) {
+    return true;
+  }
+
+  return allowedOrigins.has(parsed.origin);
+}
+
+export function getClientIpHash(req: VercelRequest, saltSecret: string): string {
+  const fwd = req.headers['x-forwarded-for'];
+  const rawFwd = Array.isArray(fwd) ? fwd[0] : fwd;
+  const firstIp = rawFwd?.split(',')[0]?.trim();
+  const realIpHeader = req.headers['x-real-ip'];
+  const realIp = Array.isArray(realIpHeader) ? realIpHeader[0] : realIpHeader;
+  const ip = firstIp || realIp || 'unknown';
+  return hmacSha256Hex(saltSecret, `ip:${ip}`);
+}
+
+function parseJwtClaimsUnsafe(jwt: string): { aal?: string; session_id?: string } {
+  try {
+    const parts = jwt.split('.');
+    if (parts.length !== 3) return {};
+    const json = Buffer.from(parts[1], 'base64url').toString('utf8');
+    return JSON.parse(json) as { aal?: string; session_id?: string };
+  } catch {
+    return {};
+  }
+}
+
+export function computeSessionBindingHash(
+  user: Pick<VerifiedBearerUser, 'id' | 'sessionId' | 'bearerToken'>
+): string {
+  const anchor = user.sessionId ? `sid:${user.sessionId}` : `tok:${sha256Hex(user.bearerToken)}`;
+  return sha256Hex(`${user.id}:${anchor}`);
+}
+
+export function getSupabaseUrlServer(): string {
+  return (process.env.NEXT_PUBLIC_SUPABASE_URL || process.env.VITE_SUPABASE_URL || '').trim();
+}
+
+export function getSupabasePublishableKeyServer(): string {
+  return (
+    process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY ||
+    process.env.VITE_SUPABASE_PUBLISHABLE_KEY ||
+    ''
+  ).trim();
+}
+
+export function getSupabaseServiceClient(): SupabaseClient | null {
+  const url = getSupabaseUrlServer();
+  const serviceKey = (process.env.SUPABASE_SERVICE_ROLE_KEY || '').trim();
+  if (!url || !serviceKey) return null;
+  return createClient(url, serviceKey, {
+    auth: {
+      persistSession: false,
+      autoRefreshToken: false,
+    },
+  });
+}
+
+export async function verifySupabaseBearerUser(
+  authHeaderRaw: string | string[] | undefined,
+  fetchImpl: typeof fetch = globalThis.fetch
+): Promise<VerifiedBearerUser | null> {
+  const authHeader = Array.isArray(authHeaderRaw) ? authHeaderRaw[0] : authHeaderRaw;
+  if (!authHeader || !authHeader.startsWith('Bearer ')) return null;
+  const token = authHeader.slice('Bearer '.length).trim();
+  if (!token || token.length > 4096) return null;
+
+  const supabaseUrl = getSupabaseUrlServer();
+  const publishableKey = getSupabasePublishableKeyServer();
+  if (!supabaseUrl || !publishableKey) return null;
+
+  const res = await fetchImpl(`${supabaseUrl.replace(/\/+$/, '')}/auth/v1/user`, {
+    method: 'GET',
+    headers: {
+      Authorization: `Bearer ${token}`,
+      apikey: publishableKey,
+    },
+  });
+
+  if (!res.ok) return null;
+  const user = (await res.json()) as {
+    id?: string;
+    email?: string;
+    email_confirmed_at?: string | null;
+    user_metadata?: { full_name?: string; name?: string };
+  };
+
+  if (!user?.id || !user?.email) return null;
+
+  // Inspect verified JWT claims strictly AFTER Supabase confirmed token authenticity
+  const claims = parseJwtClaimsUnsafe(token);
+  const aal: 'aal1' | 'aal2' = claims.aal === 'aal2' ? 'aal2' : 'aal1';
+
+  return {
+    id: user.id,
+    email: user.email,
+    emailConfirmed: Boolean(user.email_confirmed_at),
+    aal,
+    sessionId: claims.session_id || null,
+    bearerToken: token,
+    name: user.user_metadata?.full_name || user.user_metadata?.name,
+  };
+}
+
+export async function checkUserHasVerifiedMfa(
+  supabaseAdmin: SupabaseClient,
+  userId: string
+): Promise<boolean> {
+  try {
+    const { data, error } = await supabaseAdmin.auth.admin.mfa.listFactors({ userId });
+    if (error || !data) return false;
+    return (data.factors ?? []).some((factor) => factor.status === 'verified');
+  } catch {
+    return false;
+  }
+}
+
+export async function enforcePersistentRateLimit(
+  supabaseAdmin: SupabaseClient,
+  bucketKey: string,
+  windowSeconds: number,
+  maxRequests: number
+): Promise<{ allowed: boolean; retryAfterSeconds: number }> {
+  const { data, error } = await supabaseAdmin.rpc('check_and_increment_rate_limit', {
+    p_bucket_key: bucketKey,
+    p_window_seconds: windowSeconds,
+    p_max_requests: maxRequests,
+  });
+
+  if (error) {
+    throw new Error('Rate limit verification failed.');
+  }
+  const row = Array.isArray(data) ? data[0] : data;
+  return {
+    allowed: Boolean(row?.allowed),
+    retryAfterSeconds: Number(row?.retry_after_seconds ?? 60),
+  };
+}
+
+export function resolveOfficialLogoPath(): string {
+  const publicDir = path.resolve(process.cwd(), 'public');
+  const candidate = path.resolve(publicDir, 'brand', 'logo.png');
+  if (!candidate.startsWith(publicDir + path.sep) || !fs.existsSync(candidate)) {
+    throw new Error('Official LOK logo asset not found.');
+  }
+  return candidate;
+}
+
+export async function dispatchLokEmailViaSmtp(
+  payload: Omit<EmailTemplatePayload, 'logoSrc'>
+): Promise<{ messageId: string }> {
+  const smtpUser = (process.env.GMAIL_SMTP_USER || LOK_OFFICIAL_EMAIL).trim();
+  const smtpPass = (process.env.GMAIL_SMTP_APP_PASSWORD || '').trim();
+  if (!smtpPass) {
+    throw new Error('SMTP_NOT_CONFIGURED');
+  }
+
+  const logoPath = resolveOfficialLogoPath();
+  const rendered = renderLokEmailTemplate({
+    ...payload,
+    logoSrc: `cid:${LOK_CID_LOGO}`,
+  });
+
+  const transporter = nodemailer.createTransport({
+    host: 'smtp.gmail.com',
+    port: 465,
+    secure: true,
+    connectionTimeout: 8_000,
+    greetingTimeout: 8_000,
+    socketTimeout: 12_000,
+    auth: {
+      user: smtpUser,
+      pass: smtpPass,
+    },
+  });
+
+  const info = await transporter.sendMail({
+    from: `LOK <${smtpUser}>`,
+    to: payload.recipientEmail,
+    replyTo: LOK_OFFICIAL_EMAIL,
+    subject: rendered.subject,
+    html: rendered.html,
+    text: rendered.text,
+    attachments: [
+      {
+        filename: 'lok-logo.png',
+        path: logoPath,
+        cid: LOK_CID_LOGO,
+        contentDisposition: 'inline',
+      },
+    ],
+  });
+
+  return { messageId: info.messageId };
+}

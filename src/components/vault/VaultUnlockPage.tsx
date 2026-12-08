@@ -1,8 +1,36 @@
-import React, { useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { motion } from 'motion/react';
-import { ArrowRight, ArrowUpRight, Loader2 } from 'lucide-react';
+import {
+  AlertTriangle,
+  ArrowLeft,
+  ArrowRight,
+  ArrowUpRight,
+  CheckCircle2,
+  KeyRound,
+  Loader2,
+  Mail,
+} from 'lucide-react';
 import type { VaultConfigRecord } from '../../types/vault';
 import { unlockVaultKey } from '../../lib/crypto/vaultCrypto';
+import {
+  recoverVaultWithRecoveryKey,
+  verifyRecoveryKeyForConfig,
+} from '../../lib/crypto/recoveryKey';
+import { estimatePasswordStrength } from '../../lib/crypto/passwordGenerator';
+import { passphraseSchema } from '../../lib/security/validation';
+import { getSupabaseClient } from '../../lib/supabase/client';
+import {
+  computeClientSessionKeyHash,
+  dispatchClientSecurityEmail,
+  finalizeVaultRecoveryApi,
+  requestOtpChallengeApi,
+  verifyOtpChallengeApi,
+} from '../../lib/supabase/sessionManager';
+import {
+  deleteEntireUserVault,
+  logNonSensitiveSecurityEvent,
+  saveVaultConfig,
+} from '../../lib/supabase/vaultSync';
 import { LokBrandLogo } from '../branding/LokLogo';
 import { HandDrawnKeySVG } from '../landing/SketchIllustrations';
 
@@ -10,22 +38,61 @@ interface VaultUnlockPageProps {
   config: VaultConfigRecord;
   userName: string;
   userEmail?: string;
-  onUnlock: (vek: CryptoKey) => void;
+  onUnlock: (vek: CryptoKey, updatedConfig?: VaultConfigRecord) => void;
+  onVaultReset?: () => void;
   onSignOut: () => void;
 }
+
+type UnlockMode = 'unlock' | 'forgot_otp' | 'forgot_key' | 'reset_vault';
 
 export const VaultUnlockPage: React.FC<VaultUnlockPageProps> = ({
   config,
   userName,
   userEmail,
   onUnlock,
+  onVaultReset,
   onSignOut,
 }) => {
+  const [mode, setMode] = useState<UnlockMode>('unlock');
   const [passphrase, setPassphrase] = useState('');
   const [showPassphrase, setShowPassphrase] = useState(false);
   const [unlocking, setUnlocking] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [showForgotNote, setShowForgotNote] = useState(false);
+  const [infoMsg, setInfoMsg] = useState<string | null>(null);
+
+  // Recovery OTP workflow state
+  const [challengeId, setChallengeId] = useState<string | null>(null);
+  const [otpCode, setOtpCode] = useState('');
+  const [cooldownSec, setCooldownSec] = useState(0);
+  const [sendingOtp, setSendingOtp] = useState(false);
+  const [verifyingOtp, setVerifyingOtp] = useState(false);
+  const [recoveryAuthToken, setRecoveryAuthToken] = useState<string | null>(null);
+
+  // Recovery Key + New Passphrase state
+  const [recoveryKeyInput, setRecoveryKeyInput] = useState('');
+  const [newPassphrase, setNewPassphrase] = useState('');
+  const [confirmNewPassphrase, setConfirmNewPassphrase] = useState('');
+  const [recovering, setRecovering] = useState(false);
+
+  // Destructive vault reset state
+  const [resetPhrase, setResetPhrase] = useState('');
+  const [resetAck, setResetAck] = useState(false);
+  const [resetting, setResetting] = useState(false);
+
+  const hasRecoveryKey = Boolean(
+    config.recoveryWrappedVek && config.recoveryWrapIv && config.recoveryKdfSalt
+  );
+
+  const newStrength = useMemo(
+    () => estimatePasswordStrength(newPassphrase),
+    [newPassphrase]
+  );
+
+  useEffect(() => {
+    if (cooldownSec <= 0) return;
+    const t = window.setTimeout(() => setCooldownSec((c) => Math.max(0, c - 1)), 1000);
+    return () => window.clearTimeout(t);
+  }, [cooldownSec]);
 
   const handleUnlock = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -48,6 +115,165 @@ export const VaultUnlockPage: React.FC<VaultUnlockPageProps> = ({
     }
   };
 
+  const handleRequestRecoveryOtp = async () => {
+    setError(null);
+    setInfoMsg(null);
+    const supabase = getSupabaseClient();
+    const sessionRes = supabase ? await supabase.auth.getSession() : null;
+    const accessToken = sessionRes?.data.session?.access_token;
+    if (!accessToken) {
+      setError('Active OAuth session required. Sign in again.');
+      return;
+    }
+
+    setSendingOtp(true);
+    try {
+      const result = await requestOtpChallengeApi(accessToken, 'vault_recovery');
+      setChallengeId(result.challengeId);
+      setCooldownSec(result.cooldownSeconds);
+      setInfoMsg(
+        `Sent a 6-digit verification code to ${userEmail || 'your verified account email'}. Expires in ${result.expiresInMinutes} minutes.`
+      );
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Unable to send verification code.');
+    } finally {
+      setSendingOtp(false);
+    }
+  };
+
+  const handleVerifyRecoveryOtp = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setError(null);
+    setInfoMsg(null);
+
+    if (!challengeId) {
+      setError('Request a 6-digit email verification code first.');
+      return;
+    }
+
+    const cleanCode = otpCode.replace(/\D/g, '');
+    if (cleanCode.length !== 6) {
+      setError('Enter the 6-digit code from your email.');
+      return;
+    }
+
+    const supabase = getSupabaseClient();
+    const sessionRes = supabase ? await supabase.auth.getSession() : null;
+    const accessToken = sessionRes?.data.session?.access_token;
+    if (!accessToken) {
+      setError('Active session expired. Sign in again.');
+      return;
+    }
+
+    setVerifyingOtp(true);
+    try {
+      const verified = await verifyOtpChallengeApi(accessToken, {
+        challengeId,
+        purpose: 'vault_recovery',
+        code: cleanCode,
+      });
+      setRecoveryAuthToken(verified.authorizationToken);
+      setOtpCode('');
+      setMode('forgot_key');
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Verification code could not be verified.');
+    } finally {
+      setVerifyingOtp(false);
+    }
+  };
+
+  const handleCompleteRecovery = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setError(null);
+
+    if (!recoveryAuthToken) {
+      setError('Email verification expired. Start recovery verification again.');
+      setMode('forgot_otp');
+      return;
+    }
+
+    const parsed = passphraseSchema.safeParse(newPassphrase);
+    if (!parsed.success) {
+      setError(parsed.error.issues[0]?.message ?? 'New passphrase must be at least 10 characters.');
+      return;
+    }
+    if (newPassphrase !== confirmNewPassphrase) {
+      setError('New passphrase confirmation does not match.');
+      return;
+    }
+
+    setRecovering(true);
+    try {
+      await verifyRecoveryKeyForConfig(recoveryKeyInput, config);
+      const { config: updatedConfig, vek: newVek } = await recoverVaultWithRecoveryKey(
+        recoveryKeyInput,
+        newPassphrase,
+        config
+      );
+
+      const savedConfig = await saveVaultConfig(updatedConfig);
+
+      const supabase = getSupabaseClient();
+      const sessionRes = supabase ? await supabase.auth.getSession() : null;
+      const session = sessionRes?.data.session;
+      if (session) {
+        const currentSessionKeyHash = await computeClientSessionKeyHash(session).catch(
+          () => undefined
+        );
+        await finalizeVaultRecoveryApi(session.access_token, {
+          authorizationToken: recoveryAuthToken,
+          currentSessionKeyHash,
+        }).catch(() => {});
+      }
+
+      setRecoveryKeyInput('');
+      setNewPassphrase('');
+      setConfirmNewPassphrase('');
+      setRecoveryAuthToken(null);
+      onUnlock(newVek, savedConfig);
+    } catch (err) {
+      setError(
+        err instanceof Error
+          ? err.message
+          : 'Unable to unwrap vault key. Verify your Personal Recovery Key.'
+      );
+    } finally {
+      setRecovering(false);
+    }
+  };
+
+  const handleResetVault = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setError(null);
+    if (resetPhrase !== 'RESET MY VAULT' || !resetAck) {
+      setError('Confirm both the checkbox and exact phrase RESET MY VAULT.');
+      return;
+    }
+
+    setResetting(true);
+    try {
+      await deleteEntireUserVault(config.userId);
+      await logNonSensitiveSecurityEvent(config.userId, 'vault_reset', {
+        eventSummary: 'Encrypted vault reset by account owner.',
+      }).catch(() => {});
+
+      const supabase = getSupabaseClient();
+      const sessionRes = supabase ? await supabase.auth.getSession() : null;
+      const token = sessionRes?.data.session?.access_token;
+      if (token) {
+        await dispatchClientSecurityEmail(token, {
+          template: 'security_alert',
+          eventKey: 'vault_reset',
+        });
+      }
+
+      onVaultReset?.();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Unable to reset vault.');
+      setResetting(false);
+    }
+  };
+
   return (
     <div className="min-h-screen bg-[#DEE3FF] text-[#171D30] flex flex-col">
       <header className="mx-auto flex w-full max-w-6xl items-center justify-between px-6 py-5 lg:px-8">
@@ -64,110 +290,435 @@ export const VaultUnlockPage: React.FC<VaultUnlockPageProps> = ({
 
       <main className="mx-auto flex w-full max-w-5xl flex-1 items-center px-6 py-10 lg:px-8">
         <div className="grid w-full grid-cols-1 items-center gap-12 lg:grid-cols-12">
-          {/* Left: Hand-drawn key */}
           <div className="hidden lg:flex lg:col-span-6 justify-center">
             <HandDrawnKeySVG className="w-full max-w-[390px] h-auto" />
           </div>
 
-          {/* Right: Open underline unlock form (NO card) */}
           <motion.div
-            initial={{ opacity: 0, y: 10 }}
+            key={mode}
+            initial={{ opacity: 0, y: 8 }}
             animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.4, ease: [0.16, 1, 0.3, 1] }}
+            transition={{ duration: 0.3, ease: [0.16, 1, 0.3, 1] }}
             className="lg:col-span-6 mx-auto w-full max-w-md space-y-6"
           >
-            <div className="space-y-2">
-              <p className="text-[11px] font-medium tracking-[0.16em] uppercase text-[#304DA8]">
-                WELCOME BACK
-              </p>
-              <h1 className="font-serif text-5xl leading-[0.96] text-[#171D30]">
-                Unlock
-                <br />
-                your vault.
-              </h1>
-              <p className="pt-1 text-sm text-[#5E657A]">
-                Enter your vault passphrase to continue.
-              </p>
-              <p className="text-xs text-[#5E657A]">
-                {userName}
-                {userEmail ? ` · ${userEmail}` : ''}
-              </p>
-            </div>
-
-            {error && (
-              <div
-                role="alert"
-                className="border-l-2 border-[#B94A48] pl-3 py-1 text-xs text-[#B94A48]"
+            {mode !== 'unlock' && (
+              <button
+                type="button"
+                onClick={() => {
+                  setMode('unlock');
+                  setError(null);
+                  setInfoMsg(null);
+                }}
+                className="inline-flex items-center gap-1.5 text-xs text-[#5E657A] hover:text-[#171D30] cursor-pointer"
               >
-                {error}
+                <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>Back to vault unlock</span>
+              </button>
+            )}
+
+            {mode === 'unlock' && (
+              <>
+                <div className="space-y-2">
+                  <p className="text-[11px] font-medium tracking-[0.16em] uppercase text-[#304DA8]">
+                    WELCOME BACK
+                  </p>
+                  <h1 className="font-serif text-5xl leading-[0.96] text-[#171D30]">
+                    Unlock
+                    <br />
+                    your vault.
+                  </h1>
+                  <p className="pt-1 text-sm text-[#5E657A]">
+                    Enter your vault passphrase to continue.
+                  </p>
+                  <p className="text-xs text-[#5E657A]">
+                    {userName}
+                    {userEmail ? ` · ${userEmail}` : ''}
+                  </p>
+                </div>
+
+                {error && (
+                  <div
+                    role="alert"
+                    className="border-l-2 border-[#B94A48] pl-3 py-1 text-xs text-[#B94A48]"
+                  >
+                    {error}
+                  </div>
+                )}
+
+                <form onSubmit={handleUnlock} className="space-y-6">
+                  <div>
+                    <label
+                      htmlFor="unlock-passphrase"
+                      className="block text-[11px] font-medium text-[#304DA8]"
+                    >
+                      Vault passphrase
+                    </label>
+                    <div className="mt-1.5 flex items-center gap-3 border-b-2 border-[#304DA8]/65 pb-2 focus-within:border-[#18213B]">
+                      <input
+                        id="unlock-passphrase"
+                        type={showPassphrase ? 'text' : 'password'}
+                        required
+                        value={passphrase}
+                        onChange={(e) => setPassphrase(e.target.value)}
+                        autoFocus
+                        className="w-full bg-transparent font-mono text-base text-[#171D30] placeholder:text-[#5E657A]/60 focus:outline-none"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => setShowPassphrase((v) => !v)}
+                        className="shrink-0 text-xs font-medium text-[#304DA8] hover:text-[#18213B] cursor-pointer"
+                      >
+                        {showPassphrase ? 'Hide' : 'Show'}
+                      </button>
+                    </div>
+                  </div>
+
+                  <button
+                    type="submit"
+                    disabled={unlocking}
+                    className="flex w-full items-center justify-center gap-2 rounded-lg bg-[#18213B] px-5 py-3 text-xs font-medium text-[#F6F7FA] hover:bg-[#304DA8] transition-colors disabled:opacity-60 cursor-pointer"
+                  >
+                    {unlocking ? (
+                      <>
+                        <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+                        <span>Deriving key...</span>
+                      </>
+                    ) : (
+                      <>
+                        <span>Unlock vault</span>
+                        <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+                      </>
+                    )}
+                  </button>
+                </form>
+
+                <div className="flex items-center justify-between text-xs pt-1">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setError(null);
+                      setMode('forgot_otp');
+                    }}
+                    className="font-medium text-[#304DA8] hover:underline cursor-pointer"
+                  >
+                    Forgot your passphrase?
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setError(null);
+                      setMode('reset_vault');
+                    }}
+                    className="text-[#5E657A] hover:text-[#B94A48] cursor-pointer"
+                  >
+                    Reset vault
+                  </button>
+                </div>
+              </>
+            )}
+
+            {mode === 'forgot_otp' && (
+              <div className="space-y-5">
+                <div className="space-y-2">
+                  <p className="text-[11px] font-medium tracking-[0.16em] uppercase text-[#304DA8]">
+                    PASSPHRASE RECOVERY · STEP 1 OF 2
+                  </p>
+                  <h1 className="font-serif text-4xl leading-[0.98] text-[#171D30]">
+                    Verify your email first.
+                  </h1>
+                  <p className="text-xs leading-relaxed text-[#5E657A]">
+                    {hasRecoveryKey
+                      ? 'We verify your account email with a 6-digit code before letting you unwrap your vault locally using your Personal Recovery Key. Email verification alone never decrypts your vault.'
+                      : 'This vault does not have a Personal Recovery Key enrolled. Because LOK encrypts everything locally without storing your passphrase, email OTP alone cannot decrypt this vault.'}
+                  </p>
+                </div>
+
+                {error && (
+                  <div
+                    role="alert"
+                    className="border-l-2 border-[#B94A48] pl-3 py-1 text-xs text-[#B94A48]"
+                  >
+                    {error}
+                  </div>
+                )}
+
+                {infoMsg && (
+                  <div className="flex items-start gap-2 border-l-2 border-[#304DA8] pl-3 py-1 text-xs text-[#171D30]">
+                    <CheckCircle2 className="h-4 w-4 text-[#304DA8] shrink-0 mt-0.5" />
+                    <span>{infoMsg}</span>
+                  </div>
+                )}
+
+                {!hasRecoveryKey ? (
+                  <div className="space-y-4 border-t border-[#171D30]/12 pt-4 text-xs leading-relaxed text-[#5E657A]">
+                    <p>
+                      <strong className="text-[#171D30]">Available options:</strong>
+                    </p>
+                    <ul className="list-disc pl-4 space-y-1.5">
+                      <li>
+                        Try alternative passphrases you may have chosen during initial setup.
+                      </li>
+                      <li>
+                        If you exported an encrypted{' '}
+                        <span className="font-mono text-[#171D30]">.lok-backup.json</span> archive,
+                        you can reset your cloud vault and import the backup inside Settings.
+                      </li>
+                    </ul>
+                    <button
+                      type="button"
+                      onClick={() => setMode('reset_vault')}
+                      className="inline-flex items-center gap-1.5 font-medium text-[#B94A48] hover:underline cursor-pointer pt-1"
+                    >
+                      <span>Proceed to explicit Vault Reset</span>
+                      <ArrowRight className="h-3.5 w-3.5" />
+                    </button>
+                  </div>
+                ) : (
+                  <>
+                    <div className="flex items-center justify-between gap-4 border-t border-b border-[#171D30]/12 py-3 text-xs">
+                      <div className="min-w-0">
+                        <div className="text-[#5E657A]">Verified account email</div>
+                        <div className="font-mono text-[#171D30] truncate">
+                          {userEmail || 'Authenticated OAuth account'}
+                        </div>
+                      </div>
+                      <button
+                        type="button"
+                        disabled={sendingOtp || cooldownSec > 0}
+                        onClick={handleRequestRecoveryOtp}
+                        className="inline-flex items-center gap-1.5 rounded-lg bg-[#18213B] px-3.5 py-2 text-xs font-medium text-[#F6F7FA] hover:bg-[#304DA8] disabled:opacity-50 cursor-pointer shrink-0"
+                      >
+                        <Mail className="h-3.5 w-3.5" aria-hidden="true" />
+                        <span>
+                          {sendingOtp
+                            ? 'Sending...'
+                            : cooldownSec > 0
+                              ? `Resend (${cooldownSec}s)`
+                              : challengeId
+                                ? 'Resend code'
+                                : 'Send 6-digit code'}
+                        </span>
+                      </button>
+                    </div>
+
+                    <form onSubmit={handleVerifyRecoveryOtp} className="space-y-4">
+                      <div>
+                        <label
+                          htmlFor="recovery-otp-code"
+                          className="block text-[11px] font-medium text-[#304DA8]"
+                        >
+                          6-digit email verification code
+                        </label>
+                        <input
+                          id="recovery-otp-code"
+                          type="text"
+                          inputMode="numeric"
+                          maxLength={6}
+                          required
+                          value={otpCode}
+                          onChange={(e) => setOtpCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
+                          placeholder="000000"
+                          className="mt-1.5 w-full bg-transparent border-b-2 border-[#304DA8]/65 pb-2 font-mono text-xl tracking-[0.25em] text-[#171D30] focus:border-[#18213B] focus:outline-none"
+                        />
+                      </div>
+
+                      <button
+                        type="submit"
+                        disabled={verifyingOtp || !challengeId || otpCode.length !== 6}
+                        className="flex w-full items-center justify-center gap-2 rounded-lg bg-[#18213B] px-5 py-3 text-xs font-medium text-[#F6F7FA] hover:bg-[#304DA8] transition-colors disabled:opacity-50 cursor-pointer"
+                      >
+                        {verifyingOtp ? (
+                          <>
+                            <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+                            <span>Verifying code...</span>
+                          </>
+                        ) : (
+                          <>
+                            <span>Verify &amp; continue to Recovery Key</span>
+                            <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+                          </>
+                        )}
+                      </button>
+                    </form>
+                  </>
+                )}
               </div>
             )}
 
-            <form onSubmit={handleUnlock} className="space-y-6">
-              <div>
-                <label
-                  htmlFor="unlock-passphrase"
-                  className="block text-[11px] font-medium text-[#304DA8]"
-                >
-                  Vault passphrase
-                </label>
-                <div className="mt-1.5 flex items-center gap-3 border-b-2 border-[#304DA8]/65 pb-2 focus-within:border-[#18213B]">
-                  <input
-                    id="unlock-passphrase"
-                    type={showPassphrase ? 'text' : 'password'}
-                    required
-                    value={passphrase}
-                    onChange={(e) => setPassphrase(e.target.value)}
-                    autoFocus
-                    className="w-full bg-transparent font-mono text-base text-[#171D30] placeholder:text-[#5E657A]/60 focus:outline-none"
-                  />
-                  <button
-                    type="button"
-                    onClick={() => setShowPassphrase((v) => !v)}
-                    className="shrink-0 text-xs font-medium text-[#304DA8] hover:text-[#18213B] cursor-pointer"
-                  >
-                    {showPassphrase ? 'Hide' : 'Show'}
-                  </button>
+            {mode === 'forgot_key' && (
+              <form onSubmit={handleCompleteRecovery} className="space-y-5">
+                <div className="space-y-2">
+                  <p className="text-[11px] font-medium tracking-[0.16em] uppercase text-[#304DA8]">
+                    PASSPHRASE RECOVERY · STEP 2 OF 2
+                  </p>
+                  <h1 className="font-serif text-4xl leading-[0.98] text-[#171D30]">
+                    Unwrap with your Recovery Key.
+                  </h1>
+                  <p className="text-xs leading-relaxed text-[#5E657A]">
+                    All existing encrypted credentials and collections will be preserved intact.
+                    {config.recoveryKeyFingerprint
+                      ? ` Key fingerprint: ${config.recoveryKeyFingerprint}`
+                      : ''}
+                  </p>
                 </div>
-              </div>
 
-              <button
-                type="submit"
-                disabled={unlocking}
-                className="flex w-full items-center justify-center gap-2 rounded-lg bg-[#18213B] px-5 py-3 text-xs font-medium text-[#F6F7FA] hover:bg-[#304DA8] transition-colors disabled:opacity-60 cursor-pointer"
-              >
-                {unlocking ? (
-                  <>
-                    <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
-                    <span>Deriving key...</span>
-                  </>
-                ) : (
-                  <>
-                    <span>Unlock vault</span>
-                    <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
-                  </>
+                {error && (
+                  <div
+                    role="alert"
+                    className="border-l-2 border-[#B94A48] pl-3 py-1 text-xs text-[#B94A48]"
+                  >
+                    {error}
+                  </div>
                 )}
-              </button>
-            </form>
 
-            <div className="text-center space-y-2">
-              <button
-                type="button"
-                onClick={() => setShowForgotNote((v) => !v)}
-                className="text-xs font-medium text-[#304DA8] hover:underline cursor-pointer"
-              >
-                Forgot your passphrase?
-              </button>
+                <div>
+                  <label
+                    htmlFor="recovery-key-input"
+                    className="block text-[11px] font-medium text-[#304DA8]"
+                  >
+                    Personal Recovery Key (LOK-XXXX-...)
+                  </label>
+                  <div className="mt-1 flex items-center gap-2 border-b-2 border-[#304DA8]/65 pb-2 focus-within:border-[#18213B]">
+                    <KeyRound className="h-3.5 w-3.5 text-[#304DA8] shrink-0" aria-hidden="true" />
+                    <input
+                      id="recovery-key-input"
+                      type="text"
+                      required
+                      value={recoveryKeyInput}
+                      onChange={(e) => setRecoveryKeyInput(e.target.value)}
+                      placeholder="LOK-...."
+                      className="w-full bg-transparent font-mono text-xs text-[#171D30] focus:outline-none"
+                    />
+                  </div>
+                </div>
 
-              {showForgotNote && (
-                <p className="text-left text-xs leading-relaxed text-[#5E657A] border-t border-[#171D30]/12 pt-3">
-                  Because LOK uses zero-knowledge client-side encryption, your passphrase is never
-                  stored or sent to any server and cannot be reset. If you exported an encrypted{' '}
-                  <span className="font-mono text-[#171D30]">.lok-backup.json</span> file, you can
-                  import it into a new vault.
-                </p>
-              )}
-            </div>
+                <div>
+                  <label
+                    htmlFor="recovery-new-passphrase"
+                    className="block text-[11px] font-medium text-[#304DA8]"
+                  >
+                    New vault passphrase (min 10 characters)
+                  </label>
+                  <input
+                    id="recovery-new-passphrase"
+                    type="password"
+                    required
+                    minLength={10}
+                    value={newPassphrase}
+                    onChange={(e) => setNewPassphrase(e.target.value)}
+                    className="mt-1 w-full bg-transparent border-b border-[#171D30]/25 pb-2 font-mono text-sm text-[#171D30] focus:border-[#304DA8] focus:outline-none"
+                  />
+                  {newPassphrase && (
+                    <div className="mt-1.5 flex justify-between text-[11px] text-[#5E657A]">
+                      <span>{newStrength.label}</span>
+                      <span className="font-mono">~{newStrength.entropyBits} bits</span>
+                    </div>
+                  )}
+                </div>
+
+                <div>
+                  <label
+                    htmlFor="recovery-confirm-passphrase"
+                    className="block text-[11px] font-medium text-[#304DA8]"
+                  >
+                    Confirm new vault passphrase
+                  </label>
+                  <input
+                    id="recovery-confirm-passphrase"
+                    type="password"
+                    required
+                    value={confirmNewPassphrase}
+                    onChange={(e) => setConfirmNewPassphrase(e.target.value)}
+                    className="mt-1 w-full bg-transparent border-b border-[#171D30]/25 pb-2 font-mono text-sm text-[#171D30] focus:border-[#304DA8] focus:outline-none"
+                  />
+                </div>
+
+                <button
+                  type="submit"
+                  disabled={recovering}
+                  className="flex w-full items-center justify-center gap-2 rounded-lg bg-[#18213B] px-5 py-3 text-xs font-medium text-[#F6F7FA] hover:bg-[#304DA8] transition-colors disabled:opacity-55 cursor-pointer"
+                >
+                  {recovering ? (
+                    <>
+                      <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+                      <span>Re-wrapping vault key locally...</span>
+                    </>
+                  ) : (
+                    <>
+                      <span>Set new passphrase &amp; unlock vault</span>
+                      <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+                    </>
+                  )}
+                </button>
+              </form>
+            )}
+
+            {mode === 'reset_vault' && (
+              <form onSubmit={handleResetVault} className="space-y-5">
+                <div className="space-y-2">
+                  <div className="inline-flex items-center gap-1.5 text-[11px] font-medium tracking-[0.16em] uppercase text-[#B94A48]">
+                    <AlertTriangle className="h-3.5 w-3.5" aria-hidden="true" />
+                    <span>DESTRUCTIVE VAULT RESET</span>
+                  </div>
+                  <h1 className="font-serif text-4xl leading-[0.98] text-[#171D30]">
+                    Reset your encrypted vault.
+                  </h1>
+                  <p className="text-xs leading-relaxed text-[#5E657A]">
+                    Resetting permanently deletes all encrypted items, custom collections, and
+                    wrapping keys currently synced to your vault while keeping your Google/GitHub
+                    login intact so you can start fresh or import an encrypted backup.
+                  </p>
+                </div>
+
+                {error && (
+                  <div
+                    role="alert"
+                    className="border-l-2 border-[#B94A48] pl-3 py-1 text-xs text-[#B94A48]"
+                  >
+                    {error}
+                  </div>
+                )}
+
+                <label className="flex items-start gap-2.5 text-xs leading-relaxed text-[#171D30] cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={resetAck}
+                    onChange={(e) => setResetAck(e.target.checked)}
+                    className="mt-0.5 h-4 w-4 accent-[#B94A48]"
+                  />
+                  <span>
+                    I understand all encrypted records stored in Supabase will be permanently erased
+                    and cannot be undone.
+                  </span>
+                </label>
+
+                <div>
+                  <label
+                    htmlFor="reset-phrase-input"
+                    className="block text-[11px] font-medium text-[#B94A48]"
+                  >
+                    Type RESET MY VAULT to confirm
+                  </label>
+                  <input
+                    id="reset-phrase-input"
+                    type="text"
+                    required
+                    value={resetPhrase}
+                    onChange={(e) => setResetPhrase(e.target.value)}
+                    placeholder="RESET MY VAULT"
+                    className="mt-1 w-full bg-transparent border-b-2 border-[#B94A48]/60 pb-2 font-mono text-sm text-[#171D30] focus:border-[#B94A48] focus:outline-none"
+                  />
+                </div>
+
+                <button
+                  type="submit"
+                  disabled={resetting || resetPhrase !== 'RESET MY VAULT' || !resetAck}
+                  className="flex w-full items-center justify-center gap-2 rounded-lg bg-[#B94A48] px-5 py-3 text-xs font-medium text-white disabled:opacity-45 cursor-pointer"
+                >
+                  {resetting ? 'Resetting encrypted vault...' : 'Permanently reset vault'}
+                </button>
+              </form>
+            )}
           </motion.div>
         </div>
       </main>

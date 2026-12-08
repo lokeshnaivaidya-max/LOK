@@ -1,0 +1,210 @@
+import React, { useEffect, useState } from 'react';
+import { motion } from 'motion/react';
+import { ArrowRight, ArrowUpRight, Loader2, ShieldCheck } from 'lucide-react';
+import { getSupabaseClient } from '../../lib/supabase/client';
+import { LokBrandLogo } from '../branding/LokLogo';
+import { HandDrawnKeySVG } from '../landing/SketchIllustrations';
+
+export interface MfaFactorSummary {
+  id: string;
+  friendlyName?: string;
+}
+
+interface MfaChallengePageProps {
+  userName: string;
+  userEmail?: string;
+  factors: MfaFactorSummary[];
+  onVerified: () => Promise<void> | void;
+  onSignOut: () => void;
+}
+
+export const MfaChallengePage: React.FC<MfaChallengePageProps> = ({
+  userName,
+  userEmail,
+  factors,
+  onVerified,
+  onSignOut,
+}) => {
+  const [selectedFactorId, setSelectedFactorId] = useState<string>(factors[0]?.id ?? '');
+  const [code, setCode] = useState('');
+  const [verifying, setVerifying] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (factors.length > 0 && !factors.some((f) => f.id === selectedFactorId)) {
+      setSelectedFactorId(factors[0].id);
+    }
+  }, [factors, selectedFactorId]);
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setError(null);
+
+    const normalized = code.replace(/\D/g, '');
+    if (normalized.length !== 6) {
+      setError('Enter the 6-digit verification code from your authenticator app.');
+      return;
+    }
+
+    const supabase = getSupabaseClient();
+    if (!supabase || !selectedFactorId) {
+      setError('Authenticator service is unavailable.');
+      return;
+    }
+
+    setVerifying(true);
+    try {
+      const { data: challenge, error: chErr } = await supabase.auth.mfa.challenge({
+        factorId: selectedFactorId,
+      });
+      if (chErr || !challenge) {
+        throw new Error(chErr?.message || 'Unable to start two-factor challenge.');
+      }
+
+      const { error: verErr } = await supabase.auth.mfa.verify({
+        factorId: selectedFactorId,
+        challengeId: challenge.id,
+        code: normalized,
+      });
+      if (verErr) {
+        throw new Error(verErr.message || 'Invalid authenticator code.');
+      }
+
+      setCode('');
+      await onVerified();
+    } catch (err) {
+      setError(
+        err instanceof Error
+          ? err.message
+          : 'Two-factor verification failed. Check the time sync on your authenticator.'
+      );
+    } finally {
+      setVerifying(false);
+    }
+  };
+
+  return (
+    <div className="min-h-screen bg-[#DEE3FF] text-[#171D30] flex flex-col">
+      <header className="mx-auto flex w-full max-w-6xl items-center justify-between px-6 py-5 lg:px-8">
+        <LokBrandLogo size="sm" surface="light" />
+        <button
+          type="button"
+          onClick={onSignOut}
+          className="inline-flex items-center gap-1 text-xs font-medium text-[#5E657A] hover:text-[#171D30] transition-colors cursor-pointer"
+        >
+          <span>Sign out</span>
+          <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
+        </button>
+      </header>
+
+      <main className="mx-auto flex w-full max-w-5xl flex-1 items-center px-6 py-10 lg:px-8">
+        <div className="grid w-full grid-cols-1 items-center gap-12 lg:grid-cols-12">
+          <div className="hidden lg:flex lg:col-span-6 justify-center">
+            <HandDrawnKeySVG className="w-full max-w-[390px] h-auto" />
+          </div>
+
+          <motion.div
+            initial={{ opacity: 0, y: 10 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.36, ease: [0.16, 1, 0.3, 1] }}
+            className="lg:col-span-6 mx-auto w-full max-w-md space-y-6"
+          >
+            <div className="space-y-2">
+              <div className="inline-flex items-center gap-1.5 text-[11px] font-medium tracking-[0.16em] uppercase text-[#304DA8]">
+                <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>TWO-FACTOR AUTHENTICATION</span>
+              </div>
+              <h1 className="font-serif text-4xl sm:text-5xl leading-[0.98] text-[#171D30]">
+                Verify your authenticator.
+              </h1>
+              <p className="text-xs text-[#5E657A]">
+                {userName}
+                {userEmail ? ` · ${userEmail}` : ''}
+              </p>
+              <p className="text-sm leading-relaxed text-[#5E657A]">
+                Enter the 6-digit code from your authenticator app (AAL2) before unlocking your
+                encrypted vault.
+              </p>
+            </div>
+
+            {error && (
+              <div
+                role="alert"
+                className="border-l-2 border-[#B94A48] pl-3 py-1 text-xs text-[#B94A48]"
+              >
+                {error}
+              </div>
+            )}
+
+            <form onSubmit={handleSubmit} className="space-y-5">
+              {factors.length > 1 && (
+                <div>
+                  <label
+                    htmlFor="mfa-factor-select"
+                    className="block text-[11px] font-medium text-[#304DA8]"
+                  >
+                    Authenticator device
+                  </label>
+                  <select
+                    id="mfa-factor-select"
+                    value={selectedFactorId}
+                    onChange={(e) => setSelectedFactorId(e.target.value)}
+                    className="mt-1.5 w-full bg-transparent border-b border-[#171D30]/25 pb-2 text-xs text-[#171D30] focus:border-[#304DA8] focus:outline-none cursor-pointer"
+                  >
+                    {factors.map((f, idx) => (
+                      <option key={f.id} value={f.id}>
+                        {f.friendlyName || `Authenticator ${idx + 1}`}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              )}
+
+              <div>
+                <label
+                  htmlFor="mfa-totp-code"
+                  className="block text-[11px] font-medium text-[#304DA8]"
+                >
+                  6-digit authenticator code
+                </label>
+                <div className="mt-1.5 border-b-2 border-[#304DA8]/65 pb-2 focus-within:border-[#18213B]">
+                  <input
+                    id="mfa-totp-code"
+                    type="text"
+                    inputMode="numeric"
+                    autoComplete="one-time-code"
+                    maxLength={6}
+                    required
+                    value={code}
+                    onChange={(e) => setCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
+                    placeholder="000000"
+                    autoFocus
+                    className="w-full bg-transparent font-mono text-2xl tracking-[0.28em] text-[#171D30] placeholder:text-[#5E657A]/40 focus:outline-none"
+                  />
+                </div>
+              </div>
+
+              <button
+                type="submit"
+                disabled={verifying || code.length !== 6}
+                className="flex w-full items-center justify-center gap-2 rounded-lg bg-[#18213B] px-5 py-3 text-xs font-medium text-[#F6F7FA] hover:bg-[#304DA8] transition-colors disabled:opacity-55 cursor-pointer"
+              >
+                {verifying ? (
+                  <>
+                    <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+                    <span>Verifying authenticator...</span>
+                  </>
+                ) : (
+                  <>
+                    <span>Continue to vault</span>
+                    <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+                  </>
+                )}
+              </button>
+            </form>
+          </motion.div>
+        </div>
+      </main>
+    </div>
+  );
+};

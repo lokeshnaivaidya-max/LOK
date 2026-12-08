@@ -79,7 +79,7 @@ export const TERMS_DOCUMENT: LegalDocumentSpec = {
       number: '07',
       title: 'Vault Passphrase & Recovery Key Responsibility',
       paragraphs: [
-        'Your vault passphrase never crosses the network and is never stored by LOK or Supabase. LOK operates zero-knowledge key wrapping without escrowed master recovery keys. You bear sole responsibility for memorizing or offline-backing up your vault passphrase and any separate recovery file.',
+        'Your vault passphrase and Personal Recovery Key never cross the network in plaintext and are never stored by LOK or Supabase. LOK operates client-side key wrapping using PBKDF2-SHA256 for your passphrase and HKDF-SHA256 for your optional 256-bit Personal Recovery Key. You bear sole responsibility for memorizing your vault passphrase and storing your printed or downloaded Personal Recovery Kit safely offline.',
       ],
     },
     {
@@ -153,7 +153,7 @@ export const TERMS_DOCUMENT: LegalDocumentSpec = {
       number: '16',
       title: 'Data Loss & Recovery Limitations',
       paragraphs: [
-        'Because plaintext credentials are never transmitted to or stored on LOK servers, lost passphrases and unexported records permanently deleted from your vault cannot be restored by email, support requests, or administrative intervention.',
+        'Because plaintext credentials, passphrases, and Personal Recovery Keys are never transmitted to or stored on LOK servers, email verification codes (OTPs) alone cannot decrypt your vault. If you lose both your vault passphrase and your Personal Recovery Key without an exported encrypted .lok-backup.json archive, stored credentials cannot be restored by support or administrative access.',
       ],
     },
     {
@@ -231,7 +231,7 @@ export const PRIVACY_DOCUMENT: LegalDocumentSpec = {
       number: '05',
       title: 'Client-Side Vault Encryption',
       paragraphs: [
-        'Your browser generates a random 256-bit Vault Encryption Key (VEK) and wraps it locally with a Key Encryption Key derived from your passphrase using 600,000 iterations of PBKDF2-HMAC-SHA256. Every vault record and collection is encrypted using AES-256-GCM with fresh 96-bit IVs and authenticated additional data.',
+        'Your browser generates a random 256-bit Vault Encryption Key (VEK) and wraps it locally with a Key Encryption Key derived from your passphrase using 600,000 iterations of PBKDF2-HMAC-SHA256. Optionally, your Personal Recovery Key derives an independent wrapping key via HKDF-SHA256 inside browser memory so you can recover access locally without re-encrypting stored items. Every vault record (including encrypted per-entry password history) and collection is encrypted using AES-256-GCM with fresh 96-bit IVs and authenticated additional data.',
       ],
     },
     {
@@ -239,8 +239,8 @@ export const PRIVACY_DOCUMENT: LegalDocumentSpec = {
       number: '06',
       title: 'Encrypted Credential Storage vs. Operational Metadata',
       paragraphs: [
-        'LOK does not claim to collect zero data. Explicitly: your saved account titles, brand identifiers, usernames, passwords, URLs, notes, and custom logos live inside encrypted AES-256-GCM ciphertext payloads that neither LOK nor Supabase can read.',
-        'However, Supabase and LOK process operational account metadata—specifically your user ID, OAuth email/profile metadata, record IDs, revision numbers, creation/update timestamps, deletion flags, and UI preferences (theme, timeouts).',
+        'LOK does not claim to collect zero data. Explicitly: your saved account titles, brand identifiers, usernames, passwords, password history entries, URLs, notes, and custom logos live inside encrypted AES-256-GCM ciphertext payloads that neither LOK nor Supabase can read.',
+        'However, Supabase and LOK process operational account metadata—specifically your user ID, OAuth email/profile metadata, TOTP authenticator enrollment status, active browser session summaries (browser family, operating system, device type, timestamps), non-sensitive security audit events, record IDs, revision numbers, creation/update timestamps, deletion flags, and UI preferences.',
       ],
     },
     {
@@ -248,23 +248,23 @@ export const PRIVACY_DOCUMENT: LegalDocumentSpec = {
       number: '07',
       title: 'Browser Storage & Authentication Sessions',
       paragraphs: [
-        'Your browser stores Supabase OAuth PKCE verifiers and session tokens (`sb-*-auth-token`), theme preference (`lok-theme-preference`), and cookie consent state (`lok-cookie-consent-v1`). Your unwrapped Vault Encryption Key and decrypted secrets remain strictly in volatile JavaScript memory and clear automatically on sign-out, lock, or inactivity timeout.',
+        'Your browser stores Supabase OAuth PKCE verifiers and session tokens (`sb-*-auth-token`), theme preference (`lok-theme-preference`), and cookie consent state (`lok-cookie-consent-v1`). Your unwrapped Vault Encryption Key and decrypted secrets remain strictly in volatile JavaScript memory and clear automatically on sign-out, lock, cross-tab lock signal, or inactivity timeout.',
       ],
     },
     {
       id: 'brand-recognition-privacy',
       number: '08',
-      title: 'Brand Logo Recognition Privacy',
+      title: 'Brand Recognition & Privacy-Preserving Breach Checks',
       paragraphs: [
-        'Service recognition runs 100% locally against a bundled icon catalog inside your browser. LOK never transmits credential titles, website domains, search queries, or stored URLs to third-party favicon or logo lookup APIs.',
+        'Service recognition and file imports (Chrome, Edge, Firefox, Bitwarden, 1Password CSV/JSON) run 100% locally inside your browser. LOK never transmits credential titles, website domains, imported files, or stored URLs to third-party servers. Optional compromised-password scans use k-anonymity range queries against Have I Been Pwned (sending only the first 5 uppercase hex characters of a SHA-1 password hash, never the full hash or password).',
       ],
     },
     {
       id: 'email-smtp',
       number: '09',
-      title: 'Email Notifications & Gmail SMTP Integration',
+      title: 'Email Notifications, OTP Verification & Gmail SMTP',
       paragraphs: [
-        'When configured by the deployment operator, transactional emails (account welcome notices, verification codes, security alerts, and new-device notices) are sent from lokvaultsafe@gmail.com over encrypted Gmail SMTP via Vercel server-side functions and/or Supabase Custom SMTP. Email payloads never carry vault passphrases or decrypted vault entries.',
+        'When configured by the deployment operator, transactional emails (one-time welcome notices, 6-digit HMAC-protected recovery/deletion OTPs, security alerts, and new-device notices) are sent from lokvaultsafe@gmail.com over encrypted Gmail SMTP via Vercel server-side functions. OTP codes are stored strictly as short-lived HMAC-SHA256 digests with single-use consumption and rate limits. Email payloads never carry vault passphrases, Personal Recovery Keys, or decrypted vault entries.',
       ],
     },
     {
@@ -272,15 +272,15 @@ export const PRIVACY_DOCUMENT: LegalDocumentSpec = {
       number: '10',
       title: 'Data Processing Purposes',
       paragraphs: [
-        'Operational metadata is processed solely to authenticate your OAuth session, scope database Row Level Security, synchronize encrypted ciphertext across devices, enforce revision conflict protection, and send transactional security notifications.',
+        'Operational metadata is processed solely to authenticate your OAuth session and optional TOTP two-factor factor (AAL2), track and revoke active browser sessions, scope database Row Level Security, enforce optimistic revision conflict protection, and send transactional security notifications.',
       ],
     },
     {
       id: 'retention-deletion',
       number: '11',
-      title: 'Data Retention & Account Deletion',
+      title: 'Data Retention, Vault Reset & Permanent Account Deletion',
       paragraphs: [
-        'Encrypted vault records and key metadata persist until you permanently delete individual entries or erase your entire vault in Settings. Trashed items remain encrypted until permanently deleted. Deleting your vault removes your encrypted items, collections, key config, and preferences from Supabase.',
+        'Encrypted vault records and key metadata persist until you permanently delete individual entries, reset your encrypted vault, or trigger Permanent Account Deletion in Settings. Permanent Account Deletion verifies your identity via 6-digit email OTP and explicit confirmation phrase before deleting your cloud vault records, preferences, device sessions, security logs, and Supabase authentication account. Local encrypted .lok-backup.json exports or printed Recovery Kits saved offline remain under your control.',
       ],
     },
     {
@@ -365,7 +365,7 @@ export const DISCLAIMER_DOCUMENT: LegalDocumentSpec = {
       number: '05',
       title: 'Permanent Access Loss on Forgotten Credentials',
       paragraphs: [
-        'Because key derivation and AES-256-GCM sealing happen strictly client-side with zero escrowed master keys, losing both your vault passphrase and your encrypted backup passphrase permanently prevents decryption of stored records.',
+        'Because key derivation and AES-256-GCM sealing happen strictly client-side with zero escrowed secrets, email verification codes (OTPs) alone cannot recover your vault. Losing your vault passphrase, your Personal Recovery Key, and any exported .lok-backup.json backup passphrase permanently prevents decryption of stored records.',
       ],
     },
     {

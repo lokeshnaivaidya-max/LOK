@@ -1,7 +1,14 @@
 import type { BuiltInCategory, VaultItem } from '../../types/vault';
 import { estimatePasswordStrength } from '../crypto/passwordGenerator';
+import { formatDomainHost } from './validation';
 
 export interface ReusedPasswordGroup {
+  items: VaultItem[];
+  count: number;
+}
+
+export interface DuplicateCredentialGroup {
+  accountKey: string;
   items: VaultItem[];
   count: number;
 }
@@ -14,10 +21,13 @@ export interface VaultSecurityReport {
   weakItems: Array<{ item: VaultItem; reason: string; entropyBits: number }>;
   reusedGroups: ReusedPasswordGroup[];
   reusedItemCount: number;
+  duplicateGroups: DuplicateCredentialGroup[];
+  duplicateItemCount: number;
   oldItems: Array<{ item: VaultItem; daysOld: number }>;
   categoryCounts: Record<BuiltInCategory, number>;
   credentialsWithPasswords: number;
   strongPasswordCount: number;
+  healthScore: number;
 }
 
 const OLD_PASSWORD_DAYS = 180;
@@ -54,12 +64,22 @@ export function analyzeVaultSecurity(
   const weakItems: VaultSecurityReport['weakItems'] = [];
   const oldItems: VaultSecurityReport['oldItems'] = [];
   const passwordBuckets = new Map<string, VaultItem[]>();
+  const duplicateBuckets = new Map<string, VaultItem[]>();
   let credentialsWithPasswords = 0;
   let strongPasswordCount = 0;
 
   for (const item of active) {
     if (item.category in categoryCounts) {
       categoryCounts[item.category] += 1;
+    }
+
+    const host = formatDomainHost(item.websiteUrl).toLowerCase();
+    const acct = (item.username || item.email).trim().toLowerCase();
+    if (acct && (host || item.title.trim())) {
+      const dupKey = `${host || item.title.trim().toLowerCase()} · ${acct}`;
+      const bucket = duplicateBuckets.get(dupKey) ?? [];
+      bucket.push(item);
+      duplicateBuckets.set(dupKey, bucket);
     }
 
     const secret = extractPrimarySecret(item);
@@ -102,9 +122,28 @@ export function analyzeVaultSecurity(
     }
   }
 
+  const duplicateGroups: DuplicateCredentialGroup[] = [];
+  let duplicateItemCount = 0;
+  for (const [accountKey, group] of duplicateBuckets.entries()) {
+    if (group.length > 1) {
+      duplicateGroups.push({ accountKey, items: group, count: group.length });
+      duplicateItemCount += group.length;
+    }
+  }
+
   const recentlyModified = [...active]
     .sort((a, b) => Date.parse(b.updatedAt) - Date.parse(a.updatedAt))
     .slice(0, 6);
+
+  // Compute deterministic local vault health score (0-100)
+  let healthScore = 100;
+  if (credentialsWithPasswords > 0) {
+    const weakPenalty = Math.min(45, weakItems.length * 12);
+    const reusedPenalty = Math.min(35, reusedGroups.length * 10);
+    const oldPenalty = Math.min(15, oldItems.length * 3);
+    const dupPenalty = Math.min(10, duplicateGroups.length * 3);
+    healthScore = Math.max(5, 100 - weakPenalty - reusedPenalty - oldPenalty - dupPenalty);
+  }
 
   return {
     totalActive: active.length,
@@ -114,9 +153,12 @@ export function analyzeVaultSecurity(
     weakItems: weakItems.sort((a, b) => a.entropyBits - b.entropyBits),
     reusedGroups,
     reusedItemCount,
+    duplicateGroups,
+    duplicateItemCount,
     oldItems: oldItems.sort((a, b) => b.daysOld - a.daysOld),
     categoryCounts,
     credentialsWithPasswords,
     strongPasswordCount,
+    healthScore,
   };
 }

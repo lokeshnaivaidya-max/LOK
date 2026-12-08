@@ -2,8 +2,11 @@ import React, { useEffect, useState } from 'react';
 import {
   ArrowLeft,
   ArrowUpRight,
+  ChevronDown,
+  ChevronUp,
   CopyPlus,
   Edit3,
+  History,
   MoreHorizontal,
   RotateCcw,
   Star,
@@ -27,6 +30,7 @@ interface CredentialDetailProps {
   onMoveToTrash: (itemId: string) => void;
   onRestoreFromTrash: (itemId: string) => void;
   onPermanentDelete: (itemId: string) => void;
+  onDeleteHistoryEntry?: (itemId: string, entryId: string) => void;
   onCopyField: (value: string, label: string) => void;
   onBackMobile?: () => void;
 }
@@ -42,6 +46,7 @@ export const CredentialDetail: React.FC<CredentialDetailProps> = ({
   onMoveToTrash,
   onRestoreFromTrash,
   onPermanentDelete,
+  onDeleteHistoryEntry,
   onCopyField,
   onBackMobile,
 }) => {
@@ -49,12 +54,14 @@ export const CredentialDetail: React.FC<CredentialDetailProps> = ({
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
+  const [historyExpanded, setHistoryExpanded] = useState(false);
 
   useEffect(() => {
     setRevealedKeys({});
     setConfirmDelete(false);
     setCopiedKey(null);
     setMenuOpen(false);
+    setHistoryExpanded(false);
   }, [item?.id]);
 
   useEffect(() => {
@@ -395,6 +402,85 @@ export const CredentialDetail: React.FC<CredentialDetailProps> = ({
                   </option>
                 ))}
               </select>
+            </div>
+          )}
+
+          {item.passwordHistory && item.passwordHistory.length > 0 && (
+            <div className="border-b border-[#171D30]/10 py-4 space-y-3">
+              <button
+                type="button"
+                onClick={() => setHistoryExpanded((v) => !v)}
+                className="flex w-full items-center justify-between text-left text-xs font-medium text-[#304DA8] hover:underline cursor-pointer"
+              >
+                <span className="inline-flex items-center gap-1.5">
+                  <History className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span>Password history ({item.passwordHistory.length})</span>
+                </span>
+                {historyExpanded ? (
+                  <ChevronUp className="h-3.5 w-3.5" aria-hidden="true" />
+                ) : (
+                  <ChevronDown className="h-3.5 w-3.5" aria-hidden="true" />
+                )}
+              </button>
+
+              {historyExpanded && (
+                <div className="divide-y divide-[#171D30]/8 border-t border-[#171D30]/8 pt-1">
+                  {item.passwordHistory.map((entry) => {
+                    const key = `hist_${entry.id}`;
+                    const revealed = Boolean(revealedKeys[key]);
+                    return (
+                      <div
+                        key={entry.id}
+                        className="flex items-center justify-between gap-4 py-2.5"
+                      >
+                        <div className="min-w-0 flex-1">
+                          <div className="text-[10px] font-mono text-[#5E657A]">
+                            Replaced {new Date(entry.changedAt).toLocaleString()}
+                          </div>
+                          <div className="mt-0.5 break-all text-xs text-[#171D30]">
+                            <RevealCipherText value={entry.password} revealed={revealed} />
+                          </div>
+                        </div>
+                        <div className="flex shrink-0 items-center gap-2 text-[11px] font-medium text-[#304DA8]">
+                          <button
+                            type="button"
+                            onClick={() => toggleReveal(key)}
+                            className="hover:underline cursor-pointer"
+                          >
+                            {revealed ? 'Hide' : 'Show'}
+                          </button>
+                          <span className="text-[#5E657A]" aria-hidden="true">
+                            ·
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              handleCopy(key, entry.password, 'Previous password')
+                            }
+                            className="hover:underline cursor-pointer"
+                          >
+                            {copiedKey === key ? 'Copied' : 'Copy'}
+                          </button>
+                          {onDeleteHistoryEntry && (
+                            <>
+                              <span className="text-[#5E657A]" aria-hidden="true">
+                                ·
+                              </span>
+                              <button
+                                type="button"
+                                onClick={() => onDeleteHistoryEntry(item.id, entry.id)}
+                                className="text-[#B94A48] hover:underline cursor-pointer"
+                              >
+                                Remove
+                              </button>
+                            </>
+                          )}
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
             </div>
           )}
         </div>

@@ -151,7 +151,7 @@ export const HELP_QA_ITEMS: readonly HelpQuestionAnswer[] = [
     number: '09',
     question: 'What happens if I forget my vault passphrase?',
     answer:
-      'Your vault passphrase never leaves your browser, and LOK does not store escrowed recovery keys. Email notifications or verification codes (OTP) alone cannot decrypt your vault or recover a forgotten passphrase. You can restore entries only if you remember your passphrase or previously exported an encrypted .lok-backup.json archive with its backup passphrase.',
+      'LOK cannot decrypt your vault or recover a forgotten passphrase for you. Instead, use "Forgot your passphrase?" on the unlock screen: sign in with Google or GitHub, verify a 6-digit email OTP (and TOTP two-factor code if enabled), and enter your 256-bit Personal Recovery Key to unwrap your Vault Encryption Key locally and set a new passphrase without losing saved entries. Email OTP alone never decrypts your vault; if both your passphrase and Personal Recovery Key are lost, only an exported encrypted .lok-backup.json archive or an explicit destructive Vault Reset is available.',
     relatedLinks: [
       { label: 'Disclaimer', to: '/disclaimer' },
       { label: 'Security architecture', to: '/security' },
@@ -162,7 +162,7 @@ export const HELP_QA_ITEMS: readonly HelpQuestionAnswer[] = [
     number: '10',
     question: 'How can I contact LOK support?',
     answer:
-      'Email lokvaultsafe@gmail.com or visit the Contact page for support inquiries, privacy requests, or private vulnerability reports. Never include passwords, API keys, OTPs, or your vault passphrase in support messages.',
+      'Email lokvaultsafe@gmail.com or visit the Contact page for support inquiries, privacy requests, or private vulnerability reports. Never include passwords, API keys, OTPs, recovery keys, or your vault passphrase in support messages.',
     relatedLinks: [{ label: 'Contact & Support', to: '/contact' }],
   },
   {
@@ -170,11 +170,35 @@ export const HELP_QA_ITEMS: readonly HelpQuestionAnswer[] = [
     number: '11',
     question: 'How can I delete my account and stored data?',
     answer:
-      'You can permanently delete individual trashed entries or erase your entire encrypted vault configuration, items, collections, and preferences directly inside Settings. For operational account deletion requests, email lokvaultsafe@gmail.com from your account email.',
+      'In Settings, you can reset your encrypted vault while keeping your OAuth login, or run Permanent Account Deletion (verified by 6-digit email OTP and confirmation phrase) to permanently remove your encrypted vault, device sessions, security logs, and user account record.',
     relatedLinks: [
       { label: 'Privacy Policy', to: '/privacy' },
       { label: 'Contact & Support', to: '/contact' },
     ],
+  },
+  {
+    id: 'two-factor-authentication',
+    number: '12',
+    question: 'Does LOK support two-factor authentication (TOTP MFA)?',
+    answer:
+      'Yes. In Settings -> Security, enroll any standard TOTP authenticator app using a QR code generated completely offline inside your browser. When enabled, Supabase Auth and PostgreSQL RLS enforce AAL2 verification before unlocking vault configs, requesting recovery OTPs, or deleting your account.',
+    relatedLinks: [{ label: 'Security architecture', to: '/security' }],
+  },
+  {
+    id: 'import-passwords',
+    number: '13',
+    question: 'Can I import passwords from Chrome, Edge, Firefox, Bitwarden, or 1Password?',
+    answer:
+      'Yes. Open Import in the vault header or Settings -> Backups & import to preview and import CSV or Bitwarden JSON exports locally in your browser with duplicate detection and automatic local brand mapping. Remember to securely delete the unencrypted export file afterward.',
+    relatedLinks: [{ label: 'Privacy Policy', to: '/privacy' }],
+  },
+  {
+    id: 'breach-check-privacy',
+    number: '14',
+    question: 'How does the compromised password check work privately?',
+    answer:
+      'Inside Security Center, the optional Have I Been Pwned check computes SHA-1 hashes locally and sends only the first 5 hex characters (k-anonymity prefix) with response padding enabled. Plaintext passwords and full hashes never leave your browser.',
+    relatedLinks: [{ label: 'Security architecture', to: '/security' }],
   },
 ];
 
@@ -480,12 +504,12 @@ export function buildStructuredDataGraph(route: AnySeoRoute): Record<string, unk
     screenshot: OG_IMAGE_URL,
     featureList: [
       'Client-side AES-256-GCM encryption before cloud storage',
-      'PBKDF2-HMAC-SHA256 600,000-iteration local key wrapping',
-      'Google and GitHub OAuth sign-in via PKCE',
-      'In-memory local smart search (Cmd/Ctrl+K)',
+      'PBKDF2-HMAC-SHA256 600,000-iteration local key wrapping and 256-bit Personal Recovery Kits',
+      'Google and GitHub OAuth sign-in via PKCE plus AAL2 TOTP two-factor authentication',
+      'In-memory local smart search (Cmd/Ctrl+K) and encrypted per-credential password history',
       'Cryptographic password and passphrase generator',
-      'Password health analysis for weak, reused, and aging credentials',
-      'Encrypted .lok-backup.json export and import',
+      'Password health center with optional k-anonymity breach range checks',
+      'Client-side CSV/JSON password import and encrypted .lok-backup.json export',
     ],
     publisher: { '@id': `${PRODUCTION_ORIGIN}/#organization` },
   };

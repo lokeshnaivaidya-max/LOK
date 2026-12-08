@@ -217,6 +217,39 @@ async function unwrapVekInternal(
   }
 }
 
+export async function unwrapVekExtractableWithPassphrase(
+  passphrase: string,
+  config: VaultConfigRecord
+): Promise<CryptoKey> {
+  return unwrapVekInternal(passphrase, config, true);
+}
+
+export async function wrapVekWithPassphrase(
+  extractableVek: CryptoKey,
+  newPassphrase: string,
+  config: VaultConfigRecord
+): Promise<VaultConfigRecord> {
+  const subtle = getSubtle();
+  const newSalt = toBase64(getRandomBytes(16));
+  const newWrapIv = getRandomBytes(12);
+  const newKek = await deriveKekFromPassphrase(newPassphrase, newSalt, config.kdfIterations);
+  const aad = buildKeyWrapAad(config.userId, config.id, config.encryptionVersion);
+
+  const rewrapped = await subtle.wrapKey('raw', extractableVek, newKek, {
+    name: 'AES-GCM',
+    iv: newWrapIv,
+    additionalData: aad,
+  });
+
+  return {
+    ...config,
+    kdfSalt: newSalt,
+    wrappedVek: toBase64(new Uint8Array(rewrapped)),
+    wrapIv: toBase64(newWrapIv),
+    updatedAt: new Date().toISOString(),
+  };
+}
+
 export async function unlockVaultKey(
   passphrase: string,
   config: VaultConfigRecord
@@ -229,27 +262,8 @@ export async function rotateVaultPassphrase(
   newPassphrase: string,
   config: VaultConfigRecord
 ): Promise<{ config: VaultConfigRecord; vek: CryptoKey }> {
-  const subtle = getSubtle();
   const transientVek = await unwrapVekInternal(currentPassphrase, config, true);
-  const newSalt = toBase64(getRandomBytes(16));
-  const newWrapIv = getRandomBytes(12);
-  const newKek = await deriveKekFromPassphrase(newPassphrase, newSalt, config.kdfIterations);
-  const aad = buildKeyWrapAad(config.userId, config.id, config.encryptionVersion);
-
-  const rewrapped = await subtle.wrapKey('raw', transientVek, newKek, {
-    name: 'AES-GCM',
-    iv: newWrapIv,
-    additionalData: aad,
-  });
-
-  const updatedConfig: VaultConfigRecord = {
-    ...config,
-    kdfSalt: newSalt,
-    wrappedVek: toBase64(new Uint8Array(rewrapped)),
-    wrapIv: toBase64(newWrapIv),
-    updatedAt: new Date().toISOString(),
-  };
-
+  const updatedConfig = await wrapVekWithPassphrase(transientVek, newPassphrase, config);
   const sessionVek = await unlockVaultKey(newPassphrase, updatedConfig);
   return { config: updatedConfig, vek: sessionVek };
 }

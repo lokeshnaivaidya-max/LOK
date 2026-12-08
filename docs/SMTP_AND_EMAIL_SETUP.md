@@ -5,35 +5,37 @@
 - **Account Sign-In Methods**: Google and GitHub OAuth only (email OTP login remains disabled).
 
 > **Important Security Boundaries**
-> - Never store Gmail App Passwords, SMTP credentials, or `LOK_EMAIL_INTERNAL_SECRET` in frontend code, public `NEXT_PUBLIC_*` / `VITE_*` variables, Git history, or client logs.
-> - Email delivery and OTP verification **never** decrypt vault items or recover a forgotten vault passphrase (`AES-256-GCM` decryption strictly requires your local passphrase or an exported `.lok-backup.json` file).
-> - Live email sending requires setting the server-side secrets below in **Vercel** and/or **Supabase** first.
+> - Never store Gmail App Passwords, SMTP credentials, `SUPABASE_SERVICE_ROLE_KEY`, `LOK_OTP_HMAC_SECRET`, or `LOK_EMAIL_INTERNAL_SECRET` in frontend code, public `VITE_*` variables, Git history, or client logs.
+> - Email delivery and OTP verification **never** decrypt vault items by themselves (`AES-256-GCM` decryption strictly requires your local vault passphrase, your offline Personal Recovery Key, or an exported `.lok-backup.json` file).
+> - Live email sending and server-side OTP verification require setting the server-side secrets below in **Vercel** and applying the SQL migrations (`20260102000001` and `20260102000002`) in **Supabase**.
 
 ---
 
 ## 1. Official Logo CID Embedding
 
-All custom LOK emails built by `src/lib/email/templates.ts` and dispatched via `api/send-email.ts` embed the exact repository logo asset (`public/brand/logo.png`) using a Nodemailer inline CID attachment (`cid:lok-official-logo@lok`). Because `public/brand/logo.png` already incorporates `"lock.organize.keep"`, templates omit redundant duplicate captions next to the logo image.
+All custom LOK emails built by `src/lib/email/templates.ts` and dispatched via `api/send-email.ts`, `api/otp-request.ts`, `api/recovery-complete.ts`, and `api/delete-account.ts` embed `public/brand/logo.png` using a Nodemailer inline CID attachment (`cid:lok-official-logo@lok`) with Vercel `includeFiles` configured in `vercel.json`.
 
 Consistent branded templates cover:
-- `welcome` (`docs/email-templates/welcome.html`)
-- `recovery_otp` (`docs/email-templates/verification-otp.html`)
-- `security_alert` (`docs/email-templates/security-notification.html`)
+- `welcome` (`docs/email-templates/welcome.html`) — atomically deduplicated one-time dispatch per user via `claim_welcome_email_dispatch`
+- `recovery_otp` (`docs/email-templates/verification-otp.html`) — generated strictly server-side by `/api/otp-request` using `crypto.randomInt` + HMAC-SHA256 challenge storage
+- `security_alert` (`docs/email-templates/security-notification.html`) — generated from `SERVER_SECURITY_EVENT_CATALOG` (browser callers select catalog event keys only, never arbitrary bodies)
 - `new_device` (`docs/email-templates/new-device.html`)
 - `account_notice` (`docs/email-templates/account-notice.html`)
 
 ---
 
-## 2. Configure Gmail App Password & Vercel Server-Side Function
+## 2. Configure Gmail App Password & Vercel Server-Side Functions
 
 1. Sign into the Google account for **`lokvaultsafe@gmail.com`**.
 2. Confirm **2-Step Verification** is enabled under **Google Account → Security**.
 3. Create a 16-character App Password under **App Passwords** (`https://myaccount.google.com/apppasswords`).
-4. In **Vercel Dashboard → Project Settings → Environment Variables**, configure these server-only variables:
+4. In **Vercel Dashboard → Project Settings → Environment Variables**, configure these **server-only** variables:
    - `GMAIL_SMTP_USER`: `lokvaultsafe@gmail.com`
    - `GMAIL_SMTP_APP_PASSWORD`: Your 16-character Gmail App Password
-   - `LOK_EMAIL_INTERNAL_SECRET`: Random 32+ byte secret for server-triggered system notices
-5. `POST /api/send-email` verifies either `x-lok-internal-secret` (constant-time comparison) or a valid `Authorization: Bearer <supabase_access_token>` scoped strictly to that signed-in user's verified email address.
+   - `SUPABASE_SERVICE_ROLE_KEY`: Supabase project `service_role` key (used strictly inside `/api/*` functions)
+   - `LOK_OTP_HMAC_SECRET`: Random 32+ byte secret for HMAC-SHA256 OTP/token hashing
+   - `LOK_EMAIL_INTERNAL_SECRET`: Random 32+ byte secret for internal system email hooks
+5. Verify Origin allowlist in `api/_lib/securityServer.ts` matches your Vercel production domain (`https://lok-snowy.vercel.app`) and optional `LOK_ALLOWED_ORIGINS` env var.
 
 ---
 

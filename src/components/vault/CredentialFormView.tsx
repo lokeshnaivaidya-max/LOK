@@ -18,6 +18,7 @@ import {
 import { processCustomLogoFile } from '../../lib/brands/customLogoUpload';
 import { DEFAULT_GENERATOR_OPTIONS, generateSecret } from '../../lib/crypto/passwordGenerator';
 import { vaultItemInputSchema } from '../../lib/security/validation';
+import { buildUpdatedPasswordHistory } from '../../lib/vault/passwordHistory';
 import { BrandLogoMark, ServiceIcon } from '../branding/LokLogo';
 import { CATEGORY_LABELS } from './VaultSidebar';
 
@@ -29,6 +30,8 @@ interface CredentialFormViewProps {
   defaultCategory?: BuiltInCategory;
   collections: CustomCollection[];
   breadcrumbSection: string;
+  passwordHistoryEnabled?: boolean;
+  passwordHistoryLimit?: number;
   onCancel: () => void;
   onSave: (item: VaultItem) => Promise<void> | void;
 }
@@ -72,6 +75,8 @@ export const CredentialFormView: React.FC<CredentialFormViewProps> = ({
   defaultCategory = 'email',
   collections,
   breadcrumbSection,
+  passwordHistoryEnabled = true,
+  passwordHistoryLimit = 5,
   onCancel,
   onSave,
 }) => {
@@ -358,6 +363,14 @@ export const CredentialFormView: React.FC<CredentialFormViewProps> = ({
     try {
       const now = new Date().toISOString();
       const passwordChanged = !initialItem || initialItem.password !== password;
+      const passwordHistory = buildUpdatedPasswordHistory({
+        previousPassword: initialItem?.password,
+        nextPassword: password,
+        existingHistory: initialItem?.passwordHistory,
+        enabled: passwordHistoryEnabled,
+        limit: passwordHistoryLimit,
+        changedAtIso: now,
+      });
 
       const saved: VaultItem = {
         id: initialItem?.id ?? globalThis.crypto.randomUUID(),
@@ -371,6 +384,7 @@ export const CredentialFormView: React.FC<CredentialFormViewProps> = ({
         username: (isEmailInput ? '' : username).trim(),
         email: (isEmailInput ? username : email).trim(),
         password,
+        passwordHistory,
         websiteUrl: websiteUrl.trim(),
         notes,
         tags: initialItem?.tags ?? [],
