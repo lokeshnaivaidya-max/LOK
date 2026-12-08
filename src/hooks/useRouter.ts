@@ -1,0 +1,58 @@
+import { useCallback, useEffect, useState } from 'react';
+
+export type AppRoute =
+  | '/'
+  | '/auth'
+  | '/auth/callback'
+  | '/onboarding'
+  | '/vault'
+  | '/settings';
+
+function normalizePath(pathname: string): AppRoute {
+  if (pathname === '/auth/callback') return '/auth/callback';
+  if (pathname === '/auth') return '/auth';
+  if (pathname === '/onboarding') return '/onboarding';
+  if (pathname === '/vault' || pathname.startsWith('/vault/')) return '/vault';
+  if (pathname === '/settings') return '/settings';
+  return '/';
+}
+
+export function useRouter() {
+  const [pathname, setPathname] = useState<AppRoute>(() =>
+    typeof window !== 'undefined' ? normalizePath(window.location.pathname) : '/'
+  );
+  const [search, setSearch] = useState<string>(() =>
+    typeof window !== 'undefined' ? window.location.search : ''
+  );
+
+  useEffect(() => {
+    const onPopState = () => {
+      setPathname(normalizePath(window.location.pathname));
+      setSearch(window.location.search);
+    };
+    window.addEventListener('popstate', onPopState);
+    return () => window.removeEventListener('popstate', onPopState);
+  }, []);
+
+  const navigate = useCallback((to: string, replace = false) => {
+    if (typeof window === 'undefined') return;
+    const url = new URL(to, window.location.origin);
+    if (replace) {
+      window.history.replaceState({}, '', `${url.pathname}${url.search}${url.hash}`);
+    } else {
+      window.history.pushState({}, '', `${url.pathname}${url.search}${url.hash}`);
+    }
+    setPathname(normalizePath(url.pathname));
+    setSearch(url.search);
+    if (url.hash) {
+      requestAnimationFrame(() => {
+        const el = document.getElementById(url.hash.slice(1));
+        if (el) el.scrollIntoView({ behavior: 'smooth' });
+      });
+    } else {
+      window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
+    }
+  }, []);
+
+  return { pathname, search, navigate };
+}

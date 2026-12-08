@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>LOK — Lock. Organize. Keep.</title>
+    <meta
+      name="description"
+      content="LOK — Lock. Organize. Keep. A personal zero-knowledge vault for your passwords, private notes, and everything important."
+    />
+    <meta property="og:title" content="LOK — Lock. Organize. Keep." />
+    <meta
+      property="og:description"
+      content="A personal zero-knowledge vault for your passwords, private notes, and everything important."
+    />
+    <meta property="og:type" content="website" />
+    <meta property="og:image" content="/brand/lok-og.svg" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="LOK — Lock. Organize. Keep." />
+    <meta
+      name="twitter:description"
+      content="A personal zero-knowledge vault for your passwords, private notes, and everything important."
+    />
+    <meta name="twitter:image" content="/brand/lok-og.svg" />
+    <link rel="icon" type="image/svg+xml" href="/brand/lok-favicon.svg" />
+    <link rel="apple-touch-icon" href="/brand/lok-app-icon.svg" />
+    <meta name="theme-color" content="#F5F3E9" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#101110" media="(prefers-color-scheme: dark)" />
+    <script>
+      (function () {
+        try {
+          var pref = localStorage.getItem('lok-theme-preference') || 'system';
+          var isDark =
+            pref === 'dark' ||
+            (pref === 'system' && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
+          if (isDark) {
+            document.documentElement.classList.add('dark');
+          } else {
+            document.documentElement.classList.remove('dark');
+          }
+        } catch (e) {}
+      })();
+    </script>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>
