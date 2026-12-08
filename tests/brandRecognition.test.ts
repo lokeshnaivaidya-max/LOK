@@ -117,3 +117,29 @@ test('deriveBrandMonogram creates clean initials and validation rejects unsafe S
   });
   assert.equal(safePng.success, true);
 });
+
+test('Google, Gmail, Instagram, Microsoft, SBI, and GitHub resolve to recognizable official brand assets', () => {
+  const google = getBrandById('google');
+  assert.ok(google && google.logo.kind === 'vector');
+  assert.equal(google.logo.layers.length, 4);
+
+  const gmail = getBrandById('gmail');
+  assert.ok(gmail && gmail.logo.kind === 'vector');
+  assert.equal(gmail.logo.layers.length, 5);
+
+  const instagram = getBrandById('instagram');
+  assert.ok(instagram && instagram.logo.kind === 'vector');
+  assert.ok(instagram.logo.gradients && instagram.logo.gradients.length >= 1);
+
+  const microsoft = getBrandById('microsoft');
+  assert.ok(microsoft && microsoft.logo.kind === 'vector');
+  assert.equal(microsoft.logo.layers.length, 4);
+
+  const sbi = getBrandById('sbi');
+  assert.ok(sbi && sbi.logo.kind === 'vector');
+  assert.equal(sbi.brandColor, '#00B5EF');
+
+  const github = getBrandById('github');
+  assert.ok(github && github.logo.kind === 'simple-icon');
+  assert.ok(github.logo.path.length > 50);
+});

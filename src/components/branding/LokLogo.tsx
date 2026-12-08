@@ -74,6 +74,7 @@ export const BrandLogoMark: React.FC<{
   brand: BrandEntry;
   size?: 'sm' | 'md' | 'lg';
 }> = ({ brand, size = 'md' }) => {
+  const reactUid = React.useId().replace(/[^a-zA-Z0-9_-]/g, '');
   const dims = ICON_SIZE_MAP[size];
   const spec = brand.logo;
 
@@ -100,6 +101,16 @@ export const BrandLogoMark: React.FC<{
   }
 
   const hasCustomBg = Boolean(spec.background);
+  const gradientPrefix = `lok-${brand.id}-${reactUid}-`;
+  const resolveFill = (rawFill?: string): string => {
+    if (!rawFill) return 'none';
+    if (rawFill.startsWith('url(#') && rawFill.endsWith(')')) {
+      const innerId = rawFill.slice(5, -1);
+      return `url(#${gradientPrefix}${innerId})`;
+    }
+    return rawFill;
+  };
+
   return (
     <span
       className={`inline-flex shrink-0 items-center justify-center overflow-hidden border border-[#171D30]/10 ${dims.box}`}
@@ -107,11 +118,43 @@ export const BrandLogoMark: React.FC<{
       aria-hidden="true"
     >
       <svg viewBox={spec.viewBox} className={dims.svg}>
+        {spec.gradients && spec.gradients.length > 0 && (
+          <defs>
+            {spec.gradients.map((grad) =>
+              grad.type === 'radial' ? (
+                <radialGradient
+                  key={grad.id}
+                  id={`${gradientPrefix}${grad.id}`}
+                  cx={grad.cx ?? '50%'}
+                  cy={grad.cy ?? '50%'}
+                  r={grad.r ?? '50%'}
+                >
+                  {grad.stops.map((stop, sIdx) => (
+                    <stop key={sIdx} offset={stop.offset} stopColor={stop.color} />
+                  ))}
+                </radialGradient>
+              ) : (
+                <linearGradient
+                  key={grad.id}
+                  id={`${gradientPrefix}${grad.id}`}
+                  x1={grad.x1 ?? '0%'}
+                  y1={grad.y1 ?? '0%'}
+                  x2={grad.x2 ?? '100%'}
+                  y2={grad.y2 ?? '100%'}
+                >
+                  {grad.stops.map((stop, sIdx) => (
+                    <stop key={sIdx} offset={stop.offset} stopColor={stop.color} />
+                  ))}
+                </linearGradient>
+              )
+            )}
+          </defs>
+        )}
         {spec.layers.map((layer, idx) => (
           <path
             key={idx}
             d={layer.d}
-            fill={layer.fill ?? 'none'}
+            fill={resolveFill(layer.fill)}
             stroke={layer.stroke}
             strokeWidth={layer.strokeWidth}
             fillRule={layer.fillRule}
@@ -158,7 +201,7 @@ export const ServiceIcon: React.FC<{
     return <BrandLogoMark brand={matchedBrand} size={size} />;
   }
 
-  // 3. Fallback: Crisp initials monogram for named entries, or refined category glyph
+  // 3. Fallback styling
   const cleanTitle = title.trim();
   const swatch =
     category === 'developer'
@@ -175,7 +218,11 @@ export const ServiceIcon: React.FC<{
                 ? 'bg-[#F6F7FA] text-[#5E657A] border border-[#171D30]/12'
                 : 'bg-[#DEE3FF] text-[#304DA8]';
 
-  if (cleanTitle.length >= 2) {
+  // Functional icons for non-brand categories (Wi-Fi networks, secure notes, standalone cards)
+  const isNonBrandFunctionalCategory =
+    category === 'wifi' || category === 'notes' || category === 'cards';
+
+  if (!isNonBrandFunctionalCategory && cleanTitle.length >= 2) {
     const monogram = deriveBrandMonogram(cleanTitle);
     return (
       <span

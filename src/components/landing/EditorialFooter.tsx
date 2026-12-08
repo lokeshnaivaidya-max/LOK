@@ -77,8 +77,8 @@ export const EditorialFooter: React.FC<EditorialFooterProps> = ({
               <LokBrandLogo size="md" surface="light" />
             </a>
             <p className="max-w-xs text-[13px] leading-relaxed text-[#5E657A]">
-              Personal zero-knowledge password manager. Encrypted inside your browser before
-              ciphertext reaches the cloud.
+              Personal encrypted vault. Everything private is protected on your device before it
+              ever syncs.
             </p>
           </div>
 

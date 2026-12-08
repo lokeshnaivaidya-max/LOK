@@ -98,3 +98,26 @@ test('no Apple authentication, Sparkles icon, or landing navbar references remai
     assert.equal(/LandingNav/.test(content), false, `LandingNav found in ${file}`);
   }
 });
+
+test('landing page and encryption showcase exclude developer jargon and keep exact 3-step consumer copy', () => {
+  const landingFiles = [
+    path.resolve(process.cwd(), 'src/components/landing/LandingPage.tsx'),
+    path.resolve(process.cwd(), 'src/components/landing/EncryptionShowcase.tsx'),
+    path.resolve(process.cwd(), 'src/components/landing/EditorialFooter.tsx'),
+  ];
+
+  const bannedPattern =
+    /\b(PKCE|Ciphertext|Plaintext|PBKDF2|AES-256-GCM|Row Level Security|Random 96-bit IV|toBase64Short|PostgreSQL|AAD)\b/i;
+
+  for (const file of landingFiles) {
+    const content = fs.readFileSync(file, 'utf8');
+    assert.equal(bannedPattern.test(content), false, `Developer jargon found in ${file}`);
+  }
+
+  const landingContent = fs.readFileSync(landingFiles[0], 'utf8');
+  assert.match(landingContent, /Your secrets stay yours\./);
+  assert.match(landingContent, /Continue securely with Google or GitHub\./);
+  assert.match(landingContent, /Your personal passphrase keeps your vault protected\./);
+  assert.match(landingContent, /Your encrypted information stays synchronized across your devices\./);
+  assert.match(landingContent, /href="\/security"/);
+});

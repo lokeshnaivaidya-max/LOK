@@ -239,27 +239,27 @@ export function renderPublicRouteBodyHtml(route: PublicIndexableRoute): string {
       <section>
         <p style="font-size:0.75rem;letter-spacing:0.14em;text-transform:uppercase;color:#5E657A;">Your personal password manager</p>
         <h1 style="font-size:3rem;line-height:1.02;margin:0.5rem 0 1rem;">Lock. Organize. Keep.</h1>
-        <p>One quiet place for every password, private note, API key, and recovery code—encrypted in your browser before anything reaches the cloud.</p>
+        <p>One quiet place for every password, private note, API key, and recovery code—protected on your device before it ever syncs.</p>
         <p><a href="/auth" style="color:#304DA8;font-weight:600;">Open your vault</a> · <a href="/help" style="color:#304DA8;">Read Help Center</a></p>
       </section>
       <section style="margin-top:2.5rem;">
-        <h2>Client-Side Sealing with AES-256-GCM</h2>
-        <p>Your vault passphrase never crosses the network. Every login, API key, Wi-Fi credential, and private note is sealed locally inside your browser using PBKDF2-HMAC-SHA256 (600,000 iterations) and AES-256-GCM before ciphertext reaches Supabase PostgreSQL.</p>
+        <h2>Your secrets stay yours.</h2>
+        <p>Your private information is encrypted on your device before it is synchronized. Only you can unlock your vault with your personal passphrase. <a href="/security" style="color:#304DA8;">Learn about security</a></p>
       </section>
       <section style="margin-top:2rem;">
-        <h2>Organized Without Clutter</h2>
-        <p>Organize GitHub logins, developer API keys, college emails, Wi-Fi passwords, banking summaries, card metadata (without storing CVVs), and private notes across 11 built-in categories and custom encrypted collections.</p>
+        <h2>A little less chaos.</h2>
+        <p>Work accounts, banking logins, Wi-Fi passwords, and private notes settle cleanly into your personal collections.</p>
       </section>
       <section style="margin-top:2rem;">
-        <h2>Instant Local Search &amp; Password Health</h2>
-        <p>Use Cmd/Ctrl+K inside your unlocked vault for natural-language search over decrypted items strictly inside browser memory, generate unbiased random passwords or passphrases, detect weak or reused secrets, and export encrypted .lok-backup.json archives.</p>
+        <h2>Find it. Just like that.</h2>
+        <p>Use Cmd/Ctrl+K inside your unlocked vault to pull up the right login, bank account, or Wi-Fi password in an instant, generate strong passwords, check password health, and keep personal backups.</p>
       </section>
       <section style="margin-top:2rem;">
-        <h2>Two-Layer Access Model</h2>
+        <h2>Your vault. Your key.</h2>
         <ol>
-          <li>Sign in with Google OAuth or GitHub OAuth via PKCE.</li>
-          <li>Unlock locally with a separate vault passphrase that never leaves your browser.</li>
-          <li>Sync encrypted ciphertext across devices with Supabase Row Level Security.</li>
+          <li><strong>01 — Sign in:</strong> Continue securely with Google or GitHub.</li>
+          <li><strong>02 — Unlock your vault:</strong> Your personal passphrase keeps your vault protected.</li>
+          <li><strong>03 — Access anywhere:</strong> Your encrypted information stays synchronized across your devices.</li>
         </ol>
       </section>
     </main>

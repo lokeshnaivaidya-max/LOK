@@ -24,9 +24,7 @@ import {
   siFigma,
   siGithub,
   siGitlab,
-  siGmail,
   siGodaddy,
-  siGoogle,
   siGoogleclassroom,
   siGooglepay,
   siGooglescholar,
@@ -35,7 +33,6 @@ import {
   siHuggingface,
   siIcicibank,
   siIcloud,
-  siInstagram,
   siJio,
   siJira,
   siLinear,
@@ -314,29 +311,7 @@ const SIMPLE_ICON_BRANDS: BrandEntry[] = [
     vaultCategory: 'banking',
   }),
 
-  // Email & Productivity
-  fromSimpleIcon({
-    id: 'google',
-    icon: siGoogle,
-    displayName: 'Google',
-    aliases: ['google', 'google account', 'google workspace'],
-    verifiedDomains: ['accounts.google.com', 'google.com'],
-    primaryDomain: 'accounts.google.com',
-    category: 'Email & Productivity',
-    vaultCategory: 'email',
-    ambiguousKeys: ['google'],
-  }),
-  fromSimpleIcon({
-    id: 'gmail',
-    icon: siGmail,
-    displayName: 'Gmail',
-    aliases: ['gmail', 'google mail'],
-    verifiedDomains: ['mail.google.com', 'gmail.com'],
-    primaryDomain: 'mail.google.com',
-    category: 'Email & Productivity',
-    vaultCategory: 'email',
-    ambiguousKeys: ['google'],
-  }),
+  // Email & Productivity (Google and Gmail use multi-color vector marks in indianBrands.ts)
   fromSimpleIcon({
     id: 'proton-mail',
     icon: siProtonmail,
@@ -676,17 +651,7 @@ const SIMPLE_ICON_BRANDS: BrandEntry[] = [
     vaultCategory: 'api_keys',
   }),
 
-  // Social Media
-  fromSimpleIcon({
-    id: 'instagram',
-    icon: siInstagram,
-    displayName: 'Instagram',
-    aliases: ['instagram', 'ig', 'insta'],
-    verifiedDomains: ['instagram.com'],
-    primaryDomain: 'instagram.com',
-    category: 'Social Media',
-    vaultCategory: 'social',
-  }),
+  // Social Media (Instagram uses multi-color vector mark in indianBrands.ts)
   fromSimpleIcon({
     id: 'meta',
     icon: siMeta,

@@ -26,6 +26,19 @@ export interface VectorLayer {
   fillRule?: 'evenodd' | 'nonzero';
 }
 
+export interface BrandGradientSpec {
+  id: string;
+  type: 'linear' | 'radial';
+  x1?: string;
+  y1?: string;
+  x2?: string;
+  y2?: string;
+  cx?: string;
+  cy?: string;
+  r?: string;
+  stops: Array<{ offset: string; color: string }>;
+}
+
 export type BrandLogoSpec =
   | {
       kind: 'simple-icon';
@@ -37,6 +50,7 @@ export type BrandLogoSpec =
       kind: 'vector';
       viewBox: string;
       background?: string;
+      gradients?: BrandGradientSpec[];
       layers: VectorLayer[];
     };
 

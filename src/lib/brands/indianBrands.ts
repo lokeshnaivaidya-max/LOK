@@ -22,10 +22,10 @@ export const INDIAN_AND_CUSTOM_BRANDS: BrandEntry[] = [
       kind: 'vector',
       viewBox: '0 0 24 24',
       layers: [
-        // Classic SBI circular keyhole disc + bottom slot cutout
+        // Official SBI cyan-blue disc with proportional keyhole center and stem cutout
         {
-          d: 'M12 2C6.477 2 2 6.477 2 12c0 5.18 3.937 9.44 8.98 9.948V15.36a3.6 3.6 0 1 1 2.04 0v6.588C18.063 21.44 22 17.18 22 12c0-5.523-4.477-10-10-10z',
-          fill: '#00B5EF',
+          d: 'M12 2C6.477 2 2 6.477 2 12c0 5.18 3.937 9.44 9.05 9.95v-7.68a2.35 2.35 0 1 1 1.9 0v7.68C18.063 21.44 22 17.18 22 12c0-5.523-4.477-10-10-10z',
+          fill: '#00A9E0',
           fillRule: 'evenodd',
         },
       ],
@@ -708,6 +708,134 @@ export const INDIAN_AND_CUSTOM_BRANDS: BrandEntry[] = [
       background: '#6001D2',
       layers: [
         { d: 'M5.2 7.2h3.1l2.5 5 2.5-5h3l-4.2 7.4v3.4H9.9v-3.4L5.2 7.2zm11.2 1.2h2.2l-.7 5.2h-1.1l-.4-5.2zm-.1 6.7h1.9v1.9h-1.9v-1.9z', fill: '#FFFFFF' },
+      ],
+    },
+  },
+  {
+    id: 'google',
+    displayName: 'Google',
+    aliases: ['google', 'google account', 'google workspace'],
+    verifiedDomains: ['accounts.google.com', 'google.com'],
+    primaryDomain: 'accounts.google.com',
+    category: 'Email & Productivity',
+    vaultCategory: 'email',
+    brandColor: '#4285F4',
+    ambiguousKeys: ['google'],
+    attribution: 'Google four-color G mark',
+    logo: {
+      kind: 'vector',
+      viewBox: '0 0 24 24',
+      background: '#FFFFFF',
+      layers: [
+        {
+          d: 'M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.665-5.17 3.665-9.17Z',
+          fill: '#4285F4',
+        },
+        {
+          d: 'M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3.05c-1.08.72-2.45 1.16-4.05 1.16-3.12 0-5.77-2.11-6.72-4.96H1.29v3.14C3.26 21.3 7.31 24 12 24Z',
+          fill: '#34A853',
+        },
+        {
+          d: 'M5.28 14.24c-.24-.72-.38-1.49-.38-2.24s.14-1.52.38-2.24V6.62H1.29C.47 8.24 0 10.06 0 12s.47 3.76 1.29 5.38l3.99-3.14Z',
+          fill: '#FBBC05',
+        },
+        {
+          d: 'M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.99 3.14c.95-2.85 3.6-4.96 6.72-4.96Z',
+          fill: '#EA4335',
+        },
+      ],
+    },
+  },
+  {
+    id: 'gmail',
+    displayName: 'Gmail',
+    aliases: ['gmail', 'google mail'],
+    verifiedDomains: ['mail.google.com', 'gmail.com'],
+    primaryDomain: 'mail.google.com',
+    category: 'Email & Productivity',
+    vaultCategory: 'email',
+    brandColor: '#EA4335',
+    ambiguousKeys: ['google'],
+    attribution: 'Gmail multi-color envelope mark',
+    logo: {
+      kind: 'vector',
+      viewBox: '0 0 24 24',
+      background: '#FFFFFF',
+      layers: [
+        {
+          d: 'M2 7.2C2 5.2 4.3 4.1 5.9 5.3L6.8 6.0V12.7L2 9.1Z',
+          fill: '#C5221F',
+        },
+        {
+          d: 'M2 9.0L6.8 12.6V19.0H3.4C2.6 19.0 2 18.4 2 17.6Z',
+          fill: '#4285F4',
+        },
+        {
+          d: 'M6.8 6.0L12 9.9L17.2 6.0V12.6L12 16.5L6.8 12.6Z',
+          fill: '#EA4335',
+        },
+        {
+          d: 'M22 7.2C22 5.2 19.7 4.1 18.1 5.3L17.2 6.0V12.7L22 9.1Z',
+          fill: '#FBBC05',
+        },
+        {
+          d: 'M22 9.0L17.2 12.6V19.0H20.6C21.4 19.0 22 18.4 22 17.6Z',
+          fill: '#34A853',
+        },
+      ],
+    },
+  },
+  {
+    id: 'instagram',
+    displayName: 'Instagram',
+    aliases: ['instagram', 'ig', 'insta'],
+    verifiedDomains: ['instagram.com'],
+    primaryDomain: 'instagram.com',
+    category: 'Social Media',
+    vaultCategory: 'social',
+    brandColor: '#E1306C',
+    attribution: 'Instagram multicolored camera mark',
+    logo: {
+      kind: 'vector',
+      viewBox: '0 0 24 24',
+      background: '#FFFFFF',
+      gradients: [
+        {
+          id: 'ig-bg',
+          type: 'radial',
+          cx: '30%',
+          cy: '107%',
+          r: '150%',
+          stops: [
+            { offset: '0%', color: '#FDF497' },
+            { offset: '5%', color: '#FDF497' },
+            { offset: '45%', color: '#FD5949' },
+            { offset: '60%', color: '#D6249F' },
+            { offset: '90%', color: '#285AEB' },
+          ],
+        },
+      ],
+      layers: [
+        {
+          d: 'M6.5 2h11A4.5 4.5 0 0 1 22 6.5v11a4.5 4.5 0 0 1-4.5 4.5h-11A4.5 4.5 0 0 1 2 17.5v-11A4.5 4.5 0 0 1 6.5 2Z',
+          fill: 'url(#ig-bg)',
+        },
+        {
+          d: 'M8.2 5.5h7.6a2.7 2.7 0 0 1 2.7 2.7v7.6a2.7 2.7 0 0 1-2.7 2.7H8.2a2.7 2.7 0 0 1-2.7-2.7V8.2a2.7 2.7 0 0 1 2.7-2.7Z',
+          fill: 'none',
+          stroke: '#FFFFFF',
+          strokeWidth: 1.6,
+        },
+        {
+          d: 'M12 8.75a3.25 3.25 0 1 1 0 6.5 3.25 3.25 0 0 1 0-6.5Z',
+          fill: 'none',
+          stroke: '#FFFFFF',
+          strokeWidth: 1.6,
+        },
+        {
+          d: 'M15.8 7.5a.85.85 0 1 1 0 1.7.85.85 0 0 1 0-1.7Z',
+          fill: '#FFFFFF',
+        },
       ],
     },
   },
