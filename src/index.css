@@ -13,73 +13,56 @@
   --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   --font-mono: "Geist Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
 
-  --color-ivory: #F5F3E9;
-  --color-paper: #FDFCF8;
-  --color-obsidian: #191919;
-  --color-sage: #B8C9B7;
-  --color-lavender: #C9C4E8;
-  --color-neutral-warm: #777B72;
-
-  --color-dark-bg: #101110;
-  --color-dark-elevated: #191B19;
-  --color-dark-text: #F4F4F0;
-  --color-dark-secondary: #A4AAA1;
+  --color-paper-white: #F6F7FA;
+  --color-periwinkle: #DEE3FF;
+  --color-peach: #FCE0CC;
+  --color-midnight: #18213B;
+  --color-cobalt: #304DA8;
+  --color-orange-accent: #E77A48;
+  --color-ink: #171D30;
 }
 
 :root {
-  --lok-bg: #F5F3E9;
-  --lok-surface: #FDFCF8;
-  --lok-surface-muted: #ECE9DC;
-  --lok-text: #191919;
-  --lok-text-muted: #777B72;
-  --lok-border: rgba(25, 25, 25, 0.1);
-  --lok-border-strong: rgba(25, 25, 25, 0.18);
-  --lok-accent: #B8C9B7;
-  --lok-accent-ink: #191919;
-  --lok-lavender: #C9C4E8;
-  --lok-ring: rgba(25, 25, 25, 0.35);
+  --lok-paper: #F6F7FA;
+  --lok-surface: #FFFFFF;
+  --lok-periwinkle: #DEE3FF;
+  --lok-peach: #FCE0CC;
+  --lok-navy: #18213B;
+  --lok-cobalt: #304DA8;
+  --lok-orange: #E77A48;
+  --lok-ink: #171D30;
+  --lok-muted: #5E657A;
+  --lok-border: rgba(23, 29, 48, 0.1);
   color-scheme: light;
 }
 
 .dark {
-  --lok-bg: #101110;
-  --lok-surface: #191B19;
-  --lok-surface-muted: #212421;
-  --lok-text: #F4F4F0;
-  --lok-text-muted: #A4AAA1;
-  --lok-border: rgba(244, 244, 240, 0.1);
-  --lok-border-strong: rgba(244, 244, 240, 0.18);
-  --lok-accent: #B8C9B7;
-  --lok-accent-ink: #101110;
-  --lok-lavender: #C9C4E8;
-  --lok-ring: rgba(184, 201, 183, 0.55);
+  --lok-paper: #12182B;
+  --lok-surface: #18213B;
+  --lok-periwinkle: #222D4F;
+  --lok-peach: #2D2631;
+  --lok-navy: #EEF1FC;
+  --lok-cobalt: #8FA6FF;
+  --lok-orange: #E77A48;
+  --lok-ink: #F2F4FB;
+  --lok-muted: #9BA5C4;
+  --lok-border: rgba(238, 241, 252, 0.14);
   color-scheme: dark;
 }
 
 html {
   scroll-behavior: smooth;
-  background-color: var(--lok-bg);
-  color: var(--lok-text);
+  background-color: var(--lok-paper);
+  color: var(--lok-ink);
   font-family: var(--font-sans);
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }
 
 body {
-  background-color: var(--lok-bg);
-  color: var(--lok-text);
-  transition: background-color 280ms cubic-bezier(0.16, 1, 0.3, 1), color 280ms cubic-bezier(0.16, 1, 0.3, 1);
+  background-color: var(--lok-paper);
+  color: var(--lok-ink);
   overflow-x: hidden;
-}
-
-.lok-grain {
-  background-image: radial-gradient(rgba(25, 25, 25, 0.04) 0.5px, transparent 0.5px);
-  background-size: 18px 18px;
-}
-
-.dark .lok-grain {
-  background-image: radial-gradient(rgba(244, 244, 240, 0.045) 0.5px, transparent 0.5px);
-  background-size: 18px 18px;
 }
 
 .tabular-nums {
@@ -88,6 +71,43 @@ body {
 
 .text-balance {
   text-wrap: balance;
+}
+
+/* Custom thin sketchbook slider with burnt orange thumb */
+.lok-range {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 100%;
+  height: 2px;
+  background: rgba(23, 29, 48, 0.22);
+  border-radius: 999px;
+  outline: none;
+}
+
+.dark .lok-range {
+  background: rgba(238, 241, 252, 0.25);
+}
+
+.lok-range::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 16px;
+  height: 16px;
+  border-radius: 9999px;
+  background: #E77A48;
+  border: 2px solid #FFFFFF;
+  box-shadow: 0 1px 3px rgba(24, 33, 59, 0.25);
+  cursor: pointer;
+}
+
+.lok-range::-moz-range-thumb {
+  width: 16px;
+  height: 16px;
+  border-radius: 9999px;
+  background: #E77A48;
+  border: 2px solid #FFFFFF;
+  box-shadow: 0 1px 3px rgba(24, 33, 59, 0.25);
+  cursor: pointer;
 }
 
 @media (prefers-reduced-motion: reduce) {

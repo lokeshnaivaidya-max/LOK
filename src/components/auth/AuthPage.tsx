@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { motion } from 'motion/react';
-import { AlertCircle, ArrowLeft, ChevronDown, Loader2, Shield } from 'lucide-react';
+import { AlertCircle, ArrowLeft, ArrowRight, ArrowUpRight, ChevronDown, Loader2 } from 'lucide-react';
 import type { OAuthProviderId } from '../../types/vault';
 import {
   getMissingSupabaseVars,
@@ -8,9 +8,8 @@ import {
   getSupabaseClient,
   isSupabaseConfigured,
 } from '../../lib/supabase/client';
-import { LokWordmark } from '../branding/LokLogo';
-import { VaultLockMechanism } from '../motion/MotionPrimitives';
-import { ThemeSwitcher } from '../../hooks/useTheme';
+import { LokBrandLogo } from '../branding/LokLogo';
+import { HeroSketchbookSVG, OrangeUnderlineSVG } from '../landing/SketchIllustrations';
 
 interface AuthPageProps {
   onNavigate: (to: string) => void;
@@ -59,7 +58,8 @@ export const AuthPage: React.FC<AuthPageProps> = ({ onNavigate }) => {
   const siteUrl = getSiteUrl();
   const [loadingProvider, setLoadingProvider] = useState<OAuthProviderId | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [showSetupGuide, setShowSetupGuide] = useState(!configured);
+  const [showSetupGuide, setShowSetupGuide] = useState(false);
+  const [legalNote, setLegalNote] = useState<'terms' | 'privacy' | null>(null);
 
   const handleOAuth = async (provider: OAuthProviderId) => {
     setError(null);
@@ -94,135 +94,174 @@ export const AuthPage: React.FC<AuthPageProps> = ({ onNavigate }) => {
   ];
 
   return (
-    <div className="min-h-screen bg-[#F5F3E9] dark:bg-[#101110] text-[#191919] dark:text-[#F4F4F0] flex flex-col">
-      <header className="mx-auto flex w-full max-w-6xl items-center justify-between px-6 py-5">
+    <div className="min-h-screen bg-[#F6F7FA] text-[#171D30] flex flex-col">
+      {/* Minimal split-page header */}
+      <header className="relative z-10 flex w-full items-center justify-between px-6 py-4 lg:px-10 bg-transparent lg:bg-gradient-to-r lg:from-[#DEE3FF] lg:from-50% lg:to-[#F6F7FA] lg:to-50%">
         <button
           type="button"
           onClick={() => onNavigate('/')}
-          className="inline-flex items-center gap-2 text-xs font-medium text-[#777B72] hover:text-[#191919] dark:text-[#A4AAA1] dark:hover:text-[#F4F4F0] cursor-pointer"
+          className="cursor-pointer"
+          aria-label="Back to LOK home"
+        >
+          <LokBrandLogo size="sm" surface="light" />
+        </button>
+        <button
+          type="button"
+          onClick={() => onNavigate('/')}
+          className="inline-flex items-center gap-1.5 text-xs font-medium text-[#5E657A] hover:text-[#171D30] transition-colors cursor-pointer"
         >
           <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
           <span>Back to LOK</span>
         </button>
-        <ThemeSwitcher compact />
       </header>
 
-      <main className="flex flex-1 items-center justify-center px-6 py-10">
-        <motion.div
-          initial={{ opacity: 0, y: 14 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.45, ease: [0.16, 1, 0.3, 1] }}
-          className="w-full max-w-md space-y-6 rounded-3xl border border-[#191919]/12 dark:border-[#F4F4F0]/12 bg-[#FDFCF8] dark:bg-[#191B19] p-7 sm:p-9 shadow-sm"
-        >
-          <div className="flex flex-col items-center text-center space-y-3">
-            <VaultLockMechanism locked size={82} />
-            <LokWordmark size="md" showCaption />
-            <h1 className="pt-2 font-serif text-3xl text-[#191919] dark:text-[#F4F4F0]">
-              Sign in to your vault
-            </h1>
-            <p className="text-xs leading-relaxed text-[#777B72] dark:text-[#A4AAA1]">
-              Authenticate with Google, GitHub, or Apple to sync encrypted records. After sign-in,
-              your separate vault passphrase decrypts everything locally.
-            </p>
-          </div>
-
-          {!configured && (
-            <div
-              role="alert"
-              className="rounded-2xl border border-[#191919]/15 dark:border-[#B8C9B7]/30 bg-[#F5F3E9] dark:bg-[#101110] p-4 space-y-2"
-            >
-              <div className="flex items-start gap-2.5">
-                <AlertCircle className="h-4 w-4 shrink-0 mt-0.5 text-[#191919] dark:text-[#B8C9B7]" />
-                <div className="space-y-1 text-xs">
-                  <div className="font-medium text-[#191919] dark:text-[#F4F4F0]">
-                    Supabase configuration required
-                  </div>
-                  <p className="text-[#777B72] dark:text-[#A4AAA1] leading-relaxed">
-                    Sign-in is disabled until your Supabase project variables are configured:
-                  </p>
-                  <ul className="font-mono text-[11px] text-[#191919] dark:text-[#B8C9B7] space-y-0.5 pt-1">
-                    {missingVars.map((v) => (
-                      <li key={v}>• {v}</li>
-                    ))}
-                  </ul>
-                </div>
-              </div>
+      {/* Split Editorial Auth Body */}
+      <main className="flex-1 grid grid-cols-1 lg:grid-cols-2">
+        {/* Left: Periwinkle Sketchbook Showcase */}
+        <div className="bg-[#DEE3FF] px-6 py-7 lg:px-14 lg:py-12 flex flex-col justify-center">
+          <div className="mx-auto w-full max-w-md space-y-4 lg:space-y-8">
+            <div>
+              <h2 className="font-serif text-4xl sm:text-5xl lg:text-6xl leading-[0.95] text-[#171D30]">
+                Make it
+                <br />
+                <span className="relative inline-block">
+                  <span>yours.</span>
+                  <OrangeUnderlineSVG className="mt-1 w-28 lg:w-32" />
+                </span>
+              </h2>
             </div>
-          )}
 
-          {error && (
-            <div
-              role="alert"
-              className="rounded-xl border border-[#B94A48]/40 bg-[#B94A48]/10 px-3.5 py-2.5 text-xs text-[#B94A48]"
-            >
-              {error}
-            </div>
-          )}
-
-          <div className="space-y-2.5">
-            {providers.map((p) => {
-              const isLoading = loadingProvider === p.id;
-              return (
-                <button
-                  key={p.id}
-                  type="button"
-                  disabled={!configured || loadingProvider !== null}
-                  onClick={() => handleOAuth(p.id)}
-                  className="flex w-full items-center justify-center gap-3 rounded-xl border border-[#191919]/15 dark:border-[#F4F4F0]/15 bg-[#FDFCF8] dark:bg-[#101110] px-4 py-3 text-sm font-medium text-[#191919] dark:text-[#F4F4F0] hover:border-[#191919]/40 dark:hover:border-[#B8C9B7]/50 disabled:opacity-50 disabled:cursor-not-allowed transition-colors cursor-pointer"
-                >
-                  {isLoading ? (
-                    <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
-                  ) : (
-                    p.icon
-                  )}
-                  <span>{isLoading ? 'Redirecting...' : p.label}</span>
-                </button>
-              );
-            })}
+            <HeroSketchbookSVG className="w-full max-w-[205px] sm:max-w-[270px] lg:max-w-[360px] h-auto mx-auto lg:mx-0" />
           </div>
+        </div>
 
-          <div className="border-t border-[#191919]/10 dark:border-[#F4F4F0]/10 pt-4">
-            <button
-              type="button"
-              onClick={() => setShowSetupGuide((v) => !v)}
-              aria-expanded={showSetupGuide}
-              className="flex w-full items-center justify-between text-xs font-medium text-[#777B72] hover:text-[#191919] dark:text-[#A4AAA1] dark:hover:text-[#F4F4F0] cursor-pointer"
-            >
-              <span className="inline-flex items-center gap-1.5">
-                <Shield className="h-3.5 w-3.5" aria-hidden="true" />
-                <span>OAuth & Supabase setup instructions</span>
-              </span>
-              <ChevronDown
-                className={`h-3.5 w-3.5 transition-transform ${showSetupGuide ? 'rotate-180' : ''}`}
-              />
-            </button>
+        {/* Right: Open Hairline OAuth Column */}
+        <div className="bg-[#F6F7FA] px-6 py-7 lg:px-16 lg:py-12 flex flex-col justify-center">
+          <motion.div
+            initial={{ opacity: 0, y: 10 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.42, ease: [0.16, 1, 0.3, 1] }}
+            className="mx-auto w-full max-w-md space-y-5 lg:space-y-8"
+          >
+            <div className="space-y-2">
+              <h1 className="font-serif text-4xl sm:text-[2.6rem] leading-tight text-[#171D30]">
+                Welcome to LOK.
+              </h1>
+              <p className="text-sm text-[#5E657A]">
+                Sign in to open your personal vault.
+              </p>
+            </div>
 
-            {showSetupGuide && (
-              <div className="mt-3 space-y-2.5 text-[11px] leading-relaxed text-[#777B72] dark:text-[#A4AAA1]">
-                <p>
-                  1. Create a Supabase project and run{' '}
-                  <span className="font-mono break-all text-[#191919] dark:text-[#F4F4F0]">
-                    supabase/migrations/20260101000001_lok_initial_schema.sql
-                  </span>
-                  .
-                </p>
-                <p>
-                  2. In Supabase Authentication → Providers, enable Google, GitHub, and Apple OAuth
-                  and add the callback redirect URL:
-                </p>
-                <div className="rounded-lg border border-[#191919]/10 dark:border-[#F4F4F0]/10 bg-[#F5F3E9] dark:bg-[#101110] px-2.5 py-1.5 font-mono text-[10px] break-all text-[#191919] dark:text-[#B8C9B7]">
-                  {siteUrl}/auth/callback
-                </div>
-                <p>
-                  3. Set <span className="font-mono">NEXT_PUBLIC_SUPABASE_URL</span>,{' '}
-                  <span className="font-mono">NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY</span>, and{' '}
-                  <span className="font-mono">NEXT_PUBLIC_SITE_URL</span> in Vercel or{' '}
-                  <span className="font-mono">.env.local</span>.
-                </p>
+            {error && (
+              <div
+                role="alert"
+                className="border-l-2 border-[#B94A48] pl-3 py-1 text-xs text-[#B94A48]"
+              >
+                {error}
               </div>
             )}
-          </div>
-        </motion.div>
+
+            <div className="divide-y divide-[#171D30]/12 border-t border-b border-[#171D30]/12">
+              {providers.map((p) => {
+                const isLoading = loadingProvider === p.id;
+                return (
+                  <button
+                    key={p.id}
+                    type="button"
+                    disabled={!configured || loadingProvider !== null}
+                    onClick={() => handleOAuth(p.id)}
+                    className="flex w-full items-center justify-between py-4 px-1 text-left text-sm font-medium text-[#171D30] hover:text-[#304DA8] disabled:opacity-45 disabled:cursor-not-allowed transition-colors cursor-pointer group"
+                  >
+                    <span className="inline-flex items-center gap-3.5">
+                      {isLoading ? (
+                        <Loader2 className="h-4 w-4 animate-spin text-[#304DA8]" aria-hidden="true" />
+                      ) : (
+                        p.icon
+                      )}
+                      <span>{isLoading ? 'Redirecting...' : p.label}</span>
+                    </span>
+                    <ArrowRight
+                      className="h-4 w-4 text-[#5E657A] group-hover:text-[#304DA8] transition-colors"
+                      aria-hidden="true"
+                    />
+                  </button>
+                );
+              })}
+            </div>
+
+            {!configured && (
+              <div role="alert" className="border-l-2 border-[#304DA8] pl-3.5 py-1 space-y-2">
+                <div className="flex items-start gap-2">
+                  <AlertCircle className="h-4 w-4 shrink-0 mt-0.5 text-[#304DA8]" />
+                  <div className="text-xs space-y-1">
+                    <div className="font-medium text-[#171D30]">
+                      Supabase environment configuration required
+                    </div>
+                    <p className="text-[#5E657A] leading-relaxed">
+                      OAuth sign-in requires{' '}
+                      <span className="font-mono text-[#171D30]">{missingVars.join(', ')}</span>.
+                    </p>
+                  </div>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={() => setShowSetupGuide((v) => !v)}
+                  aria-expanded={showSetupGuide}
+                  className="inline-flex items-center gap-1 text-[11px] font-medium text-[#304DA8] hover:underline cursor-pointer"
+                >
+                  <span>Setup details</span>
+                  <ChevronDown
+                    className={`h-3 w-3 transition-transform ${showSetupGuide ? 'rotate-180' : ''}`}
+                  />
+                </button>
+
+                {showSetupGuide && (
+                  <div className="pt-1 space-y-1.5 text-[11px] leading-relaxed text-[#5E657A]">
+                    <p>
+                      Run{' '}
+                      <span className="font-mono text-[#171D30]">
+                        supabase/migrations/20260101000001_lok_initial_schema.sql
+                      </span>
+                      , enable Google, GitHub, and Apple OAuth with callback{' '}
+                      <span className="font-mono text-[#171D30] break-all">
+                        {siteUrl}/auth/callback
+                      </span>
+                      , and configure your <span className="font-mono">NEXT_PUBLIC_*</span> vars.
+                    </p>
+                  </div>
+                )}
+              </div>
+            )}
+
+            <div className="pt-2 space-y-3">
+              <div className="flex items-center gap-6 text-xs text-[#5E657A]">
+                <button
+                  type="button"
+                  onClick={() => setLegalNote((v) => (v === 'terms' ? null : 'terms'))}
+                  className="hover:text-[#171D30] transition-colors cursor-pointer"
+                >
+                  Terms of use
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setLegalNote((v) => (v === 'privacy' ? null : 'privacy'))}
+                  className="hover:text-[#171D30] transition-colors cursor-pointer"
+                >
+                  Privacy policy
+                </button>
+              </div>
+
+              {legalNote && (
+                <p className="text-xs leading-relaxed text-[#5E657A] border-t border-[#171D30]/10 pt-3">
+                  {legalNote === 'privacy'
+                    ? 'LOK encrypts and decrypts every password, note, and collection strictly in your browser using AES-256-GCM and a separate vault passphrase that never leaves your device.'
+                    : 'Your account gives you authenticated sync of ciphertext records you own. Because LOK holds zero recovery keys, safeguarding your vault passphrase and encrypted backups remains your responsibility.'}
+                </p>
+              )}
+            </div>
+          </motion.div>
+        </div>
       </main>
     </div>
   );

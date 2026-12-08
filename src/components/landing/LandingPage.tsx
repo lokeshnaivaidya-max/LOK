@@ -3,26 +3,31 @@ import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import {
   ArrowDown,
-  ArrowRight,
-  ChevronDown,
-  Expand,
+  ArrowUpRight,
+  Check,
+  Code2,
+  CornerDownLeft,
+  FileText,
+  Hash,
   KeyRound,
-  Lock,
-  Minimize2,
+  Mail,
+  Plus,
   Search,
-  ShieldCheck,
-  Smartphone,
+  Settings,
+  Shield,
+  Wifi,
+  X,
 } from 'lucide-react';
-import type { CustomCollection, VaultItem } from '../../types/vault';
-import { createInteractivePreviewSeed } from '../../lib/vault/previewSeed';
-import { smartSearchVault } from '../../lib/search/smartSearch';
-import { generateCipherPreview } from '../../lib/crypto/vaultCrypto';
-import { DEFAULT_GENERATOR_OPTIONS, generateSecret } from '../../lib/crypto/passwordGenerator';
-import { LokWordmark, ServiceMonogramBadge } from '../branding/LokLogo';
+import { LokBrandLogo } from '../branding/LokLogo';
 import { MagneticButton, MaskedHeadline } from '../motion/MotionPrimitives';
-import { VaultDashboard } from '../vault/VaultDashboard';
 import { LandingNav } from './LandingNav';
-import { HeroVaultStage } from './HeroVaultStage';
+import {
+  FooterWavesSVG,
+  HandDrawnKeySVG,
+  HeroSketchbookSVG,
+  MagnifyingGlassSVG,
+  OrangeUnderlineSVG,
+} from './SketchIllustrations';
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -32,94 +37,200 @@ interface LandingPageProps {
   autostartDemo?: boolean;
 }
 
-const FAQ_ITEMS = [
+interface OrganizeRow {
+  id: string;
+  leftLabel: string;
+  rightLabel: string;
+  color: string;
+  pathD: string;
+  plusX: number;
+  plusY: number;
+  icon: React.ReactNode;
+}
+
+const ORGANIZE_ROWS: OrganizeRow[] = [
   {
-    q: 'What happens if I forget my vault passphrase?',
-    a: 'LOK derives your wrapping key locally from your vault passphrase and never transmits the passphrase or unwrapped vault key to any server. Because there are no recovery backdoors, losing your vault passphrase means encrypted records cannot be decrypted—always export an encrypted backup and store your passphrase safely offline.',
+    id: 'github',
+    leftLabel: 'GitHub',
+    rightLabel: 'Developer',
+    color: '#E77A48',
+    pathD: 'M 8 28 C 120 -6, 235 76, 352 28',
+    plusX: 174,
+    plusY: 30,
+    icon: <KeyRound className="h-4 w-4 text-[#E77A48]" aria-hidden="true" />,
   },
   {
-    q: 'Why does LOK require both OAuth sign-in and a vault passphrase?',
-    a: 'Google, GitHub, or Apple OAuth authenticates your identity with Supabase so you can access your encrypted rows. Your separate vault passphrase derives the client-side key that unwraps your Vault Encryption Key in browser memory. OAuth alone can never read your passwords.',
+    id: 'college',
+    leftLabel: 'College email',
+    rightLabel: 'Education',
+    color: '#304DA8',
+    pathD: 'M 8 88 C 122 126, 238 42, 352 88',
+    plusX: 224,
+    plusY: 74,
+    icon: <span className="font-mono text-sm font-semibold text-[#171D30]">@</span>,
   },
   {
-    q: 'How does smart local search work without sending queries to a server?',
-    a: 'Once your vault is unlocked in memory, LOK indexes titles, categories, tags, usernames, and domain aliases directly in your browser. Natural queries like "Find my GitHub credentials" or "Show Wi-Fi passwords" are parsed locally with zero network requests.',
+    id: 'wifi',
+    leftLabel: 'Home Wi-Fi',
+    rightLabel: 'Networks',
+    color: '#18213B',
+    pathD: 'M 8 148 C 132 108, 228 190, 352 148',
+    plusX: 256,
+    plusY: 168,
+    icon: <Hash className="h-4 w-4 text-[#304DA8]" aria-hidden="true" />,
   },
   {
-    q: 'Why does LOK omit payment card CVV fields?',
-    a: 'To reduce blast radius and align with safer personal credential hygiene, LOK stores cardholder name, masked/encrypted card numbers, and expiration dates, while intentionally omitting CVV security codes.',
+    id: 'notes',
+    leftLabel: 'Private notes',
+    rightLabel: 'Personal',
+    color: '#E77A48',
+    pathD: 'M 8 208 C 128 240, 236 170, 352 208',
+    plusX: 132,
+    plusY: 214,
+    icon: <FileText className="h-4 w-4 text-[#E77A48]" aria-hidden="true" />,
+  },
+];
+
+const FICTIONAL_SEARCH_EXAMPLES = [
+  {
+    query: 'Find my GitHub login',
+    title: 'GitHub',
+    category: 'Developer',
+    icon: <Code2 className="h-4 w-4 text-[#F6F7FA]" />,
+    badgeBg: 'bg-[#18213B]',
   },
   {
-    q: 'Can I sync across multiple devices and export encrypted backups?',
-    a: 'Yes. Encrypted ciphertext records and versioned key-wrapping metadata sync via Supabase PostgreSQL protected by Row Level Security. You can also export and import self-contained AES-256-GCM encrypted backup files at any time.',
+    query: 'Show my college email',
+    title: 'College email',
+    category: 'Education',
+    icon: <Mail className="h-4 w-4 text-[#304DA8]" />,
+    badgeBg: 'bg-[#DEE3FF]',
+  },
+  {
+    query: 'Home Wi-Fi password',
+    title: 'Home Wi-Fi',
+    category: 'Networks',
+    icon: <Wifi className="h-4 w-4 text-[#304DA8]" />,
+    badgeBg: 'bg-[#DEE3FF]',
+  },
+];
+
+const PHONE_DEMO_ITEMS = [
+  {
+    id: 'gh',
+    title: 'GitHub',
+    subtitle: 'Developer',
+    icon: <Code2 className="h-3.5 w-3.5 text-[#F6F7FA]" />,
+    bg: 'bg-[#18213B]',
+  },
+  {
+    id: 'gg',
+    title: 'Google',
+    subtitle: 'Personal',
+    icon: <span className="text-[11px] font-semibold text-[#304DA8]">G</span>,
+    bg: 'bg-[#DEE3FF]',
+  },
+  {
+    id: 'wf',
+    title: 'Home Wi-Fi',
+    subtitle: 'Network',
+    icon: <Wifi className="h-3.5 w-3.5 text-[#304DA8]" />,
+    bg: 'bg-[#DEE3FF]',
+  },
+  {
+    id: 'sn',
+    title: 'Secure note',
+    subtitle: 'Personal',
+    icon: <FileText className="h-3.5 w-3.5 text-[#E77A48]" />,
+    bg: 'bg-[#FCE0CC]',
   },
 ];
 
 export const LandingPage: React.FC<LandingPageProps> = ({
   onNavigate,
   isAuthenticated,
-  autostartDemo = false,
 }) => {
   const rootRef = useRef<HTMLDivElement>(null);
-
-  // Interactive Workspace Preview state (ephemeral in-memory)
-  const initialSeed = useMemo(() => createInteractivePreviewSeed(), []);
-  const [previewItems, setPreviewItems] = useState<VaultItem[]>(initialSeed.items);
-  const [previewCollections, setPreviewCollections] = useState<CustomCollection[]>(
-    initialSeed.collections
+  const [activeNav, setActiveNav] = useState<'hero' | 'features' | 'privacy' | 'how-it-works'>(
+    'hero'
   );
-  const [expandedDemo, setExpandedDemo] = useState(autostartDemo);
+  const [hoveredOrganize, setHoveredOrganize] = useState<string | null>(null);
+  const [keepQuery, setKeepQuery] = useState('Find my GitHub login');
+  const [encryptionDrawerOpen, setEncryptionDrawerOpen] = useState(false);
+  const [phoneQuery, setPhoneQuery] = useState('');
 
-  // Live Smart Search spotlight state
-  const [spotlightQuery, setSpotlightQuery] = useState('Find my GitHub credentials');
-  const spotlightMatches = useMemo(
-    () => smartSearchVault(previewItems, spotlightQuery).slice(0, 3),
-    [previewItems, spotlightQuery]
-  );
+  const keepMatch = useMemo(() => {
+    const q = keepQuery.toLowerCase().trim();
+    if (q.includes('college') || q.includes('email') || q.includes('edu')) {
+      return FICTIONAL_SEARCH_EXAMPLES[1];
+    }
+    if (q.includes('wi') || q.includes('wifi') || q.includes('network')) {
+      return FICTIONAL_SEARCH_EXAMPLES[2];
+    }
+    return FICTIONAL_SEARCH_EXAMPLES[0];
+  }, [keepQuery]);
 
-  // Live Web Crypto Encryption Proof state
-  const [cipherInput, setCipherInput] = useState('Cedar-Lantern-42-Quartz');
-  const [cipherOutput, setCipherOutput] = useState<{
-    iv: string;
-    ciphertext: string;
-    keyFingerprint: string;
-  } | null>(null);
+  const phoneItems = useMemo(() => {
+    const q = phoneQuery.toLowerCase().trim();
+    if (!q) return PHONE_DEMO_ITEMS;
+    return PHONE_DEMO_ITEMS.filter(
+      (i) => i.title.toLowerCase().includes(q) || i.subtitle.toLowerCase().includes(q)
+    );
+  }, [phoneQuery]);
 
   useEffect(() => {
-    let active = true;
-    generateCipherPreview(cipherInput || ' ')
-      .then((res) => {
-        if (active) setCipherOutput(res);
-      })
-      .catch(() => {});
-    return () => {
-      active = false;
-    };
-  }, [cipherInput]);
-
-  // FAQ accordion state
-  const [openFaq, setOpenFaq] = useState<number | null>(0);
-
-  // GSAP scroll-driven reveals (respecting prefers-reduced-motion)
-  useEffect(() => {
-    const prefersReduced =
-      typeof window !== 'undefined' &&
-      window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-    if (prefersReduced || !rootRef.current) return;
+    if (typeof window === 'undefined') return;
+    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (reduce) return;
 
     const ctx = gsap.context(() => {
-      gsap.utils.toArray<HTMLElement>('[data-story-section]').forEach((section) => {
-        gsap.from(section, {
-          y: 28,
+      gsap.utils.toArray<HTMLElement>('.sketch-reveal').forEach((el) => {
+        gsap.from(el, {
+          y: 24,
           opacity: 0,
-          duration: 0.75,
+          duration: 0.72,
           ease: 'power3.out',
           clearProps: 'transform',
           scrollTrigger: {
-            trigger: section,
+            trigger: el,
             start: 'top 84%',
             once: true,
           },
+        });
+      });
+
+      // Organize section left-to-right flowing SVG draw animation
+      gsap.utils.toArray<SVGPathElement>('.organize-curve').forEach((path, idx) => {
+        const len = path.getTotalLength();
+        gsap.set(path, { strokeDasharray: len, strokeDashoffset: len });
+        gsap.to(path, {
+          strokeDashoffset: 0,
+          duration: 1.05,
+          delay: idx * 0.11,
+          ease: 'power2.out',
+          scrollTrigger: {
+            trigger: '#organize',
+            start: 'top 76%',
+            once: true,
+          },
+        });
+      });
+
+      const sections: Array<{ id: string; nav: typeof activeNav }> = [
+        { id: 'hero', nav: 'hero' },
+        { id: 'lock', nav: 'features' },
+        { id: 'keep', nav: 'how-it-works' },
+        { id: 'privacy', nav: 'privacy' },
+      ];
+      sections.forEach(({ id, nav }) => {
+        const el = document.getElementById(id);
+        if (!el) return;
+        ScrollTrigger.create({
+          trigger: el,
+          start: 'top 45%',
+          end: 'bottom 45%',
+          onEnter: () => setActiveNav(nav),
+          onEnterBack: () => setActiveNav(nav),
         });
       });
     }, rootRef);
@@ -127,540 +238,718 @@ export const LandingPage: React.FC<LandingPageProps> = ({
     return () => ctx.revert();
   }, []);
 
-  const handleSavePreviewItem = (saved: VaultItem) => {
-    setPreviewItems((prev) => {
-      const idx = prev.findIndex((i) => i.id === saved.id);
-      if (idx === -1) return [saved, ...prev];
-      const next = [...prev];
-      next[idx] = { ...saved, revision: prev[idx].revision + 1 };
-      return next;
-    });
-  };
-
-  const handleDeletePreviewItem = (id: string) => {
-    setPreviewItems((prev) => prev.filter((i) => i.id !== id));
-  };
-
-  const handleCreatePreviewCollection = (name: string) => {
-    const now = new Date().toISOString();
-    setPreviewCollections((prev) => [
-      ...prev,
-      {
-        id: globalThis.crypto.randomUUID(),
-        name,
-        accent: 'sage',
-        createdAt: now,
-        updatedAt: now,
-        revision: 1,
-      },
-    ]);
-  };
-
-  const handleResetPreview = () => {
-    const fresh = createInteractivePreviewSeed();
-    setPreviewItems(fresh.items);
-    setPreviewCollections(fresh.collections);
-  };
+  const openVaultTarget = isAuthenticated ? '/vault' : '/auth';
 
   return (
-    <div
-      ref={rootRef}
-      className="min-h-screen bg-[#F5F3E9] dark:bg-[#101110] text-[#191919] dark:text-[#F4F4F0]"
-    >
-      <LandingNav onNavigate={onNavigate} isAuthenticated={isAuthenticated} />
+    <div ref={rootRef} className="min-h-screen bg-[#F6F7FA] text-[#171D30]">
+      <LandingNav
+        onNavigate={onNavigate}
+        isAuthenticated={isAuthenticated}
+        activeSection={activeNav}
+      />
 
-      <main>
-        {/* HERO SECTION */}
-        <section className="mx-auto max-w-6xl px-6 pt-10 pb-16 lg:pt-16 lg:pb-24">
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center">
+      {/* Screen 01 — Landing Page Hero (#F6F7FA) */}
+      <section
+        id="hero"
+        className="relative bg-[#F6F7FA] pt-10 pb-12 sm:pt-14 sm:pb-16 lg:min-h-[calc(100vh-4rem)] flex flex-col justify-between"
+      >
+        <div className="mx-auto w-full max-w-6xl px-6 lg:px-8 my-auto">
+          <div className="grid grid-cols-1 items-center gap-10 lg:grid-cols-12">
             <div className="lg:col-span-6 space-y-6">
-              <div className="space-y-3">
-                <h1 className="font-serif text-[clamp(3.25rem,6vw,5.25rem)] leading-[0.94] tracking-[-0.02em] text-[#191919] dark:text-[#F4F4F0]">
-                  <MaskedHeadline>LOK</MaskedHeadline>
-                </h1>
-                <p className="font-serif italic text-[clamp(1.75rem,3vw,2.5rem)] leading-tight text-[#191919]/90 dark:text-[#B8C9B7]">
-                  <MaskedHeadline delay={0.1}>Lock. Organize. Keep.</MaskedHeadline>
-                </p>
-              </div>
-
-              <p className="max-w-lg text-base sm:text-lg leading-relaxed text-[#777B72] dark:text-[#A4AAA1]">
-                A personal vault for your passwords, private notes, and everything important.
-                Encrypted locally in your browser before a single byte touches the cloud.
+              <p className="text-[11px] font-medium tracking-[0.16em] uppercase text-[#5E657A]">
+                YOUR PERSONAL PASSWORD MANAGER
               </p>
 
-              <div className="flex flex-wrap items-center gap-3 pt-2">
+              <h1 className="font-serif text-[3.4rem] leading-[0.95] tracking-[-0.02em] sm:text-[4.5rem] lg:text-[5rem] text-[#171D30]">
+                <MaskedHeadline>Lock.</MaskedHeadline>
+                <MaskedHeadline delay={0.08}>Organize.</MaskedHeadline>
+                <span className="relative inline-block">
+                  <MaskedHeadline delay={0.16}>
+                    <em className="italic text-[#304DA8] not-italic font-serif italic">Keep.</em>
+                  </MaskedHeadline>
+                  <OrangeUnderlineSVG className="mt-1 w-36 sm:w-44" />
+                </span>
+              </h1>
+
+              <p className="max-w-md text-[15px] leading-relaxed text-[#5E657A]">
+                One place for every password, private note and digital key.
+              </p>
+
+              <div className="flex flex-wrap items-center gap-5 pt-1">
                 <MagneticButton
                   type="button"
-                  onClick={() => onNavigate(isAuthenticated ? '/vault' : '/auth')}
-                  className="inline-flex items-center gap-2 rounded-xl bg-[#191919] dark:bg-[#B8C9B7] px-6 py-3 text-sm font-medium text-[#F5F3E9] dark:text-[#101110] cursor-pointer"
+                  onClick={() => onNavigate(openVaultTarget)}
+                  className="inline-flex items-center gap-2 rounded-lg bg-[#18213B] px-5 py-3 text-[13px] font-medium text-[#F6F7FA] hover:bg-[#304DA8] transition-colors cursor-pointer"
                 >
                   <span>Open your vault</span>
-                  <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                  <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
                 </MagneticButton>
-                <a
-                  href="#demo"
-                  onClick={(e) => {
-                    e.preventDefault();
-                    document.getElementById('demo')?.scrollIntoView({ behavior: 'smooth' });
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    document.getElementById('lock')?.scrollIntoView({ behavior: 'smooth' });
                   }}
-                  className="inline-flex items-center gap-2 rounded-xl border border-[#191919]/15 dark:border-[#F4F4F0]/15 bg-[#FDFCF8] dark:bg-[#191B19] px-5 py-3 text-sm font-medium text-[#191919] dark:text-[#F4F4F0] hover:border-[#191919]/35 dark:hover:border-[#B8C9B7]/45 transition-colors"
+                  className="inline-flex items-center gap-1.5 text-[13px] font-medium text-[#304DA8] hover:text-[#18213B] transition-colors cursor-pointer"
                 >
                   <span>Explore LOK</span>
-                  <ArrowDown className="h-4 w-4" aria-hidden="true" />
-                </a>
-              </div>
-
-              <div className="pt-3 flex flex-wrap items-center gap-2.5 text-xs text-[#777B72] dark:text-[#A4AAA1]">
-                <span>AES-256-GCM Client Encryption</span>
-                <span aria-hidden="true">·</span>
-                <span>PBKDF2-SHA256</span>
-                <span aria-hidden="true">·</span>
-                <span>Zero-Knowledge Passphrase</span>
+                  <ArrowDown className="h-3.5 w-3.5" aria-hidden="true" />
+                </button>
               </div>
             </div>
 
-            <div className="lg:col-span-6">
-              <HeroVaultStage />
+            <div className="lg:col-span-6 flex items-center justify-center">
+              <HeroSketchbookSVG className="w-full max-w-[490px] h-auto" />
             </div>
           </div>
-        </section>
+        </div>
 
-        {/* INTERACTIVE PRODUCT DEMONSTRATION */}
-        <section
-          id="demo"
-          data-story-section
-          className="mx-auto max-w-6xl px-6 py-12 lg:py-20"
-        >
-          <div className="flex flex-wrap items-end justify-between gap-4 mb-6">
-            <div>
-              <p className="text-xs font-medium text-[#777B72] dark:text-[#A4AAA1]">
-                Interactive Product Demonstration
+        <div className="mx-auto mt-10 flex w-full max-w-6xl items-center justify-between border-t border-[#171D30]/8 px-6 pt-5 text-[11px] text-[#5E657A] lg:px-8">
+          <button
+            type="button"
+            onClick={() => document.getElementById('lock')?.scrollIntoView({ behavior: 'smooth' })}
+            className="inline-flex items-center gap-1 hover:text-[#171D30] cursor-pointer"
+          >
+            <span>Scroll to explore</span>
+            <ArrowDown className="h-3 w-3" aria-hidden="true" />
+          </button>
+          <span className="font-medium tracking-[0.06em] text-[#171D30]/70">
+            Lock. Organize. Keep.
+          </span>
+        </div>
+      </section>
+
+      {/* Screen 02 — Lock Section (#DEE3FF) */}
+      <section
+        id="lock"
+        className="bg-[#DEE3FF] py-16 sm:py-24 lg:py-28 text-[#171D30]"
+      >
+        <div className="mx-auto max-w-6xl px-6 lg:px-8">
+          <div className="grid grid-cols-1 items-center gap-12 lg:grid-cols-12">
+            <div className="lg:col-span-6 space-y-6 sketch-reveal">
+              <p className="text-[11px] font-medium tracking-[0.16em] uppercase text-[#5E657A]">
+                01 / LOCK
               </p>
-              <h2 className="mt-1 font-serif text-3xl sm:text-4xl text-balance">
-                Experience the three-panel vault workspace
+
+              <h2 className="font-serif text-[3.1rem] leading-[0.98] sm:text-[4.1rem] tracking-[-0.02em]">
+                Everything
+                <br />
+                private.
               </h2>
+
+              <p className="max-w-md text-[15px] leading-relaxed text-[#171D30]/78">
+                Save your credentials. Reveal them only when you need them.
+              </p>
+
+              <p className="text-[13px] font-medium text-[#304DA8]">
+                Encrypted before it leaves your device.
+              </p>
+
+              <div className="pt-1">
+                <MagneticButton
+                  type="button"
+                  onClick={() => onNavigate(openVaultTarget)}
+                  className="inline-flex items-center gap-2 rounded-lg bg-[#18213B] px-5 py-3 text-[13px] font-medium text-[#F6F7FA] hover:bg-[#304DA8] transition-colors cursor-pointer"
+                >
+                  <span>Explore your vault</span>
+                  <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
+                </MagneticButton>
+              </div>
             </div>
-            <div className="flex items-center gap-3">
-              <span className="text-xs text-[#777B72] dark:text-[#A4AAA1]">
-                Ephemeral local session · Not connected to any database
-              </span>
-              <button
-                type="button"
-                onClick={() => setExpandedDemo((v) => !v)}
-                className="inline-flex items-center gap-1.5 rounded-lg border border-[#191919]/15 dark:border-[#F4F4F0]/15 bg-[#FDFCF8] dark:bg-[#191B19] px-3 py-1.5 text-xs font-medium cursor-pointer"
-              >
-                {expandedDemo ? (
-                  <>
-                    <Minimize2 className="h-3.5 w-3.5" aria-hidden="true" />
-                    <span>Standard View</span>
-                  </>
-                ) : (
-                  <>
-                    <Expand className="h-3.5 w-3.5" aria-hidden="true" />
-                    <span>Expand Workspace</span>
-                  </>
-                )}
-              </button>
+
+            <div className="lg:col-span-6 flex items-center justify-center sketch-reveal">
+              <HandDrawnKeySVG className="w-full max-w-[430px] h-auto" />
             </div>
           </div>
 
-          <div className="h-[660px] overflow-hidden rounded-2xl border border-[#191919]/14 dark:border-[#F4F4F0]/14 shadow-xl flex flex-col">
-            <div className="flex-1 min-h-0">
-              <VaultDashboard
-                items={previewItems}
-                collections={previewCollections}
-                preferences={{
-                  theme: 'system',
-                  autoLockMinutes: 10,
-                  revealDurationSeconds: 20,
-                  clipboardClearSeconds: 30,
-                }}
-                syncStatus="synced"
-                userDisplay={{
-                  name: 'Preview Session',
-                  providerLabel: 'Local in-memory demonstration',
-                }}
-                isPreviewMode
-                onSaveItem={handleSavePreviewItem}
-                onDeleteItemPermanently={handleDeletePreviewItem}
-                onCreateCollection={handleCreatePreviewCollection}
-                onLockVault={handleResetPreview}
-                onOpenSettings={() => onNavigate('/auth')}
-              />
-            </div>
+          <div className="mt-16 flex items-center justify-between border-t border-[#171D30]/10 pt-5 text-[11px] text-[#5E657A]">
+            <button
+              type="button"
+              onClick={() =>
+                document.getElementById('organize')?.scrollIntoView({ behavior: 'smooth' })
+              }
+              className="inline-flex items-center gap-1 hover:text-[#171D30] cursor-pointer"
+            >
+              <span>Next: Organize</span>
+              <ArrowDown className="h-3 w-3" aria-hidden="true" />
+            </button>
+            <span>Lock. Organize. Keep.</span>
           </div>
-        </section>
+        </div>
+      </section>
 
-        {/* SECTION 01: CREDENTIAL ORGANIZATION & LOCAL VAULT SEARCH */}
-        <section
-          id="features"
-          data-story-section
-          className="mx-auto max-w-6xl px-6 py-16 lg:py-24 border-t border-[#191919]/10 dark:border-[#F4F4F0]/10"
-        >
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 items-start">
-            <div className="lg:col-span-5 space-y-5">
-              <p className="text-xs font-medium text-[#777B72] dark:text-[#A4AAA1]">
-                01. Organize & Search Locally
-              </p>
-              <h2 className="font-serif text-3xl sm:text-4xl leading-tight text-balance">
-                Every credential type, indexed strictly in memory.
-              </h2>
-              <p className="text-sm sm:text-base leading-relaxed text-[#777B72] dark:text-[#A4AAA1]">
-                From logins and developer API keys to Wi-Fi networks, campus portals, and custom
-                collections—ask in plain language and jump straight to the entry without exposing
-                its secret or sending a single search query off your device.
-              </p>
+      {/* Screen 03 — Organize Section (#F6F7FA) */}
+      <section
+        id="organize"
+        className="bg-[#F6F7FA] py-16 sm:py-24 lg:py-28 text-[#171D30]"
+      >
+        <div className="mx-auto max-w-6xl px-6 lg:px-8">
+          <div className="max-w-xl space-y-4 sketch-reveal">
+            <p className="text-[11px] font-medium tracking-[0.16em] uppercase text-[#5E657A]">
+              02 / ORGANIZE
+            </p>
+            <h2 className="font-serif text-[3.1rem] leading-[0.98] sm:text-[4rem] tracking-[-0.02em]">
+              A little less chaos.
+            </h2>
+            <p className="text-[15px] leading-relaxed text-[#5E657A]">
+              Work, life and everything in between. In the right place.
+            </p>
+          </div>
 
-              <div className="space-y-2 pt-2">
-                <div className="text-xs text-[#777B72] dark:text-[#A4AAA1]">
-                  Test a local intent query:
-                </div>
-                <div className="flex flex-wrap gap-2">
-                  {[
-                    'Find my GitHub credentials',
-                    'Show my Instagram password',
-                    'Find Wi-Fi passwords',
-                    'Show developer API keys',
-                  ].map((q) => (
+          {/* Open flowing interactive connection diagram (zero cards) */}
+          <div className="mt-14 sketch-reveal">
+            <div className="grid grid-cols-1 md:grid-cols-[190px_1fr_140px] items-center gap-6">
+              {/* Left credential types */}
+              <div className="space-y-9">
+                {ORGANIZE_ROWS.map((row) => {
+                  const active = hoveredOrganize === row.id;
+                  const dimmed = hoveredOrganize !== null && !active;
+                  return (
                     <button
-                      key={q}
+                      key={row.id}
                       type="button"
-                      onClick={() => setSpotlightQuery(q)}
-                      className={`rounded-lg border px-3 py-1.5 text-xs transition-colors cursor-pointer ${
-                        spotlightQuery === q
-                          ? 'border-[#191919] bg-[#191919] text-[#F5F3E9] dark:border-[#B8C9B7] dark:bg-[#B8C9B7] dark:text-[#101110]'
-                          : 'border-[#191919]/12 dark:border-[#F4F4F0]/14 bg-[#FDFCF8] dark:bg-[#191B19]'
+                      onMouseEnter={() => setHoveredOrganize(row.id)}
+                      onMouseLeave={() => setHoveredOrganize(null)}
+                      onFocus={() => setHoveredOrganize(row.id)}
+                      onBlur={() => setHoveredOrganize(null)}
+                      onClick={() => onNavigate(openVaultTarget)}
+                      className={`flex w-full items-center gap-3 text-left transition-opacity cursor-pointer ${
+                        dimmed ? 'opacity-40' : 'opacity-100'
                       }`}
                     >
-                      {q}
+                      <span className="flex h-6 w-6 items-center justify-center shrink-0">
+                        {row.icon}
+                      </span>
+                      <span className="text-sm font-medium text-[#171D30]">{row.leftLabel}</span>
+                    </button>
+                  );
+                })}
+              </div>
+
+              {/* Flowing hand-drawn curves */}
+              <div className="hidden md:block">
+                <svg
+                  viewBox="0 -10 360 256"
+                  fill="none"
+                  className="w-full h-[248px]"
+                  aria-hidden="true"
+                >
+                  {ORGANIZE_ROWS.map((row) => {
+                    const active = hoveredOrganize === row.id;
+                    const dimmed = hoveredOrganize !== null && !active;
+                    return (
+                      <g
+                        key={row.id}
+                        style={{
+                          opacity: dimmed ? 0.22 : 1,
+                          transition: 'opacity 220ms ease',
+                        }}
+                      >
+                        <path
+                          d={row.pathD}
+                          stroke={row.color}
+                          strokeWidth={active ? '2.6' : '1.7'}
+                          strokeLinecap="round"
+                          className="organize-curve"
+                        />
+                        <path
+                          d={`M ${row.plusX} ${row.plusY - 5} V ${row.plusY + 5} M ${
+                            row.plusX - 5
+                          } ${row.plusY} H ${row.plusX + 5}`}
+                          stroke={row.color}
+                          strokeWidth="1.5"
+                          strokeLinecap="round"
+                          opacity="0.75"
+                        />
+                      </g>
+                    );
+                  })}
+                </svg>
+              </div>
+
+              {/* Right collections */}
+              <div className="hidden md:flex flex-col space-y-9 text-right md:text-left">
+                {ORGANIZE_ROWS.map((row) => {
+                  const active = hoveredOrganize === row.id;
+                  const dimmed = hoveredOrganize !== null && !active;
+                  return (
+                    <button
+                      key={row.id}
+                      type="button"
+                      onMouseEnter={() => setHoveredOrganize(row.id)}
+                      onMouseLeave={() => setHoveredOrganize(null)}
+                      onClick={() => onNavigate(openVaultTarget)}
+                      className={`text-sm font-medium transition-opacity cursor-pointer text-left ${
+                        dimmed ? 'opacity-40' : 'opacity-100'
+                      }`}
+                      style={{ color: row.color }}
+                    >
+                      {row.rightLabel}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            {/* Mobile pairing hint */}
+            <div className="mt-6 grid grid-cols-2 gap-3 border-t border-[#171D30]/10 pt-5 md:hidden">
+              {ORGANIZE_ROWS.map((row) => (
+                <div key={row.id} className="flex items-center justify-between text-xs py-1">
+                  <span className="text-[#5E657A]">{row.leftLabel}</span>
+                  <span className="font-medium" style={{ color: row.color }}>
+                    → {row.rightLabel}
+                  </span>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          <div className="mt-16 flex items-center justify-between border-t border-[#171D30]/10 pt-5 text-[11px] text-[#5E657A]">
+            <button
+              type="button"
+              onClick={() =>
+                document.getElementById('keep')?.scrollIntoView({ behavior: 'smooth' })
+              }
+              className="inline-flex items-center gap-1 hover:text-[#171D30] cursor-pointer"
+            >
+              <span>Next: Keep</span>
+              <ArrowDown className="h-3 w-3" aria-hidden="true" />
+            </button>
+            <span>Lock. Organize. Keep.</span>
+          </div>
+        </div>
+      </section>
+
+      {/* Screen 04 — Keep Section (#FCE0CC) */}
+      <section
+        id="keep"
+        className="bg-[#FCE0CC] py-16 sm:py-24 lg:py-28 text-[#171D30]"
+      >
+        <div className="mx-auto max-w-6xl px-6 lg:px-8">
+          <div className="grid grid-cols-1 items-center gap-12 lg:grid-cols-12">
+            <div className="lg:col-span-6 space-y-6 sketch-reveal">
+              <p className="text-[11px] font-medium tracking-[0.16em] uppercase text-[#5E657A]">
+                03 / KEEP
+              </p>
+
+              <h2 className="font-serif text-[3.1rem] leading-[0.98] sm:text-[4.1rem] tracking-[-0.02em]">
+                Find it.
+                <br />
+                Just like that.
+              </h2>
+
+              <p className="max-w-md text-[15px] leading-relaxed text-[#171D30]/78">
+                No digging through folders. No trying to remember which account you used.
+              </p>
+
+              <div className="pt-1">
+                <MagneticButton
+                  type="button"
+                  onClick={() => onNavigate(openVaultTarget)}
+                  className="inline-flex items-center gap-2 rounded-lg bg-[#18213B] px-5 py-3 text-[13px] font-medium text-[#F6F7FA] hover:bg-[#304DA8] transition-colors cursor-pointer"
+                >
+                  <span>Open your vault</span>
+                  <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
+                </MagneticButton>
+              </div>
+            </div>
+
+            {/* Right: Magnifying glass + open underline search demo (NO card box) */}
+            <div className="lg:col-span-6 flex flex-col items-center sketch-reveal">
+              <MagnifyingGlassSVG found className="w-60 sm:w-64 h-auto" />
+
+              <div className="mt-4 w-full max-w-sm space-y-3">
+                <div className="flex items-center gap-2.5 border-b border-[#171D30]/35 pb-2">
+                  <Search className="h-4 w-4 text-[#5E657A] shrink-0" aria-hidden="true" />
+                  <input
+                    type="text"
+                    value={keepQuery}
+                    onChange={(e) => setKeepQuery(e.target.value)}
+                    aria-label="Try sample vault query"
+                    placeholder="Find my GitHub login"
+                    className="w-full bg-transparent text-sm font-medium text-[#171D30] placeholder:text-[#5E657A] focus:outline-none"
+                  />
+                </div>
+
+                <button
+                  type="button"
+                  onClick={() => onNavigate(openVaultTarget)}
+                  className="flex w-full items-center justify-between border-b border-[#171D30]/15 py-2.5 text-left hover:border-[#304DA8] transition-colors cursor-pointer"
+                >
+                  <span className="inline-flex items-center gap-2.5">
+                    <span
+                      className={`inline-flex h-6 w-6 items-center justify-center rounded ${keepMatch.badgeBg}`}
+                    >
+                      {keepMatch.icon}
+                    </span>
+                    <span className="text-sm font-medium text-[#171D30]">{keepMatch.title}</span>
+                    <span className="text-xs text-[#5E657A]">{keepMatch.category}</span>
+                  </span>
+                  <span className="inline-flex items-center gap-1 text-xs font-medium text-[#304DA8]">
+                    <span>Open</span>
+                    <CornerDownLeft className="h-3 w-3" aria-hidden="true" />
+                  </span>
+                </button>
+
+                <div className="flex flex-wrap gap-3 pt-1 text-[11px] text-[#5E657A]">
+                  {FICTIONAL_SEARCH_EXAMPLES.map((ex) => (
+                    <button
+                      key={ex.query}
+                      type="button"
+                      onClick={() => setKeepQuery(ex.query)}
+                      className={`hover:text-[#171D30] transition-colors cursor-pointer ${
+                        keepQuery === ex.query ? 'text-[#304DA8] underline underline-offset-4' : ''
+                      }`}
+                    >
+                      {ex.query}
                     </button>
                   ))}
                 </div>
               </div>
             </div>
-
-            <div className="lg:col-span-7 rounded-2xl border border-[#191919]/12 dark:border-[#F4F4F0]/12 bg-[#FDFCF8] dark:bg-[#191B19] p-5 space-y-4">
-              <div className="flex items-center gap-3 border-b border-[#191919]/10 dark:border-[#F4F4F0]/10 pb-3">
-                <Search className="h-4 w-4 text-[#777B72] dark:text-[#A4AAA1]" aria-hidden="true" />
-                <input
-                  type="text"
-                  value={spotlightQuery}
-                  onChange={(e) => setSpotlightQuery(e.target.value)}
-                  aria-label="Live local search demonstration"
-                  className="w-full bg-transparent text-sm focus:outline-none"
-                />
-                <span className="font-mono text-[11px] text-[#777B72] dark:text-[#A4AAA1] shrink-0">
-                  Local index
-                </span>
-              </div>
-
-              <div className="divide-y divide-[#191919]/8 dark:divide-[#F4F4F0]/8">
-                {spotlightMatches.map(({ item, matchedIntent }) => (
-                  <div
-                    key={item.id}
-                    className="flex items-center justify-between gap-4 py-3"
-                  >
-                    <div className="flex items-center gap-3 min-w-0">
-                      <ServiceMonogramBadge
-                        title={item.title}
-                        category={item.category}
-                        size="md"
-                      />
-                      <div className="min-w-0">
-                        <div className="text-sm font-medium truncate">{item.title}</div>
-                        <div className="text-xs text-[#777B72] dark:text-[#A4AAA1] truncate">
-                          {item.email || item.username || item.wifiSsid}
-                          {matchedIntent ? ` · ${matchedIntent}` : ''}
-                        </div>
-                      </div>
-                    </div>
-                    <span className="font-mono text-xs text-[#777B72] dark:text-[#A4AAA1] shrink-0">
-                      ••••••••••••
-                    </span>
-                  </div>
-                ))}
-              </div>
-            </div>
-          </div>
-        </section>
-
-        {/* SECTION 02: LIVE CRYPTOGRAPHIC GENERATOR & AES-256-GCM PROOF */}
-        <section
-          id="security"
-          data-story-section
-          className="mx-auto max-w-6xl px-6 py-16 lg:py-24 border-t border-[#191919]/10 dark:border-[#F4F4F0]/10"
-        >
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">
-            <div className="lg:col-span-7 order-2 lg:order-1 rounded-2xl border border-[#191919]/12 dark:border-[#F4F4F0]/12 bg-[#FDFCF8] dark:bg-[#191B19] p-6 space-y-5">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <span className="text-xs font-medium text-[#777B72] dark:text-[#A4AAA1]">
-                  Live Browser Web Crypto AES-256-GCM
-                </span>
-                <button
-                  type="button"
-                  onClick={() => setCipherInput(generateSecret(DEFAULT_GENERATOR_OPTIONS))}
-                  className="rounded-lg border border-[#191919]/14 dark:border-[#F4F4F0]/14 px-3 py-1 text-xs font-medium hover:bg-[#191919]/5 dark:hover:bg-[#F4F4F0]/5 cursor-pointer"
-                >
-                  Generate Cryptographic Secret
-                </button>
-              </div>
-
-              <div>
-                <label
-                  htmlFor="live-cipher-input"
-                  className="block text-xs text-[#777B72] dark:text-[#A4AAA1] mb-1.5"
-                >
-                  Plaintext input (stays inside your browser)
-                </label>
-                <input
-                  id="live-cipher-input"
-                  type="text"
-                  value={cipherInput}
-                  onChange={(e) => setCipherInput(e.target.value)}
-                  className="w-full rounded-xl border border-[#191919]/14 dark:border-[#F4F4F0]/14 bg-[#F5F3E9]/70 dark:bg-[#101110] px-3.5 py-2.5 font-mono text-sm focus:outline-none focus:ring-1 focus:ring-[#191919] dark:focus:ring-[#B8C9B7]"
-                />
-              </div>
-
-              {cipherOutput && (
-                <div className="space-y-3 rounded-xl border border-[#191919]/10 dark:border-[#F4F4F0]/10 bg-[#F5F3E9]/60 dark:bg-[#101110]/70 p-4 font-mono text-xs">
-                  <div>
-                    <div className="text-[11px] text-[#777B72] dark:text-[#A4AAA1]">
-                      96-bit Random IV
-                    </div>
-                    <div className="mt-0.5 break-all">{cipherOutput.iv}</div>
-                  </div>
-                  <div>
-                    <div className="text-[11px] text-[#777B72] dark:text-[#A4AAA1]">
-                      AES-256-GCM Authenticated Ciphertext
-                    </div>
-                    <div className="mt-0.5 break-all text-[#191919] dark:text-[#B8C9B7]">
-                      {cipherOutput.ciphertext}
-                    </div>
-                  </div>
-                  <div>
-                    <div className="text-[11px] text-[#777B72] dark:text-[#A4AAA1]">
-                      Ephemeral Key SHA-256 Fingerprint
-                    </div>
-                    <div className="mt-0.5">{cipherOutput.keyFingerprint}</div>
-                  </div>
-                </div>
-              )}
-            </div>
-
-            <div className="lg:col-span-5 order-1 lg:order-2 space-y-5">
-              <p className="text-xs font-medium text-[#777B72] dark:text-[#A4AAA1]">
-                02. Privacy & Cryptography
-              </p>
-              <h2 className="font-serif text-3xl sm:text-4xl leading-tight text-balance">
-                Zero-knowledge by design, verified by standard Web Crypto.
-              </h2>
-              <p className="text-sm sm:text-base leading-relaxed text-[#777B72] dark:text-[#A4AAA1]">
-                Every credential generates a fresh 96-bit initialization vector and binds its
-                ciphertext to your account and record ID using authenticated additional data.
-                Supabase stores only opaque ciphertext rows protected by Row Level Security.
-              </p>
-              <ul className="space-y-2 text-sm text-[#191919] dark:text-[#F4F4F0]">
-                <li className="flex items-center gap-2.5">
-                  <ShieldCheck className="h-4 w-4 text-[#6A8E68] dark:text-[#B8C9B7] shrink-0" />
-                  <span>Unbiased cryptographic password & passphrase generation</span>
-                </li>
-                <li className="flex items-center gap-2.5">
-                  <KeyRound className="h-4 w-4 text-[#6A8E68] dark:text-[#B8C9B7] shrink-0" />
-                  <span>Passphrase-wrapped 256-bit Vault Encryption Key</span>
-                </li>
-                <li className="flex items-center gap-2.5">
-                  <Lock className="h-4 w-4 text-[#6A8E68] dark:text-[#B8C9B7] shrink-0" />
-                  <span>Automatic vault lock and reveal timeout</span>
-                </li>
-              </ul>
-            </div>
-          </div>
-        </section>
-
-        {/* SECTION 03: HOW IT WORKS & CROSS-DEVICE SYNC */}
-        <section
-          id="how-it-works"
-          data-story-section
-          className="mx-auto max-w-6xl px-6 py-16 lg:py-24 border-t border-[#191919]/10 dark:border-[#F4F4F0]/10"
-        >
-          <div className="max-w-2xl mb-12">
-            <p className="text-xs font-medium text-[#777B72] dark:text-[#A4AAA1]">
-              03. How LOK Works Across Devices
-            </p>
-            <h2 className="mt-2 font-serif text-3xl sm:text-4xl text-balance">
-              Two distinct layers of protection from sign-in to storage.
-            </h2>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-            <div className="rounded-2xl border border-[#191919]/12 dark:border-[#F4F4F0]/12 bg-[#FDFCF8] dark:bg-[#191B19] p-6 space-y-3">
-              <div className="font-mono text-xs text-[#777B72] dark:text-[#A4AAA1]">01</div>
-              <h3 className="font-serif text-2xl">Authenticate with OAuth</h3>
-              <p className="text-sm leading-relaxed text-[#777B72] dark:text-[#A4AAA1]">
-                Sign in with Google, GitHub, or Apple via Supabase Auth PKCE. OAuth identifies your
-                account for cloud sync—it never decrypts your secrets.
-              </p>
-            </div>
-
-            <div className="rounded-2xl border border-[#191919]/12 dark:border-[#F4F4F0]/12 bg-[#FDFCF8] dark:bg-[#191B19] p-6 space-y-3">
-              <div className="font-mono text-xs text-[#777B72] dark:text-[#A4AAA1]">02</div>
-              <h3 className="font-serif text-2xl">Unlock with Your Passphrase</h3>
-              <p className="text-sm leading-relaxed text-[#777B72] dark:text-[#A4AAA1]">
-                Your vault passphrase derives a wrapping key using 600,000 PBKDF2-SHA256 iterations
-                to unwrap your 256-bit Vault Encryption Key strictly in memory.
-              </p>
-            </div>
-
-            <div className="rounded-2xl border border-[#191919]/12 dark:border-[#F4F4F0]/12 bg-[#FDFCF8] dark:bg-[#191B19] p-6 space-y-3">
-              <div className="flex items-center justify-between">
-                <span className="font-mono text-xs text-[#777B72] dark:text-[#A4AAA1]">03</span>
-                <Smartphone className="h-4 w-4 text-[#777B72] dark:text-[#A4AAA1]" aria-hidden="true" />
-              </div>
-              <h3 className="font-serif text-2xl">Sync Across Devices</h3>
-              <p className="text-sm leading-relaxed text-[#777B72] dark:text-[#A4AAA1]">
-                Revision-checked ciphertext rows synchronize across desktop, tablet, and phone with
-                conflict protection and encrypted local backup portability.
-              </p>
-            </div>
-          </div>
-        </section>
-
-        {/* SECTION 04: FREQUENTLY ASKED QUESTIONS */}
-        <section
-          data-story-section
-          className="mx-auto max-w-4xl px-6 py-16 lg:py-24 border-t border-[#191919]/10 dark:border-[#F4F4F0]/10"
-        >
-          <div className="mb-10">
-            <p className="text-xs font-medium text-[#777B72] dark:text-[#A4AAA1]">
-              04. Frequently Asked Questions
-            </p>
-            <h2 className="mt-2 font-serif text-3xl sm:text-4xl">
-              Clear answers on security and limitations.
-            </h2>
-          </div>
-
-          <div className="divide-y divide-[#191919]/12 dark:divide-[#F4F4F0]/12 border-y border-[#191919]/12 dark:border-[#F4F4F0]/12">
-            {FAQ_ITEMS.map((item, idx) => {
-              const isOpen = openFaq === idx;
-              return (
-                <div key={item.q} className="py-4">
-                  <button
-                    type="button"
-                    aria-expanded={isOpen}
-                    onClick={() => setOpenFaq(isOpen ? null : idx)}
-                    className="flex w-full items-center justify-between gap-4 text-left text-base font-medium cursor-pointer"
-                  >
-                    <span>{item.q}</span>
-                    <ChevronDown
-                      className={`h-4 w-4 shrink-0 transition-transform duration-200 ${
-                        isOpen ? 'rotate-180' : ''
-                      }`}
-                      aria-hidden="true"
-                    />
-                  </button>
-                  {isOpen && (
-                    <p className="mt-3 pr-8 text-sm leading-relaxed text-[#777B72] dark:text-[#A4AAA1]">
-                      {item.a}
-                    </p>
-                  )}
-                </div>
-              );
-            })}
-          </div>
-        </section>
-      </main>
-
-      {/* QUIET EDITORIAL FOOTER */}
-      <footer className="border-t border-[#191919]/10 dark:border-[#F4F4F0]/10 bg-[#FDFCF8] dark:bg-[#141614] py-12">
-        <div className="mx-auto flex max-w-6xl flex-col sm:flex-row items-start sm:items-center justify-between gap-6 px-6">
-          <LokWordmark size="sm" showCaption />
-          <div className="flex flex-wrap items-center gap-6 text-xs text-[#777B72] dark:text-[#A4AAA1]">
-            <a
-              href="#features"
-              onClick={(e) => {
-                e.preventDefault();
-                onNavigate('/#features');
-              }}
-              className="hover:text-[#191919] dark:hover:text-[#F4F4F0]"
-            >
-              Features
-            </a>
-            <a
-              href="#security"
-              onClick={(e) => {
-                e.preventDefault();
-                onNavigate('/#security');
-              }}
-              className="hover:text-[#191919] dark:hover:text-[#F4F4F0]"
-            >
-              Security
-            </a>
-            <a
-              href="#how-it-works"
-              onClick={(e) => {
-                e.preventDefault();
-                onNavigate('/#how-it-works');
-              }}
-              className="hover:text-[#191919] dark:hover:text-[#F4F4F0]"
-            >
-              How it works
-            </a>
+          <div className="mt-16 flex items-center justify-between border-t border-[#171D30]/10 pt-5 text-[11px] text-[#5E657A]">
             <button
               type="button"
-              onClick={() => onNavigate('/auth')}
-              className="hover:text-[#191919] dark:hover:text-[#F4F4F0] cursor-pointer"
+              onClick={() =>
+                document.getElementById('privacy')?.scrollIntoView({ behavior: 'smooth' })
+              }
+              className="inline-flex items-center gap-1 hover:text-[#171D30] cursor-pointer"
             >
-              Sign in
+              <span>Next: Privacy</span>
+              <ArrowDown className="h-3 w-3" aria-hidden="true" />
             </button>
+            <span>Lock. Organize. Keep.</span>
+          </div>
+        </div>
+      </section>
+
+      {/* Screen 05 — Privacy Section (#18213B) */}
+      <section
+        id="privacy"
+        className="bg-[#18213B] py-16 sm:py-24 lg:py-28 text-[#F6F7FA]"
+      >
+        <div className="mx-auto max-w-6xl px-6 lg:px-8">
+          <div className="grid grid-cols-1 items-center gap-12 lg:grid-cols-12">
+            <div className="lg:col-span-6 space-y-6 sketch-reveal">
+              <p className="text-[11px] font-medium tracking-[0.16em] uppercase text-[#DEE3FF]/65">
+                PRIVACY
+              </p>
+
+              <h2 className="font-serif text-[3.1rem] leading-[0.98] sm:text-[4.1rem] tracking-[-0.02em] text-[#F6F7FA]">
+                Your vault.
+                <br />
+                Your key.
+              </h2>
+
+              <p className="max-w-md text-[15px] leading-relaxed text-[#DEE3FF]/78">
+                Sign in to your account. Unlock your vault separately. Only your device needs to
+                see your secrets.
+              </p>
+
+              <div>
+                <button
+                  type="button"
+                  onClick={() => setEncryptionDrawerOpen((v) => !v)}
+                  aria-expanded={encryptionDrawerOpen}
+                  className="inline-flex items-center gap-1.5 text-[13px] font-medium text-[#DEE3FF] hover:text-[#E77A48] transition-colors cursor-pointer"
+                >
+                  <span>Learn about encryption</span>
+                  <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
+                </button>
+              </div>
+            </div>
+
+            {/* Right: 3 vertical steps connected by thin line, zero boxes */}
+            <div className="lg:col-span-6 sketch-reveal">
+              <div className="relative pl-12 space-y-10 max-w-md lg:ml-auto">
+                <div
+                  className="absolute left-4 top-3 bottom-3 w-px border-l border-dashed border-[#DEE3FF]/30"
+                  aria-hidden="true"
+                />
+
+                <div className="relative flex items-start gap-4">
+                  <span className="absolute -left-12 flex h-8 w-8 items-center justify-center rounded-full bg-[#DEE3FF] font-mono text-xs font-semibold text-[#171D30]">
+                    01
+                  </span>
+                  <div>
+                    <h3 className="text-base font-medium text-[#F6F7FA]">Sign in</h3>
+                    <p className="mt-0.5 text-sm text-[#DEE3FF]/70">Google, GitHub or Apple</p>
+                  </div>
+                </div>
+
+                <div className="relative flex items-start gap-4">
+                  <span className="absolute -left-12 flex h-8 w-8 items-center justify-center rounded-full bg-[#E77A48] font-mono text-xs font-semibold text-[#FFFFFF]">
+                    02
+                  </span>
+                  <div>
+                    <h3 className="text-base font-medium text-[#F6F7FA]">Unlock locally</h3>
+                    <p className="mt-0.5 text-sm text-[#DEE3FF]/70">A separate vault passphrase</p>
+                  </div>
+                </div>
+
+                <div className="relative flex items-start gap-4">
+                  <span className="absolute -left-12 flex h-8 w-8 items-center justify-center rounded-full bg-[#304DA8] font-mono text-xs font-semibold text-[#FFFFFF]">
+                    03
+                  </span>
+                  <div>
+                    <h3 className="text-base font-medium text-[#F6F7FA]">Sync encrypted</h3>
+                    <p className="mt-0.5 text-sm text-[#DEE3FF]/70">
+                      Only ciphertext reaches the cloud
+                    </p>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          {encryptionDrawerOpen && (
+            <div className="mt-10 border-t border-[#DEE3FF]/18 pt-6 grid grid-cols-1 sm:grid-cols-3 gap-6 text-xs text-[#DEE3FF]/80">
+              <div>
+                <div className="font-medium text-[#F6F7FA]">PBKDF2-SHA256 key derivation</div>
+                <p className="mt-1 leading-relaxed">
+                  600,000 iterations on a per-user salt unwrap your 256-bit Vault Encryption Key
+                  strictly inside Web Crypto memory.
+                </p>
+              </div>
+              <div>
+                <div className="font-medium text-[#F6F7FA]">AES-256-GCM record sealing</div>
+                <p className="mt-1 leading-relaxed">
+                  Every login, note, and collection is encrypted with a fresh random 96-bit IV and
+                  authenticated user/record AAD.
+                </p>
+              </div>
+              <div>
+                <div className="font-medium text-[#F6F7FA]">True zero-knowledge boundary</div>
+                <p className="mt-1 leading-relaxed">
+                  Your vault passphrase never leaves your browser. Supabase stores ciphertext and
+                  row-level ownership policies only.
+                </p>
+              </div>
+            </div>
+          )}
+
+          <div className="mt-16 flex items-center justify-between border-t border-[#DEE3FF]/14 pt-5 text-[11px] text-[#DEE3FF]/65">
+            <button
+              type="button"
+              onClick={() => onNavigate(openVaultTarget)}
+              className="inline-flex items-center gap-1 hover:text-[#F6F7FA] cursor-pointer"
+            >
+              <span>Open your vault</span>
+              <ArrowUpRight className="h-3 w-3" aria-hidden="true" />
+            </button>
+            <span>Lock. Organize. Keep.</span>
+          </div>
+        </div>
+      </section>
+
+      {/* Screen 14 — Mobile Showcase (#DEE3FF) */}
+      <section
+        id="mobile"
+        className="bg-[#DEE3FF] py-16 sm:py-24 lg:py-28 text-[#171D30]"
+      >
+        <div className="mx-auto max-w-6xl px-6 lg:px-8">
+          <div className="grid grid-cols-1 items-center gap-12 lg:grid-cols-12">
+            <div className="lg:col-span-6 space-y-6 sketch-reveal">
+              <h2 className="font-serif text-[3.1rem] leading-[0.98] sm:text-[4.1rem] tracking-[-0.02em]">
+                Your vault,
+                <br />
+                wherever you go.
+              </h2>
+
+              <p className="max-w-md text-[15px] leading-relaxed text-[#171D30]/78">
+                Your passwords and private notes, right at your fingertips.
+              </p>
+
+              <div className="pt-1">
+                <MagneticButton
+                  type="button"
+                  onClick={() => onNavigate(openVaultTarget)}
+                  className="inline-flex items-center gap-2 rounded-lg bg-[#18213B] px-5 py-3 text-[13px] font-medium text-[#F6F7FA] hover:bg-[#304DA8] transition-colors cursor-pointer"
+                >
+                  <span>Open vault</span>
+                  <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
+                </MagneticButton>
+              </div>
+
+              <p className="pt-6 text-[11px] text-[#5E657A]">
+                Available on desktop and mobile
+              </p>
+            </div>
+
+            {/* Right: Crisp Phone UI Preview */}
+            <div className="lg:col-span-6 flex justify-center sketch-reveal">
+              <div className="w-[268px] rounded-[34px] border-[6px] border-[#18213B] bg-[#F6F7FA] p-3.5 shadow-xl">
+                <div className="flex items-center justify-between px-2 text-[10px] font-medium text-[#171D30]/75">
+                  <span>9:41</span>
+                  <span className="h-3.5 w-14 rounded-full bg-[#18213B]" aria-hidden="true" />
+                  <span className="font-mono">5G</span>
+                </div>
+
+                <div className="mt-4 flex items-center justify-between px-1">
+                  <LokBrandLogo size="xs" surface="light" />
+                  <button
+                    type="button"
+                    onClick={() => onNavigate(openVaultTarget)}
+                    className="inline-flex items-center gap-0.5 text-[11px] font-medium text-[#304DA8] cursor-pointer"
+                  >
+                    <Plus className="h-3 w-3" aria-hidden="true" />
+                    <span>New</span>
+                  </button>
+                </div>
+
+                <div className="mt-4 px-1">
+                  <div className="font-serif text-xl text-[#171D30]">All items</div>
+                  <div className="mt-2 flex items-center gap-1.5 border-b border-[#171D30]/15 pb-1.5">
+                    <Search className="h-3 w-3 text-[#5E657A]" aria-hidden="true" />
+                    <input
+                      type="text"
+                      value={phoneQuery}
+                      onChange={(e) => setPhoneQuery(e.target.value)}
+                      placeholder="Search"
+                      aria-label="Filter mobile preview items"
+                      className="w-full bg-transparent text-[11px] text-[#171D30] placeholder:text-[#5E657A] focus:outline-none"
+                    />
+                    {phoneQuery && (
+                      <button
+                        type="button"
+                        onClick={() => setPhoneQuery('')}
+                        aria-label="Clear mobile preview search"
+                        className="text-[#5E657A] cursor-pointer"
+                      >
+                        <X className="h-3 w-3" />
+                      </button>
+                    )}
+                  </div>
+                </div>
+
+                <div className="mt-2 divide-y divide-[#171D30]/8">
+                  {phoneItems.map((item) => (
+                    <button
+                      key={item.id}
+                      type="button"
+                      onClick={() => onNavigate(openVaultTarget)}
+                      className="flex w-full items-center gap-2.5 px-1 py-2.5 text-left hover:bg-[#DEE3FF]/45 rounded transition-colors cursor-pointer"
+                    >
+                      <span
+                        className={`flex h-6 w-6 items-center justify-center rounded ${item.bg} shrink-0`}
+                      >
+                        {item.icon}
+                      </span>
+                      <div className="min-w-0">
+                        <div className="text-xs font-medium text-[#171D30] truncate">
+                          {item.title}
+                        </div>
+                        <div className="text-[10px] text-[#5E657A]">{item.subtitle}</div>
+                      </div>
+                    </button>
+                  ))}
+                </div>
+
+                <div className="mt-4 flex items-center justify-around border-t border-[#171D30]/10 pt-2.5 text-[10px] text-[#5E657A]">
+                  <span className="inline-flex flex-col items-center gap-0.5 text-[#304DA8] font-medium">
+                    <Shield className="h-3.5 w-3.5" aria-hidden="true" />
+                    <span>Vault</span>
+                  </span>
+                  <span className="inline-flex flex-col items-center gap-0.5">
+                    <Search className="h-3.5 w-3.5" aria-hidden="true" />
+                    <span>Search</span>
+                  </span>
+                  <span className="inline-flex flex-col items-center gap-0.5">
+                    <Settings className="h-3.5 w-3.5" aria-hidden="true" />
+                    <span>Settings</span>
+                  </span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div className="mt-14 flex items-center justify-end border-t border-[#171D30]/10 pt-5 text-[11px] text-[#5E657A]">
+            <span>Lock. Organize. Keep.</span>
+          </div>
+        </div>
+      </section>
+
+      {/* Screen 15 — Final CTA & Minimal Footer (#304DA8 Cobalt Blue) */}
+      <footer className="relative bg-[#304DA8] text-[#F6F7FA] overflow-hidden">
+        <div className="w-full pt-8 sm:pt-12">
+          <FooterWavesSVG className="w-full h-24 sm:h-32" />
+        </div>
+
+        <div className="mx-auto max-w-6xl px-6 pt-8 pb-16 sm:pb-24 lg:px-8">
+          <div className="max-w-2xl space-y-6 sketch-reveal">
+            <h2 className="font-serif text-[3.2rem] leading-[0.98] sm:text-[4.4rem] tracking-[-0.02em] text-[#F6F7FA]">
+              Lock. Organize. Keep.
+            </h2>
+
+            <p className="text-[15px] leading-relaxed text-[#DEE3FF]">
+              A personal space for everything you need to keep private.
+            </p>
+
+            <div className="pt-2">
+              <MagneticButton
+                type="button"
+                onClick={() => onNavigate(openVaultTarget)}
+                className="inline-flex items-center gap-2 rounded-lg bg-[#F6F7FA] px-5 py-3 text-[13px] font-medium text-[#171D30] hover:bg-[#DEE3FF] transition-colors cursor-pointer"
+              >
+                <span>Open your vault</span>
+                <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
+              </MagneticButton>
+            </div>
+          </div>
+
+          <div className="mt-20 flex flex-wrap items-center justify-between gap-4 border-t border-white/15 pt-6 text-xs text-[#DEE3FF]/80">
+            <a
+              href="/"
+              onClick={(e) => {
+                e.preventDefault();
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+              }}
+              aria-label="LOK top"
+            >
+              <LokBrandLogo size="sm" surface="dark" />
+            </a>
+
+            <div className="flex flex-wrap items-center gap-6">
+              <button
+                type="button"
+                onClick={() =>
+                  document.getElementById('lock')?.scrollIntoView({ behavior: 'smooth' })
+                }
+                className="hover:text-white transition-colors cursor-pointer"
+              >
+                Features
+              </button>
+              <button
+                type="button"
+                onClick={() =>
+                  document.getElementById('privacy')?.scrollIntoView({ behavior: 'smooth' })
+                }
+                className="hover:text-white transition-colors cursor-pointer"
+              >
+                Privacy
+              </button>
+              <button
+                type="button"
+                onClick={() =>
+                  document.getElementById('keep')?.scrollIntoView({ behavior: 'smooth' })
+                }
+                className="hover:text-white transition-colors cursor-pointer"
+              >
+                How it works
+              </button>
+              <button
+                type="button"
+                onClick={() => onNavigate('/auth')}
+                className="hover:text-white transition-colors cursor-pointer"
+              >
+                Sign in
+              </button>
+            </div>
           </div>
         </div>
       </footer>
-
-      {expandedDemo && (
-        <div
-          className="fixed inset-3 z-50 overflow-hidden rounded-2xl border border-[#191919]/20 dark:border-[#F4F4F0]/20 shadow-2xl flex flex-col bg-[#F5F3E9] dark:bg-[#101110]"
-          role="dialog"
-          aria-modal="true"
-          aria-label="Expanded Interactive Workspace Preview"
-        >
-          <div className="flex items-center justify-between bg-[#191919] px-4 py-2 text-xs text-[#F5F3E9]">
-            <span>Interactive Workspace Preview (In-Memory Sandbox)</span>
-            <button
-              type="button"
-              onClick={() => setExpandedDemo(false)}
-              className="rounded border border-[#F5F3E9]/25 px-2.5 py-0.5 hover:bg-[#F5F3E9]/10 cursor-pointer"
-            >
-              Exit Expanded View
-            </button>
-          </div>
-          <div className="flex-1 min-h-0">
-            <VaultDashboard
-              items={previewItems}
-              collections={previewCollections}
-              preferences={{
-                theme: 'system',
-                autoLockMinutes: 10,
-                revealDurationSeconds: 20,
-                clipboardClearSeconds: 30,
-              }}
-              syncStatus="synced"
-              userDisplay={{
-                name: 'Preview Session',
-                providerLabel: 'Local in-memory demonstration',
-              }}
-              isPreviewMode
-              onSaveItem={handleSavePreviewItem}
-              onDeleteItemPermanently={handleDeletePreviewItem}
-              onCreateCollection={handleCreatePreviewCollection}
-              onLockVault={handleResetPreview}
-              onOpenSettings={() => {
-                setExpandedDemo(false);
-                onNavigate('/auth');
-              }}
-            />
-          </div>
-        </div>
-      )}
     </div>
   );
 };

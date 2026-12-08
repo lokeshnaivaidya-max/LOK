@@ -1,14 +1,5 @@
 import React, { useState } from 'react';
-import {
-  ArrowLeft,
-  CheckCircle2,
-  Download,
-  KeyRound,
-  LogOut,
-  ShieldAlert,
-  Trash2,
-  Upload,
-} from 'lucide-react';
+import { ArrowUpRight, CheckCircle2 } from 'lucide-react';
 import type {
   CustomCollection,
   EncryptedBackupFile,
@@ -28,10 +19,11 @@ import {
   saveUserPreferences,
   saveVaultConfig,
 } from '../../lib/supabase/vaultSync';
-import { LokWordmark } from '../branding/LokLogo';
-import { ThemeSwitcher, useTheme } from '../../hooks/useTheme';
+import { useTheme } from '../../hooks/useTheme';
 
-interface SettingsPageProps {
+type SettingsTab = 'profile' | 'appearance' | 'security' | 'backups';
+
+export interface SettingsViewProps {
   userId: string;
   userDisplay: {
     name: string;
@@ -50,10 +42,9 @@ interface SettingsPageProps {
   ) => Promise<void>;
   onVaultDeleted: () => void;
   onSignOut: () => void;
-  onBackToVault: () => void;
 }
 
-export const SettingsPage: React.FC<SettingsPageProps> = ({
+export const SettingsView: React.FC<SettingsViewProps> = ({
   userId,
   userDisplay,
   config,
@@ -65,28 +56,32 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
   onImportItems,
   onVaultDeleted,
   onSignOut,
-  onBackToVault,
 }) => {
-  const { setPreference: setThemePref } = useTheme();
+  const { preference: themePref, setPreference: setThemePref } = useTheme();
+  const [activeTab, setActiveTab] = useState<SettingsTab>('security');
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
-  // Passphrase rotation
+  // Passphrase rotation expandable row
+  const [showRotateForm, setShowRotateForm] = useState(false);
   const [currentPass, setCurrentPass] = useState('');
   const [newPass, setNewPass] = useState('');
   const [confirmNewPass, setConfirmNewPass] = useState('');
   const [rotating, setRotating] = useState(false);
 
   // Backup export/import
+  const [showExportForm, setShowExportForm] = useState(false);
   const [exportPassphrase, setExportPassphrase] = useState('');
   const [importPassphrase, setImportPassphrase] = useState('');
   const [importFileText, setImportFileText] = useState<string | null>(null);
 
   // Vault deletion
+  const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
   const [deleteConfirmText, setDeleteConfirmText] = useState('');
   const [deleting, setDeleting] = useState(false);
 
-  const handleSaveTimers = async (next: UserPreferences) => {
+  const handleSavePrefs = async (next: UserPreferences) => {
+    setErrorMessage(null);
     setThemePref(next.theme);
     onUpdatePreferences(next);
     try {
@@ -125,7 +120,8 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
       setCurrentPass('');
       setNewPass('');
       setConfirmNewPass('');
-      setStatusMessage('Vault passphrase rotated and re-wrapped successfully.');
+      setShowRotateForm(false);
+      setStatusMessage('Vault passphrase rotated successfully.');
     } catch (err) {
       setErrorMessage(
         err instanceof Error ? err.message : 'Failed to verify current passphrase.'
@@ -156,6 +152,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
       a.click();
       URL.revokeObjectURL(url);
       setExportPassphrase('');
+      setShowExportForm(false);
       await logNonSensitiveSecurityEvent(userId, 'backup_exported').catch(() => {});
       setStatusMessage('Encrypted backup exported.');
     } catch (err) {
@@ -199,109 +196,108 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
     }
   };
 
-  const inputClass =
-    'w-full rounded-xl border border-[#191919]/15 dark:border-[#F4F4F0]/15 bg-[#F5F3E9]/70 dark:bg-[#101110] px-3 py-2 text-sm focus:outline-none focus:ring-1 focus:ring-[#191919] dark:focus:ring-[#B8C9B7]';
+  const underlineInput =
+    'w-full bg-transparent border-b border-[#171D30]/20 pb-2 pt-1 font-mono text-xs text-[#171D30] focus:border-[#304DA8] focus:outline-none';
 
   return (
-    <div className="min-h-screen bg-[#F5F3E9] dark:bg-[#101110] text-[#191919] dark:text-[#F4F4F0]">
-      <header className="border-b border-[#191919]/10 dark:border-[#F4F4F0]/10 bg-[#FDFCF8] dark:bg-[#191B19]">
-        <div className="mx-auto flex max-w-4xl items-center justify-between px-6 py-3.5">
-          <div className="flex items-center gap-4">
-            <button
-              type="button"
-              onClick={onBackToVault}
-              className="inline-flex items-center gap-1.5 text-xs font-medium text-[#777B72] hover:text-[#191919] dark:text-[#A4AAA1] dark:hover:text-[#F4F4F0] cursor-pointer"
-            >
-              <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
-              <span>Back to Vault</span>
-            </button>
-            <LokWordmark size="sm" />
-          </div>
-          <button
-            type="button"
-            onClick={onSignOut}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-[#191919]/12 dark:border-[#F4F4F0]/14 px-3 py-1.5 text-xs font-medium cursor-pointer"
-          >
-            <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
-            <span>Sign Out</span>
-          </button>
-        </div>
-      </header>
+    <div className="h-full overflow-y-auto bg-[#FFFFFF] px-6 py-8 sm:px-12">
+      <div className="mx-auto max-w-2xl space-y-7">
+        {/* Heading + Horizontal Tabs (Slide 13) */}
+        <div className="space-y-4">
+          <h1 className="font-serif text-4xl sm:text-[2.7rem] leading-tight text-[#171D30]">
+            Settings
+          </h1>
 
-      <main className="mx-auto max-w-4xl space-y-6 px-6 py-10">
-        <div>
-          <h1 className="font-serif text-4xl">Vault Settings</h1>
-          <p className="mt-1 text-sm text-[#777B72] dark:text-[#A4AAA1]">
-            Manage security timers, passphrase rotation, encrypted backups, and account session.
-          </p>
+          <div className="flex flex-wrap items-center gap-7 border-b border-[#171D30]/12">
+            {(
+              [
+                { id: 'profile', label: 'Profile' },
+                { id: 'appearance', label: 'Appearance' },
+                { id: 'security', label: 'Security' },
+                { id: 'backups', label: 'Backups' },
+              ] as const
+            ).map((tab) => {
+              const active = activeTab === tab.id;
+              return (
+                <button
+                  key={tab.id}
+                  type="button"
+                  onClick={() => {
+                    setActiveTab(tab.id);
+                    setErrorMessage(null);
+                  }}
+                  className={`pb-2.5 text-xs -mb-px transition-colors cursor-pointer ${
+                    active
+                      ? 'border-b-2 border-[#18213B] font-medium text-[#171D30]'
+                      : 'text-[#5E657A] hover:text-[#171D30]'
+                  }`}
+                >
+                  {tab.label}
+                </button>
+              );
+            })}
+          </div>
         </div>
 
         {statusMessage && (
-          <div className="flex items-center gap-2 rounded-xl border border-[#6A8E68]/40 bg-[#B8C9B7]/25 px-4 py-3 text-xs font-medium">
-            <CheckCircle2 className="h-4 w-4 text-[#4F704D] dark:text-[#B8C9B7]" />
+          <div className="flex items-center gap-2 border-l-2 border-[#304DA8] pl-3 py-1 text-xs text-[#171D30]">
+            <CheckCircle2 className="h-3.5 w-3.5 text-[#304DA8]" aria-hidden="true" />
             <span>{statusMessage}</span>
           </div>
         )}
 
         {errorMessage && (
-          <div className="rounded-xl border border-[#B94A48]/40 bg-[#B94A48]/10 px-4 py-3 text-xs text-[#B94A48]">
+          <div className="border-l-2 border-[#B94A48] pl-3 py-1 text-xs text-[#B94A48]">
             {errorMessage}
           </div>
         )}
 
-        {/* Profile & Theme */}
-        <section className="rounded-2xl border border-[#191919]/10 dark:border-[#F4F4F0]/10 bg-[#FDFCF8] dark:bg-[#191B19] p-6 space-y-4">
-          <div className="flex flex-wrap items-center justify-between gap-4">
-            <div>
-              <h2 className="text-sm font-medium">Account & Theme</h2>
-              <p className="mt-1 text-xs text-[#777B72] dark:text-[#A4AAA1]">
-                {userDisplay.name} · {userDisplay.email} · Connected via {userDisplay.providerLabel}
-              </p>
-            </div>
-            <ThemeSwitcher />
-          </div>
-        </section>
-
-        {/* Timers & Clipboard */}
-        <section className="rounded-2xl border border-[#191919]/10 dark:border-[#F4F4F0]/10 bg-[#FDFCF8] dark:bg-[#191B19] p-6 space-y-4">
-          <h2 className="text-sm font-medium">Auto-Lock & Secret Masking</h2>
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-            <div>
-              <label htmlFor="pref-autolock" className="block text-xs text-[#777B72] dark:text-[#A4AAA1] mb-1">
-                Auto-lock inactivity (minutes)
-              </label>
+        {/* Security Tab (Matches Slide 13 exact rows) */}
+        {activeTab === 'security' && (
+          <div className="divide-y divide-[#171D30]/10">
+            <div className="flex items-center justify-between gap-4 py-5">
+              <div>
+                <div className="text-sm font-medium text-[#171D30]">Auto-lock</div>
+                <div className="mt-0.5 text-xs text-[#5E657A]">
+                  After {preferences.autoLockMinutes} minutes of inactivity
+                </div>
+              </div>
               <select
-                id="pref-autolock"
+                aria-label="Auto-lock inactivity minutes"
                 value={preferences.autoLockMinutes}
                 onChange={(e) =>
-                  handleSaveTimers({
+                  handleSavePrefs({
                     ...preferences,
                     autoLockMinutes: Number(e.target.value),
                   })
                 }
-                className={inputClass}
+                className="bg-transparent text-xs font-medium text-[#304DA8] focus:outline-none cursor-pointer"
               >
                 {[1, 5, 10, 15, 30, 60].map((m) => (
                   <option key={m} value={m}>
-                    {m} minutes
+                    {m} {m === 1 ? 'minute' : 'minutes'}
                   </option>
                 ))}
               </select>
             </div>
-            <div>
-              <label htmlFor="pref-reveal" className="block text-xs text-[#777B72] dark:text-[#A4AAA1] mb-1">
-                Mask revealed passwords after
-              </label>
+
+            <div className="flex items-center justify-between gap-4 py-5">
+              <div>
+                <div className="text-sm font-medium text-[#171D30]">Password reveal</div>
+                <div className="mt-0.5 text-xs text-[#5E657A]">
+                  Hide sensitive fields automatically
+                </div>
+              </div>
               <select
-                id="pref-reveal"
+                aria-label="Password reveal timeout"
                 value={preferences.revealDurationSeconds}
                 onChange={(e) =>
-                  handleSaveTimers({
+                  handleSavePrefs({
                     ...preferences,
                     revealDurationSeconds: Number(e.target.value),
                   })
                 }
-                className={inputClass}
+                className="bg-transparent text-xs font-medium text-[#304DA8] focus:outline-none cursor-pointer"
               >
                 {[10, 20, 30, 60].map((s) => (
                   <option key={s} value={s}>
@@ -310,20 +306,24 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
                 ))}
               </select>
             </div>
-            <div>
-              <label htmlFor="pref-clip" className="block text-xs text-[#777B72] dark:text-[#A4AAA1] mb-1">
-                Attempt clipboard clear after
-              </label>
+
+            <div className="flex items-center justify-between gap-4 py-5">
+              <div>
+                <div className="text-sm font-medium text-[#171D30]">Clipboard clear</div>
+                <div className="mt-0.5 text-xs text-[#5E657A]">
+                  Attempt browser clipboard clear when focused
+                </div>
+              </div>
               <select
-                id="pref-clip"
+                aria-label="Clipboard clear timeout"
                 value={preferences.clipboardClearSeconds}
                 onChange={(e) =>
-                  handleSaveTimers({
+                  handleSavePrefs({
                     ...preferences,
                     clipboardClearSeconds: Number(e.target.value),
                   })
                 }
-                className={inputClass}
+                className="bg-transparent text-xs font-medium text-[#304DA8] focus:outline-none cursor-pointer"
               >
                 {[10, 20, 30, 60].map((s) => (
                   <option key={s} value={s}>
@@ -332,93 +332,272 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
                 ))}
               </select>
             </div>
-          </div>
-          <p className="text-xs text-[#777B72] dark:text-[#A4AAA1]">
-            Clipboard clearing limitation: Browsers only allow web pages to overwrite the clipboard
-            while the tab remains focused; OS-level clipboard history managers cannot be cleared by
-            any web application.
-          </p>
-        </section>
 
-        {/* Passphrase Change */}
-        <section className="rounded-2xl border border-[#191919]/10 dark:border-[#F4F4F0]/10 bg-[#FDFCF8] dark:bg-[#191B19] p-6 space-y-4">
-          <div className="flex items-center gap-2 text-sm font-medium">
-            <KeyRound className="h-4 w-4" aria-hidden="true" />
-            <h2>Change Vault Passphrase</h2>
+            <div className="py-5 space-y-4">
+              <div className="flex items-center justify-between gap-4">
+                <div>
+                  <div className="text-sm font-medium text-[#171D30]">Vault passphrase</div>
+                  <div className="mt-0.5 text-xs text-[#5E657A]">
+                    Change your encryption passphrase
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setShowRotateForm((v) => !v)}
+                  className="inline-flex items-center gap-1 text-xs font-medium text-[#304DA8] hover:underline cursor-pointer"
+                >
+                  <span>{showRotateForm ? 'Close' : 'Change'}</span>
+                  <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
+                </button>
+              </div>
+
+              {showRotateForm && (
+                <form
+                  onSubmit={handleRotatePassphrase}
+                  className="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-2"
+                >
+                  <input
+                    type="password"
+                    required
+                    placeholder="Current passphrase"
+                    value={currentPass}
+                    onChange={(e) => setCurrentPass(e.target.value)}
+                    className={underlineInput}
+                  />
+                  <input
+                    type="password"
+                    required
+                    placeholder="New passphrase (min 10)"
+                    value={newPass}
+                    onChange={(e) => setNewPass(e.target.value)}
+                    className={underlineInput}
+                  />
+                  <input
+                    type="password"
+                    required
+                    placeholder="Confirm new passphrase"
+                    value={confirmNewPass}
+                    onChange={(e) => setConfirmNewPass(e.target.value)}
+                    className={underlineInput}
+                  />
+                  <div className="sm:col-span-3 flex justify-end">
+                    <button
+                      type="submit"
+                      disabled={rotating}
+                      className="rounded-lg bg-[#18213B] px-4 py-2 text-xs font-medium text-[#F6F7FA] hover:bg-[#304DA8] transition-colors cursor-pointer"
+                    >
+                      {rotating ? 'Re-wrapping vault key...' : 'Rotate passphrase'}
+                    </button>
+                  </div>
+                </form>
+              )}
+            </div>
+
+            <div className="py-5 space-y-4">
+              <div className="flex items-center justify-between gap-4">
+                <div>
+                  <div className="text-sm font-medium text-[#171D30]">Encrypted backup</div>
+                  <div className="mt-0.5 text-xs text-[#5E657A]">
+                    Export an encrypted copy of your vault ({items.length} items)
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setShowExportForm((v) => !v)}
+                  className="inline-flex items-center gap-1 text-xs font-medium text-[#304DA8] hover:underline cursor-pointer"
+                >
+                  <span>Export</span>
+                  <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
+                </button>
+              </div>
+
+              {showExportForm && (
+                <form
+                  onSubmit={handleExportBackup}
+                  className="flex flex-wrap items-end gap-4 pt-1"
+                >
+                  <div className="flex-1 min-w-[200px]">
+                    <input
+                      type="password"
+                      required
+                      minLength={10}
+                      placeholder="Backup passphrase (min 10 characters)"
+                      value={exportPassphrase}
+                      onChange={(e) => setExportPassphrase(e.target.value)}
+                      className={underlineInput}
+                    />
+                  </div>
+                  <button
+                    type="submit"
+                    className="rounded-lg bg-[#18213B] px-4 py-2 text-xs font-medium text-[#F6F7FA] hover:bg-[#304DA8] cursor-pointer"
+                  >
+                    Download .lok-backup.json
+                  </button>
+                </form>
+              )}
+            </div>
+
+            {/* Danger Zone */}
+            <div className="py-5 space-y-3">
+              <div className="flex items-center justify-between gap-4">
+                <div>
+                  <div className="text-sm font-medium text-[#B94A48]">Delete vault</div>
+                  <div className="mt-0.5 text-xs text-[#5E657A]">
+                    Permanently erase your encrypted vault and key config
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setShowDeleteConfirm((v) => !v)}
+                  className="text-xs font-medium text-[#B94A48] hover:underline cursor-pointer"
+                >
+                  {showDeleteConfirm ? 'Cancel' : 'Delete ↗'}
+                </button>
+              </div>
+
+              {showDeleteConfirm && (
+                <form onSubmit={handleDeleteVault} className="flex flex-wrap items-end gap-4 pt-1">
+                  <div className="flex-1 min-w-[200px]">
+                    <input
+                      type="text"
+                      placeholder="Type DELETE MY VAULT"
+                      value={deleteConfirmText}
+                      onChange={(e) => setDeleteConfirmText(e.target.value)}
+                      className={underlineInput}
+                    />
+                  </div>
+                  <button
+                    type="submit"
+                    disabled={deleteConfirmText !== 'DELETE MY VAULT' || deleting}
+                    className="rounded-lg bg-[#B94A48] px-4 py-2 text-xs font-medium text-white disabled:opacity-45 cursor-pointer"
+                  >
+                    {deleting ? 'Deleting...' : 'Permanently delete'}
+                  </button>
+                </form>
+              )}
+            </div>
           </div>
-          <form onSubmit={handleRotatePassphrase} className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-            <input
-              type="password"
-              required
-              placeholder="Current passphrase"
-              value={currentPass}
-              onChange={(e) => setCurrentPass(e.target.value)}
-              className={`${inputClass} font-mono`}
-            />
-            <input
-              type="password"
-              required
-              placeholder="New passphrase (min 10 chars)"
-              value={newPass}
-              onChange={(e) => setNewPass(e.target.value)}
-              className={`${inputClass} font-mono`}
-            />
-            <input
-              type="password"
-              required
-              placeholder="Confirm new passphrase"
-              value={confirmNewPass}
-              onChange={(e) => setConfirmNewPass(e.target.value)}
-              className={`${inputClass} font-mono`}
-            />
-            <div className="sm:col-span-3 flex justify-end">
+        )}
+
+        {/* Profile Tab */}
+        {activeTab === 'profile' && (
+          <div className="divide-y divide-[#171D30]/10">
+            <div className="flex items-center justify-between py-5">
+              <div className="text-xs text-[#5E657A]">Account holder</div>
+              <div className="text-sm font-medium text-[#171D30]">{userDisplay.name}</div>
+            </div>
+            {userDisplay.email && (
+              <div className="flex items-center justify-between py-5">
+                <div className="text-xs text-[#5E657A]">Email</div>
+                <div className="font-mono text-xs text-[#171D30]">{userDisplay.email}</div>
+              </div>
+            )}
+            <div className="flex items-center justify-between py-5">
+              <div className="text-xs text-[#5E657A]">Authentication provider</div>
+              <div className="text-xs font-medium uppercase tracking-wider text-[#304DA8]">
+                {userDisplay.providerLabel}
+              </div>
+            </div>
+            <div className="flex items-center justify-between py-5">
+              <div>
+                <div className="text-sm font-medium text-[#171D30]">Account session</div>
+                <div className="mt-0.5 text-xs text-[#5E657A]">
+                  Clears decrypted memory key and signs out
+                </div>
+              </div>
               <button
-                type="submit"
-                disabled={rotating}
-                className="rounded-xl bg-[#191919] dark:bg-[#B8C9B7] px-4 py-2 text-xs font-medium text-[#F5F3E9] dark:text-[#101110] cursor-pointer"
+                type="button"
+                onClick={onSignOut}
+                className="inline-flex items-center gap-1 text-xs font-medium text-[#304DA8] hover:underline cursor-pointer"
               >
-                {rotating ? 'Re-wrapping Vault Key...' : 'Rotate Passphrase'}
+                <span>Sign out</span>
+                <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
               </button>
             </div>
-          </form>
-        </section>
+          </div>
+        )}
 
-        {/* Encrypted Backup Export & Import */}
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          <section className="rounded-2xl border border-[#191919]/10 dark:border-[#F4F4F0]/10 bg-[#FDFCF8] dark:bg-[#191B19] p-6 space-y-3">
-            <div className="flex items-center gap-2 text-sm font-medium">
-              <Download className="h-4 w-4" aria-hidden="true" />
-              <h2>Export Encrypted Backup</h2>
-            </div>
-            <p className="text-xs text-[#777B72] dark:text-[#A4AAA1]">
-              Creates an AES-256-GCM encrypted `.lok-backup.json` file protected by a backup
-              passphrase.
-            </p>
-            <form onSubmit={handleExportBackup} className="space-y-3">
-              <input
-                type="password"
-                required
-                minLength={10}
-                placeholder="Backup passphrase (min 10 chars)"
-                value={exportPassphrase}
-                onChange={(e) => setExportPassphrase(e.target.value)}
-                className={`${inputClass} font-mono`}
-              />
+        {/* Appearance Tab */}
+        {activeTab === 'appearance' && (
+          <div className="divide-y divide-[#171D30]/10">
+            {[
+              {
+                id: 'light' as const,
+                title: 'Editorial light',
+                desc: 'Clean paper white, soft periwinkle, and ink typography',
+              },
+              {
+                id: 'dark' as const,
+                title: 'Midnight dark',
+                desc: 'Low-glare midnight navy workspace surface',
+              },
+              {
+                id: 'system' as const,
+                title: 'Match system',
+                desc: 'Follow your operating system appearance preference',
+              },
+            ].map((opt) => (
               <button
-                type="submit"
-                className="w-full rounded-xl border border-[#191919]/15 dark:border-[#F4F4F0]/15 px-4 py-2 text-xs font-medium hover:bg-[#191919]/5 dark:hover:bg-[#F4F4F0]/5 cursor-pointer"
+                key={opt.id}
+                type="button"
+                onClick={() => handleSavePrefs({ ...preferences, theme: opt.id })}
+                className="flex w-full items-center justify-between py-5 text-left cursor-pointer"
               >
-                Download Encrypted Backup ({items.length} items)
+                <div>
+                  <div className="text-sm font-medium text-[#171D30]">{opt.title}</div>
+                  <div className="mt-0.5 text-xs text-[#5E657A]">{opt.desc}</div>
+                </div>
+                <span
+                  className={`text-xs font-medium ${
+                    themePref === opt.id ? 'text-[#304DA8]' : 'text-[#5E657A]'
+                  }`}
+                >
+                  {themePref === opt.id ? 'Active' : 'Select'}
+                </span>
               </button>
+            ))}
+          </div>
+        )}
+
+        {/* Backups Tab */}
+        {activeTab === 'backups' && (
+          <div className="divide-y divide-[#171D30]/10">
+            <form onSubmit={handleExportBackup} className="py-5 space-y-4">
+              <div>
+                <div className="text-sm font-medium text-[#171D30]">Export encrypted backup</div>
+                <div className="mt-0.5 text-xs text-[#5E657A]">
+                  Generates an AES-256-GCM encrypted `.lok-backup.json` file of all {items.length}{' '}
+                  entries.
+                </div>
+              </div>
+              <div className="flex flex-wrap items-end gap-4">
+                <div className="flex-1 min-w-[200px]">
+                  <input
+                    type="password"
+                    required
+                    minLength={10}
+                    placeholder="Backup passphrase (min 10 chars)"
+                    value={exportPassphrase}
+                    onChange={(e) => setExportPassphrase(e.target.value)}
+                    className={underlineInput}
+                  />
+                </div>
+                <button
+                  type="submit"
+                  className="rounded-lg bg-[#18213B] px-4 py-2 text-xs font-medium text-[#F6F7FA] hover:bg-[#304DA8] cursor-pointer"
+                >
+                  Export ↗
+                </button>
+              </div>
             </form>
-          </section>
 
-          <section className="rounded-2xl border border-[#191919]/10 dark:border-[#F4F4F0]/10 bg-[#FDFCF8] dark:bg-[#191B19] p-6 space-y-3">
-            <div className="flex items-center gap-2 text-sm font-medium">
-              <Upload className="h-4 w-4" aria-hidden="true" />
-              <h2>Import Encrypted Backup</h2>
-            </div>
-            <form onSubmit={handleImportBackup} className="space-y-3">
+            <form onSubmit={handleImportBackup} className="py-5 space-y-4">
+              <div>
+                <div className="text-sm font-medium text-[#171D30]">Import encrypted backup</div>
+                <div className="mt-0.5 text-xs text-[#5E657A]">
+                  Decrypt a `.lok-backup.json` file locally and merge it into your vault.
+                </div>
+              </div>
               <input
                 type="file"
                 accept=".json,.lok-backup.json"
@@ -427,56 +606,30 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
                   if (!file) return;
                   file.text().then(setImportFileText);
                 }}
-                className="block w-full text-xs text-[#777B72] dark:text-[#A4AAA1]"
+                className="block w-full text-xs text-[#5E657A]"
               />
-              <input
-                type="password"
-                required
-                placeholder="Backup passphrase"
-                value={importPassphrase}
-                onChange={(e) => setImportPassphrase(e.target.value)}
-                className={`${inputClass} font-mono`}
-              />
-              <button
-                type="submit"
-                className="w-full rounded-xl border border-[#191919]/15 dark:border-[#F4F4F0]/15 px-4 py-2 text-xs font-medium hover:bg-[#191919]/5 dark:hover:bg-[#F4F4F0]/5 cursor-pointer"
-              >
-                Decrypt & Merge Into Vault
-              </button>
+              <div className="flex flex-wrap items-end gap-4">
+                <div className="flex-1 min-w-[200px]">
+                  <input
+                    type="password"
+                    required
+                    placeholder="Backup passphrase"
+                    value={importPassphrase}
+                    onChange={(e) => setImportPassphrase(e.target.value)}
+                    className={underlineInput}
+                  />
+                </div>
+                <button
+                  type="submit"
+                  className="rounded-lg border border-[#171D30]/15 px-4 py-2 text-xs font-medium text-[#171D30] hover:bg-[#F6F7FA] cursor-pointer"
+                >
+                  Import & merge
+                </button>
+              </div>
             </form>
-          </section>
-        </div>
-
-        {/* Danger Zone */}
-        <section className="rounded-2xl border border-[#B94A48]/35 bg-[#B94A48]/6 p-6 space-y-3">
-          <div className="flex items-center gap-2 text-sm font-medium text-[#B94A48]">
-            <ShieldAlert className="h-4 w-4" aria-hidden="true" />
-            <h2>Delete Encrypted Vault</h2>
           </div>
-          <p className="text-xs text-[#777B72] dark:text-[#A4AAA1]">
-            Permanently deletes your encrypted vault items, collections, and key-wrapping
-            configuration from Supabase. Type <span className="font-mono">DELETE MY VAULT</span>{' '}
-            to confirm.
-          </p>
-          <form onSubmit={handleDeleteVault} className="flex flex-wrap items-center gap-3">
-            <input
-              type="text"
-              placeholder="DELETE MY VAULT"
-              value={deleteConfirmText}
-              onChange={(e) => setDeleteConfirmText(e.target.value)}
-              className="flex-1 min-w-[200px] rounded-xl border border-[#B94A48]/35 bg-[#FDFCF8] dark:bg-[#101110] px-3 py-2 font-mono text-xs"
-            />
-            <button
-              type="submit"
-              disabled={deleteConfirmText !== 'DELETE MY VAULT' || deleting}
-              className="inline-flex items-center gap-1.5 rounded-xl bg-[#B94A48] px-4 py-2 text-xs font-medium text-white disabled:opacity-45 cursor-pointer"
-            >
-              <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
-              <span>{deleting ? 'Deleting...' : 'Permanently Delete Vault'}</span>
-            </button>
-          </form>
-        </section>
-      </main>
+        )}
+      </div>
     </div>
   );
 };

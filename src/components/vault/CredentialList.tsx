@@ -1,14 +1,18 @@
 import React from 'react';
-import { Plus, Search, Star } from 'lucide-react';
+import { ArrowDown, ArrowUp, Plus, Search, Star } from 'lucide-react';
 import type { VaultItem } from '../../types/vault';
-import { ServiceMonogramBadge } from '../branding/LokLogo';
+import { ServiceIcon } from '../branding/LokLogo';
 import { CATEGORY_LABELS } from './VaultSidebar';
+
+export type ListSortMode = 'az' | 'za' | 'recent';
 
 interface CredentialListProps {
   title: string;
   items: VaultItem[];
   selectedId: string | null;
   searchQuery: string;
+  sortMode: ListSortMode;
+  onSortChange: (next: ListSortMode) => void;
   onSearchChange: (value: string) => void;
   onSelect: (item: VaultItem) => void;
   onAddNew: () => void;
@@ -20,46 +24,68 @@ export const CredentialList: React.FC<CredentialListProps> = ({
   items,
   selectedId,
   searchQuery,
+  sortMode,
+  onSortChange,
   onSearchChange,
   onSelect,
   onAddNew,
   isTrash = false,
 }) => {
+  const cycleSort = () => {
+    if (sortMode === 'az') onSortChange('za');
+    else if (sortMode === 'za') onSortChange('recent');
+    else onSortChange('az');
+  };
+
+  const sortLabel =
+    sortMode === 'az' ? 'Name A–Z' : sortMode === 'za' ? 'Name Z–A' : 'Recently updated';
+
   return (
     <section
       aria-label={`${title} list`}
-      className="flex h-full flex-col border-r border-[#191919]/10 dark:border-[#F4F4F0]/10 bg-[#FDFCF8] dark:bg-[#191B19]"
+      className="flex h-full flex-col border-r border-[#171D30]/10 bg-[#FFFFFF]"
     >
-      <div className="border-b border-[#191919]/10 dark:border-[#F4F4F0]/10 p-3 space-y-2.5">
-        <div className="flex items-center justify-between gap-2">
-          <h2 className="text-sm font-medium text-[#191919] dark:text-[#F4F4F0] truncate">
+      <div className="px-4 pt-5 pb-3 space-y-3 border-b border-[#171D30]/8">
+        <div>
+          <h2 className="font-serif text-[1.75rem] leading-none text-[#171D30] truncate">
             {title}
           </h2>
-          <span className="font-mono text-[11px] text-[#777B72] dark:text-[#A4AAA1] tabular-nums">
-            {items.length}
-          </span>
+          <div className="mt-2 flex items-center justify-between text-[11px] text-[#5E657A]">
+            <span className="tabular-nums">
+              {items.length} {items.length === 1 ? 'item' : 'items'}
+            </span>
+            <button
+              type="button"
+              onClick={cycleSort}
+              className="inline-flex items-center gap-1 hover:text-[#171D30] transition-colors cursor-pointer"
+            >
+              <span>{sortLabel}</span>
+              {sortMode === 'za' ? (
+                <ArrowUp className="h-3 w-3" aria-hidden="true" />
+              ) : (
+                <ArrowDown className="h-3 w-3" aria-hidden="true" />
+              )}
+            </button>
+          </div>
         </div>
 
-        <div className="relative">
-          <Search
-            className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#777B72] dark:text-[#A4AAA1]"
-            aria-hidden="true"
-          />
+        <div className="flex items-center gap-2 border-b border-[#171D30]/12 pb-1.5 focus-within:border-[#304DA8]">
+          <Search className="h-3.5 w-3.5 text-[#5E657A] shrink-0" aria-hidden="true" />
           <input
             type="text"
             value={searchQuery}
             onChange={(e) => onSearchChange(e.target.value)}
-            placeholder="Filter this list..."
+            placeholder="Filter this view..."
             aria-label={`Filter ${title}`}
-            className="w-full rounded-lg border border-[#191919]/12 dark:border-[#F4F4F0]/12 bg-[#F5F3E9]/70 dark:bg-[#101110]/70 py-1.5 pl-8 pr-3 text-xs text-[#191919] dark:text-[#F4F4F0] placeholder:text-[#777B72] dark:placeholder:text-[#A4AAA1] focus:outline-none focus:ring-1 focus:ring-[#191919] dark:focus:ring-[#B8C9B7]"
+            className="w-full bg-transparent text-xs text-[#171D30] placeholder:text-[#5E657A]/75 focus:outline-none"
           />
         </div>
       </div>
 
-      <div className="flex-1 overflow-y-auto p-1.5 space-y-0.5">
+      <div className="flex-1 overflow-y-auto px-2 py-2 space-y-0.5">
         {items.length === 0 ? (
           <div className="flex flex-col items-center justify-center px-4 py-14 text-center">
-            <p className="text-xs text-[#777B72] dark:text-[#A4AAA1]">
+            <p className="text-xs text-[#5E657A]">
               {isTrash
                 ? 'Trash is empty.'
                 : searchQuery
@@ -70,10 +96,10 @@ export const CredentialList: React.FC<CredentialListProps> = ({
               <button
                 type="button"
                 onClick={onAddNew}
-                className="mt-3 inline-flex items-center gap-1.5 rounded-lg border border-[#191919]/15 dark:border-[#F4F4F0]/15 px-3 py-1.5 text-xs font-medium hover:bg-[#191919]/5 dark:hover:bg-[#F4F4F0]/5 cursor-pointer"
+                className="mt-3 inline-flex items-center gap-1 text-xs font-medium text-[#304DA8] hover:underline cursor-pointer"
               >
                 <Plus className="h-3.5 w-3.5" aria-hidden="true" />
-                <span>Add Item</span>
+                <span>Add item</span>
               </button>
             )}
           </div>
@@ -92,38 +118,22 @@ export const CredentialList: React.FC<CredentialListProps> = ({
                 key={item.id}
                 type="button"
                 onClick={() => onSelect(item)}
-                className={`w-full flex items-center justify-between gap-2.5 rounded-xl px-2.5 py-2 text-left transition-colors cursor-pointer ${
-                  selected
-                    ? 'bg-[#191919] text-[#F5F3E9] dark:bg-[#B8C9B7] dark:text-[#101110]'
-                    : 'hover:bg-[#191919]/5 dark:hover:bg-[#F4F4F0]/5'
+                className={`w-full flex items-center justify-between gap-2.5 rounded-lg px-2.5 py-2.5 text-left transition-colors cursor-pointer ${
+                  selected ? 'bg-[#DEE3FF]/75' : 'hover:bg-[#F6F7FA]'
                 }`}
               >
                 <div className="flex items-center gap-2.5 min-w-0">
-                  <ServiceMonogramBadge
-                    title={item.title}
-                    category={item.category}
-                    size="sm"
-                  />
+                  <ServiceIcon title={item.title} category={item.category} size="sm" />
                   <div className="min-w-0">
-                    <div className="text-[13px] font-medium truncate">{item.title}</div>
-                    <div
-                      className={`text-[11px] truncate ${
-                        selected
-                          ? 'text-[#F5F3E9]/70 dark:text-[#101110]/70'
-                          : 'text-[#777B72] dark:text-[#A4AAA1]'
-                      }`}
-                    >
-                      {subtitle}
+                    <div className="text-[13px] font-medium text-[#171D30] truncate">
+                      {item.title}
                     </div>
+                    <div className="text-[11px] text-[#5E657A] truncate">{subtitle}</div>
                   </div>
                 </div>
                 {item.favorite && (
                   <Star
-                    className={`h-3.5 w-3.5 shrink-0 ${
-                      selected
-                        ? 'fill-[#B8C9B7] text-[#B8C9B7] dark:fill-[#101110] dark:text-[#101110]'
-                        : 'fill-[#191919] text-[#191919] dark:fill-[#B8C9B7] dark:text-[#B8C9B7]'
-                    }`}
+                    className="h-3 w-3 shrink-0 fill-[#E77A48] text-[#E77A48]"
                     aria-label="Favorited"
                   />
                 )}

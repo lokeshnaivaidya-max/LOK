@@ -6,33 +6,34 @@
     <title>LOK — Lock. Organize. Keep.</title>
     <meta
       name="description"
-      content="LOK — Lock. Organize. Keep. A personal zero-knowledge vault for your passwords, private notes, and everything important."
+      content="LOK — Lock. Organize. Keep. A personal zero-knowledge vault for every password, private note, and digital key."
     />
     <meta property="og:title" content="LOK — Lock. Organize. Keep." />
     <meta
       property="og:description"
-      content="A personal zero-knowledge vault for your passwords, private notes, and everything important."
+      content="A personal zero-knowledge vault for every password, private note, and digital key."
     />
     <meta property="og:type" content="website" />
-    <meta property="og:image" content="/brand/lok-og.svg" />
+    <meta property="og:image" content="/brand/logo.png" />
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:title" content="LOK — Lock. Organize. Keep." />
     <meta
       name="twitter:description"
-      content="A personal zero-knowledge vault for your passwords, private notes, and everything important."
+      content="A personal zero-knowledge vault for every password, private note, and digital key."
     />
-    <meta name="twitter:image" content="/brand/lok-og.svg" />
-    <link rel="icon" type="image/svg+xml" href="/brand/lok-favicon.svg" />
-    <link rel="apple-touch-icon" href="/brand/lok-app-icon.svg" />
-    <meta name="theme-color" content="#F5F3E9" media="(prefers-color-scheme: light)" />
-    <meta name="theme-color" content="#101110" media="(prefers-color-scheme: dark)" />
+    <meta name="twitter:image" content="/brand/logo.png" />
+    <link rel="icon" type="image/png" href="/brand/logo.png" />
+    <link rel="apple-touch-icon" href="/brand/logo.png" />
+    <meta name="theme-color" content="#F6F7FA" />
     <script>
       (function () {
         try {
-          var pref = localStorage.getItem('lok-theme-preference') || 'system';
+          var pref = localStorage.getItem('lok-theme-preference') || 'light';
           var isDark =
             pref === 'dark' ||
-            (pref === 'system' && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
+            (pref === 'system' &&
+              window.matchMedia &&
+              window.matchMedia('(prefers-color-scheme: dark)').matches);
           if (isDark) {
             document.documentElement.classList.add('dark');
           } else {

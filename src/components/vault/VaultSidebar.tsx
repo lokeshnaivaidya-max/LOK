@@ -1,56 +1,44 @@
 import React, { useState } from 'react';
 import {
   Clock,
-  Code2,
-  CreditCard,
-  FileText,
-  FolderPlus,
-  Gamepad2,
-  GraduationCap,
   KeyRound,
-  Landmark,
   Layers,
-  LayoutGrid,
   Lock,
-  Mail,
   Plus,
   Settings,
-  Share2,
   ShieldAlert,
   Sparkles,
   Star,
   Trash2,
-  UserCheck,
-  Wifi,
 } from 'lucide-react';
 import type { BuiltInCategory, CustomCollection, SidebarSection } from '../../types/vault';
 
 export const CATEGORY_LABELS: Record<BuiltInCategory, string> = {
-  email: 'Email Accounts',
-  social: 'Social Media',
-  developer: 'Developer Accounts',
+  email: 'Email',
+  social: 'Social',
+  developer: 'Developer',
   banking: 'Banking',
   cards: 'Cards',
-  wifi: 'Wi-Fi Passwords',
-  api_keys: 'API Keys',
-  college: 'College Accounts',
-  gaming: 'Gaming Accounts',
-  notes: 'Secure Notes',
-  personal: 'Personal Information',
+  wifi: 'Wi-Fi',
+  api_keys: 'API keys',
+  college: 'Education',
+  gaming: 'Gaming',
+  notes: 'Secure notes',
+  personal: 'Personal',
 };
 
-const CATEGORY_ITEMS: Array<{ id: BuiltInCategory; label: string; icon: React.ReactNode }> = [
-  { id: 'email', label: 'Email Accounts', icon: <Mail className="h-4 w-4" /> },
-  { id: 'social', label: 'Social Media', icon: <Share2 className="h-4 w-4" /> },
-  { id: 'developer', label: 'Developer Accounts', icon: <Code2 className="h-4 w-4" /> },
-  { id: 'banking', label: 'Banking', icon: <Landmark className="h-4 w-4" /> },
-  { id: 'cards', label: 'Cards', icon: <CreditCard className="h-4 w-4" /> },
-  { id: 'wifi', label: 'Wi-Fi Passwords', icon: <Wifi className="h-4 w-4" /> },
-  { id: 'api_keys', label: 'API Keys', icon: <KeyRound className="h-4 w-4" /> },
-  { id: 'college', label: 'College Accounts', icon: <GraduationCap className="h-4 w-4" /> },
-  { id: 'gaming', label: 'Gaming Accounts', icon: <Gamepad2 className="h-4 w-4" /> },
-  { id: 'notes', label: 'Secure Notes', icon: <FileText className="h-4 w-4" /> },
-  { id: 'personal', label: 'Personal Information', icon: <UserCheck className="h-4 w-4" /> },
+const CORE_CATEGORIES: Array<{ id: BuiltInCategory; label: string; dotColor: string }> = [
+  { id: 'personal', label: 'Personal', dotColor: '#304DA8' },
+  { id: 'developer', label: 'Developer', dotColor: '#E77A48' },
+  { id: 'wifi', label: 'Wi-Fi', dotColor: '#18213B' },
+  { id: 'notes', label: 'Secure notes', dotColor: '#5E657A' },
+  { id: 'api_keys', label: 'API keys', dotColor: '#E77A48' },
+  { id: 'banking', label: 'Banking', dotColor: '#304DA8' },
+  { id: 'cards', label: 'Cards', dotColor: '#18213B' },
+  { id: 'college', label: 'Education', dotColor: '#304DA8' },
+  { id: 'email', label: 'Email', dotColor: '#5E657A' },
+  { id: 'social', label: 'Social', dotColor: '#E77A48' },
+  { id: 'gaming', label: 'Gaming', dotColor: '#5E657A' },
 ];
 
 interface VaultSidebarProps {
@@ -69,7 +57,6 @@ interface VaultSidebarProps {
   };
   onLockVault: () => void;
   onOpenSettings: () => void;
-  isPreviewMode?: boolean;
 }
 
 export const VaultSidebar: React.FC<VaultSidebarProps> = ({
@@ -80,10 +67,10 @@ export const VaultSidebar: React.FC<VaultSidebarProps> = ({
   counts,
   onLockVault,
   onOpenSettings,
-  isPreviewMode = false,
 }) => {
   const [addingCollection, setAddingCollection] = useState(false);
   const [newCollectionName, setNewCollectionName] = useState('');
+  const [showAllCats, setShowAllCats] = useState(false);
 
   const handleCreateSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -97,130 +84,87 @@ export const VaultSidebar: React.FC<VaultSidebarProps> = ({
   const navBtnClass = (active: boolean) =>
     `w-full flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg text-[13px] transition-colors cursor-pointer ${
       active
-        ? 'bg-[#191919] text-[#F5F3E9] dark:bg-[#B8C9B7] dark:text-[#101110] font-medium'
-        : 'text-[#191919]/80 dark:text-[#F4F4F0]/80 hover:bg-[#191919]/6 dark:hover:bg-[#F4F4F0]/6'
+        ? 'bg-[#DEE3FF] text-[#171D30] font-medium'
+        : 'text-[#171D30]/80 hover:bg-[#171D30]/5'
     }`;
+
+  const visibleCategories = CORE_CATEGORIES.filter(
+    (c, idx) => showAllCats || idx < 5 || activeSection === c.id
+  );
 
   return (
     <aside
       aria-label="Vault navigation"
-      className="flex h-full flex-col justify-between border-r border-[#191919]/10 dark:border-[#F4F4F0]/10 bg-[#F5F3E9]/75 dark:bg-[#141614] px-3 py-3 overflow-y-auto"
+      className="flex h-full flex-col justify-between border-r border-[#171D30]/10 bg-[#F6F7FA] px-3 py-4 overflow-y-auto"
     >
-      <div className="space-y-5">
-        <div className="space-y-0.5">
-          <button
-            type="button"
-            onClick={() => onSelectSection('overview')}
-            className={navBtnClass(activeSection === 'overview')}
-          >
-            <span className="inline-flex items-center gap-2 truncate">
-              <LayoutGrid className="h-4 w-4 shrink-0" aria-hidden="true" />
-              <span className="truncate">Overview</span>
-            </span>
-          </button>
-          <button
-            type="button"
-            onClick={() => onSelectSection('all')}
-            className={navBtnClass(activeSection === 'all')}
-          >
-            <span className="inline-flex items-center gap-2 truncate">
-              <Layers className="h-4 w-4 shrink-0" aria-hidden="true" />
-              <span className="truncate">All Items</span>
-            </span>
-            <span className="font-mono text-[11px] opacity-65 tabular-nums">{counts.all}</span>
-          </button>
-          <button
-            type="button"
-            onClick={() => onSelectSection('favorites')}
-            className={navBtnClass(activeSection === 'favorites')}
-          >
-            <span className="inline-flex items-center gap-2 truncate">
-              <Star className="h-4 w-4 shrink-0" aria-hidden="true" />
-              <span className="truncate">Favorites</span>
-            </span>
-            <span className="font-mono text-[11px] opacity-65 tabular-nums">{counts.favorites}</span>
-          </button>
-          <button
-            type="button"
-            onClick={() => onSelectSection('recent')}
-            className={navBtnClass(activeSection === 'recent')}
-          >
-            <span className="inline-flex items-center gap-2 truncate">
-              <Clock className="h-4 w-4 shrink-0" aria-hidden="true" />
-              <span className="truncate">Recently Added</span>
-            </span>
-            <span className="font-mono text-[11px] opacity-65 tabular-nums">{counts.recent}</span>
-          </button>
-        </div>
-
+      <div className="space-y-6">
+        {/* WORKSPACE */}
         <div>
-          <p className="px-2.5 pb-1.5 text-[11px] font-medium text-[#777B72] dark:text-[#A4AAA1]">
-            Categories
+          <p className="px-2.5 pb-1.5 text-[10px] font-medium tracking-[0.14em] uppercase text-[#5E657A]">
+            Workspace
           </p>
           <div className="space-y-0.5">
-            {CATEGORY_ITEMS.map((cat) => (
-              <button
-                key={cat.id}
-                type="button"
-                onClick={() => onSelectSection(cat.id)}
-                className={navBtnClass(activeSection === cat.id)}
-              >
-                <span className="inline-flex items-center gap-2 truncate">
-                  <span className="shrink-0 opacity-80" aria-hidden="true">
-                    {cat.icon}
-                  </span>
-                  <span className="truncate">{cat.label}</span>
+            <button
+              type="button"
+              onClick={() => onSelectSection('all')}
+              className={navBtnClass(activeSection === 'all')}
+            >
+              <span className="inline-flex items-center gap-2 truncate">
+                <Layers className="h-3.5 w-3.5 shrink-0 text-[#304DA8]" aria-hidden="true" />
+                <span className="truncate">All items</span>
+              </span>
+              <span className="font-mono text-[11px] text-[#5E657A] tabular-nums">
+                {counts.all}
+              </span>
+            </button>
+            <button
+              type="button"
+              onClick={() => onSelectSection('favorites')}
+              className={navBtnClass(activeSection === 'favorites')}
+            >
+              <span className="inline-flex items-center gap-2 truncate">
+                <Star className="h-3.5 w-3.5 shrink-0 text-[#5E657A]" aria-hidden="true" />
+                <span className="truncate">Favorites</span>
+              </span>
+              {counts.favorites > 0 && (
+                <span className="font-mono text-[11px] text-[#5E657A] tabular-nums">
+                  {counts.favorites}
                 </span>
-                {counts.byCategory[cat.id] > 0 && (
-                  <span className="font-mono text-[11px] opacity-65 tabular-nums">
-                    {counts.byCategory[cat.id]}
-                  </span>
-                )}
-              </button>
-            ))}
+              )}
+            </button>
+            <button
+              type="button"
+              onClick={() => onSelectSection('recent')}
+              className={navBtnClass(activeSection === 'recent')}
+            >
+              <span className="inline-flex items-center gap-2 truncate">
+                <Clock className="h-3.5 w-3.5 shrink-0 text-[#5E657A]" aria-hidden="true" />
+                <span className="truncate">Recently added</span>
+              </span>
+            </button>
           </div>
         </div>
 
+        {/* COLLECTIONS */}
         <div>
           <div className="flex items-center justify-between px-2.5 pb-1.5">
-            <p className="text-[11px] font-medium text-[#777B72] dark:text-[#A4AAA1]">
-              Custom Collections
+            <p className="text-[10px] font-medium tracking-[0.14em] uppercase text-[#5E657A]">
+              Collections
             </p>
             <button
               type="button"
-              onClick={() => setAddingCollection((v) => !v)}
-              aria-label="Create custom collection"
-              className="rounded p-1 text-[#777B72] hover:bg-[#191919]/8 hover:text-[#191919] dark:text-[#A4AAA1] dark:hover:bg-[#F4F4F0]/10 dark:hover:text-[#F4F4F0] cursor-pointer"
+              onClick={() => setShowAllCats((v) => !v)}
+              className="text-[10px] text-[#304DA8] hover:underline cursor-pointer"
             >
-              <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+              {showAllCats ? 'Less' : 'All'}
             </button>
           </div>
 
-          {addingCollection && (
-            <form onSubmit={handleCreateSubmit} className="mb-2 px-1">
-              <div className="flex items-center gap-1">
-                <input
-                  type="text"
-                  value={newCollectionName}
-                  onChange={(e) => setNewCollectionName(e.target.value)}
-                  placeholder="Collection name"
-                  aria-label="Collection name"
-                  className="w-full rounded-md border border-[#191919]/15 dark:border-[#F4F4F0]/15 bg-[#FDFCF8] dark:bg-[#191B19] px-2 py-1 text-xs text-[#191919] dark:text-[#F4F4F0] focus:outline-none focus:ring-1 focus:ring-[#191919] dark:focus:ring-[#B8C9B7]"
-                  autoFocus
-                />
-                <button
-                  type="submit"
-                  className="rounded-md bg-[#191919] dark:bg-[#B8C9B7] px-2 py-1 text-[11px] font-medium text-[#F5F3E9] dark:text-[#101110] cursor-pointer"
-                >
-                  Add
-                </button>
-              </div>
-            </form>
-          )}
-
           <div className="space-y-0.5">
-            {collections.map((col) => {
+            {collections.map((col, idx) => {
               const key: SidebarSection = `collection:${col.id}`;
+              const dotColor =
+                idx % 3 === 0 ? '#304DA8' : idx % 3 === 1 ? '#E77A48' : '#18213B';
               return (
                 <button
                   key={col.id}
@@ -228,87 +172,155 @@ export const VaultSidebar: React.FC<VaultSidebarProps> = ({
                   onClick={() => onSelectSection(key)}
                   className={navBtnClass(activeSection === key)}
                 >
-                  <span className="inline-flex items-center gap-2 truncate">
-                    <FolderPlus className="h-4 w-4 shrink-0 opacity-80" aria-hidden="true" />
+                  <span className="inline-flex items-center gap-2.5 truncate">
+                    <span
+                      className="h-1.5 w-1.5 rounded-full shrink-0"
+                      style={{ backgroundColor: dotColor }}
+                      aria-hidden="true"
+                    />
                     <span className="truncate">{col.name}</span>
                   </span>
-                  <span className="font-mono text-[11px] opacity-65 tabular-nums">
+                  <span className="font-mono text-[11px] text-[#5E657A] tabular-nums">
                     {counts.byCollection[col.id] ?? 0}
                   </span>
                 </button>
               );
             })}
-          </div>
-        </div>
 
-        <div>
-          <p className="px-2.5 pb-1.5 text-[11px] font-medium text-[#777B72] dark:text-[#A4AAA1]">
-            Tools
-          </p>
-          <div className="space-y-0.5">
-            <button
-              type="button"
-              onClick={() => onSelectSection('generator')}
-              className={navBtnClass(activeSection === 'generator')}
-            >
-              <span className="inline-flex items-center gap-2 truncate">
-                <Sparkles className="h-4 w-4 shrink-0" aria-hidden="true" />
-                <span className="truncate">Password Generator</span>
-              </span>
-            </button>
-            <button
-              type="button"
-              onClick={() => onSelectSection('security')}
-              className={navBtnClass(activeSection === 'security')}
-            >
-              <span className="inline-flex items-center gap-2 truncate">
-                <ShieldAlert className="h-4 w-4 shrink-0" aria-hidden="true" />
-                <span className="truncate">Security Center</span>
-              </span>
-              {counts.weakOrReused > 0 && (
-                <span className="font-mono text-[11px] opacity-75 tabular-nums">
-                  {counts.weakOrReused}
+            {visibleCategories.map((cat) => (
+              <button
+                key={cat.id}
+                type="button"
+                onClick={() => onSelectSection(cat.id)}
+                className={navBtnClass(activeSection === cat.id)}
+              >
+                <span className="inline-flex items-center gap-2.5 truncate">
+                  <span
+                    className="h-1.5 w-1.5 rounded-full shrink-0"
+                    style={{ backgroundColor: cat.dotColor }}
+                    aria-hidden="true"
+                  />
+                  <span className="truncate">{cat.label}</span>
                 </span>
-              )}
-            </button>
-            <button
-              type="button"
-              onClick={() => onSelectSection('trash')}
-              className={navBtnClass(activeSection === 'trash')}
-            >
-              <span className="inline-flex items-center gap-2 truncate">
-                <Trash2 className="h-4 w-4 shrink-0" aria-hidden="true" />
-                <span className="truncate">Trash</span>
-              </span>
-              {counts.trash > 0 && (
-                <span className="font-mono text-[11px] opacity-65 tabular-nums">
-                  {counts.trash}
-                </span>
-              )}
-            </button>
+                {counts.byCategory[cat.id] > 0 && (
+                  <span className="font-mono text-[11px] text-[#5E657A] tabular-nums">
+                    {counts.byCategory[cat.id]}
+                  </span>
+                )}
+              </button>
+            ))}
           </div>
         </div>
       </div>
 
-      <div className="mt-6 pt-3 border-t border-[#191919]/10 dark:border-[#F4F4F0]/10 space-y-0.5">
+      {/* Bottom Tools & Actions */}
+      <div className="mt-6 pt-3 border-t border-[#171D30]/10 space-y-0.5">
+        <button
+          type="button"
+          onClick={() => onSelectSection('generator')}
+          className={navBtnClass(activeSection === 'generator')}
+        >
+          <span className="inline-flex items-center gap-2 truncate">
+            <Sparkles className="h-3.5 w-3.5 shrink-0 text-[#5E657A]" aria-hidden="true" />
+            <span className="truncate">Password generator</span>
+          </span>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => onSelectSection('security')}
+          className={navBtnClass(activeSection === 'security')}
+        >
+          <span className="inline-flex items-center gap-2 truncate">
+            <ShieldAlert className="h-3.5 w-3.5 shrink-0 text-[#5E657A]" aria-hidden="true" />
+            <span className="truncate">Security center</span>
+          </span>
+          {counts.weakOrReused > 0 && (
+            <span className="font-mono text-[11px] text-[#E77A48] tabular-nums">
+              {counts.weakOrReused}
+            </span>
+          )}
+        </button>
+
+        {counts.trash > 0 || activeSection === 'trash' ? (
+          <button
+            type="button"
+            onClick={() => onSelectSection('trash')}
+            className={navBtnClass(activeSection === 'trash')}
+          >
+            <span className="inline-flex items-center gap-2 truncate">
+              <Trash2 className="h-3.5 w-3.5 shrink-0 text-[#5E657A]" aria-hidden="true" />
+              <span className="truncate">Trash</span>
+            </span>
+            <span className="font-mono text-[11px] text-[#5E657A] tabular-nums">
+              {counts.trash}
+            </span>
+          </button>
+        ) : null}
+
         <button
           type="button"
           onClick={onOpenSettings}
           className={navBtnClass(activeSection === 'settings')}
         >
           <span className="inline-flex items-center gap-2 truncate">
-            <Settings className="h-4 w-4 shrink-0" aria-hidden="true" />
+            <Settings className="h-3.5 w-3.5 shrink-0 text-[#5E657A]" aria-hidden="true" />
             <span className="truncate">Settings</span>
           </span>
         </button>
+
         <button
           type="button"
           onClick={onLockVault}
-          className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-lg text-[13px] text-[#191919]/80 dark:text-[#F4F4F0]/80 hover:bg-[#191919]/8 dark:hover:bg-[#F4F4F0]/8 transition-colors cursor-pointer"
+          className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-lg text-[13px] text-[#171D30]/80 hover:bg-[#171D30]/5 transition-colors cursor-pointer"
         >
-          <Lock className="h-4 w-4 shrink-0" aria-hidden="true" />
-          <span className="truncate">{isPreviewMode ? 'Reset Preview' : 'Lock Vault'}</span>
+          <Lock className="h-3.5 w-3.5 shrink-0 text-[#5E657A]" aria-hidden="true" />
+          <span className="truncate">Lock vault</span>
         </button>
+
+        {addingCollection ? (
+          <form onSubmit={handleCreateSubmit} className="pt-2 px-1 space-y-1.5">
+            <div className="flex items-center gap-1.5 border-b border-[#304DA8] pb-1">
+              <KeyRound className="h-3 w-3 text-[#304DA8] shrink-0" aria-hidden="true" />
+              <input
+                type="text"
+                value={newCollectionName}
+                onChange={(e) => setNewCollectionName(e.target.value)}
+                placeholder="Collection name"
+                aria-label="Collection name"
+                className="w-full bg-transparent text-xs text-[#171D30] focus:outline-none"
+                autoFocus
+              />
+            </div>
+            <div className="flex items-center justify-end gap-2 text-[11px]">
+              <button
+                type="button"
+                onClick={() => {
+                  setAddingCollection(false);
+                  setNewCollectionName('');
+                }}
+                className="text-[#5E657A] hover:text-[#171D30] cursor-pointer"
+              >
+                Cancel
+              </button>
+              <button
+                type="submit"
+                className="font-medium text-[#304DA8] hover:underline cursor-pointer"
+              >
+                Create
+              </button>
+            </div>
+          </form>
+        ) : (
+          <button
+            type="button"
+            onClick={() => setAddingCollection(true)}
+            className="w-full flex items-center gap-2 px-2.5 pt-2.5 pb-1 text-[12px] font-medium text-[#304DA8] hover:text-[#18213B] cursor-pointer"
+          >
+            <Plus className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+            <span>Create collection</span>
+          </button>
+        )}
       </div>
     </aside>
   );

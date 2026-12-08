@@ -31,10 +31,9 @@ import { AuthCallbackPage } from './components/auth/AuthCallbackPage';
 import { OnboardingPage } from './components/vault/OnboardingPage';
 import { VaultUnlockPage } from './components/vault/VaultUnlockPage';
 import { VaultDashboard } from './components/vault/VaultDashboard';
-import { SettingsPage } from './components/vault/SettingsPage';
 
 const DEFAULT_PREFERENCES: UserPreferences = {
-  theme: 'system',
+  theme: 'light',
   autoLockMinutes: 10,
   revealDurationSeconds: 20,
   clipboardClearSeconds: 30,
@@ -308,7 +307,7 @@ function LokApplicationShell() {
   if (pathname === '/vault' || pathname === '/settings') {
     if (!authReady) {
       return (
-        <div className="min-h-screen bg-[#F5F3E9] dark:bg-[#101110] flex items-center justify-center text-xs text-[#777B72]">
+        <div className="min-h-screen bg-[#F6F7FA] flex items-center justify-center text-xs text-[#5E657A]">
           Checking session...
         </div>
       );
@@ -318,7 +317,7 @@ function LokApplicationShell() {
     }
     if (!configLoaded) {
       return (
-        <div className="min-h-screen bg-[#F5F3E9] dark:bg-[#101110] flex items-center justify-center text-xs text-[#777B72]">
+        <div className="min-h-screen bg-[#DEE3FF] flex items-center justify-center text-xs text-[#5E657A]">
           Loading encrypted vault configuration...
         </div>
       );
@@ -353,15 +352,20 @@ function LokApplicationShell() {
       );
     }
 
-    if (pathname === '/settings') {
-      return (
-        <SettingsPage
+    return (
+      <div className="h-screen overflow-hidden">
+        <VaultDashboard
           userId={session.user.id}
-          userDisplay={userDisplay}
           config={vaultConfig}
           items={items}
           collections={collections}
           preferences={preferences}
+          syncStatus={syncStatus}
+          userDisplay={userDisplay}
+          initialSection={pathname === '/settings' ? 'settings' : 'all'}
+          onSaveItem={handleSaveItem}
+          onDeleteItemPermanently={handleDeletePermanently}
+          onCreateCollection={handleCreateCollection}
           onUpdatePreferences={setPreferences}
           onRotateConfig={(nextCfg, nextKey) => {
             setVaultConfig(nextCfg);
@@ -374,24 +378,7 @@ function LokApplicationShell() {
             navigate('/onboarding', true);
           }}
           onSignOut={handleSignOut}
-          onBackToVault={() => navigate('/vault')}
-        />
-      );
-    }
-
-    return (
-      <div className="h-screen overflow-hidden">
-        <VaultDashboard
-          items={items}
-          collections={collections}
-          preferences={preferences}
-          syncStatus={syncStatus}
-          userDisplay={userDisplay}
-          onSaveItem={handleSaveItem}
-          onDeleteItemPermanently={handleDeletePermanently}
-          onCreateCollection={handleCreateCollection}
           onLockVault={clearMemoryVault}
-          onOpenSettings={() => navigate('/settings')}
           onRetrySync={() => loadAndDecryptVault(vek, session.user.id)}
         />
       </div>

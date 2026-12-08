@@ -1,193 +1,111 @@
 import React from 'react';
-import { motion } from 'motion/react';
+import {
+  Code2,
+  CreditCard,
+  FileText,
+  Gamepad2,
+  Globe,
+  GraduationCap,
+  KeyRound,
+  Landmark,
+  Mail,
+  Shield,
+  UserCheck,
+  Wifi,
+} from 'lucide-react';
 import type { BuiltInCategory } from '../../types/vault';
 
-interface MonogramProps {
-  size?: number;
+interface LokBrandLogoProps {
+  size?: 'xs' | 'sm' | 'md' | 'lg';
+  surface?: 'light' | 'dark';
   className?: string;
-  animated?: boolean;
-  locked?: boolean;
 }
 
-export const LokMonogram: React.FC<MonogramProps> = ({
-  size = 32,
-  className = '',
-  animated = false,
-  locked = true,
-}) => {
-  return (
-    <svg
-      width={size}
-      height={size}
-      viewBox="0 0 64 64"
-      fill="none"
-      className={className}
-      aria-hidden="true"
-    >
-      <rect
-        x="4"
-        y="4"
-        width="56"
-        height="56"
-        rx="14"
-        className="fill-[#FDFCF8] dark:fill-[#191B19] stroke-[#191919] dark:stroke-[#F4F4F0]"
-        strokeWidth="3"
-      />
-      <path
-        d="M21 18V44H43"
-        className="stroke-[#191919] dark:stroke-[#F4F4F0]"
-        strokeWidth="4.25"
-        strokeLinecap="square"
-        strokeLinejoin="miter"
-      />
-      <motion.g
-        initial={false}
-        animate={
-          animated
-            ? {
-                rotate: locked ? 0 : 90,
-                scale: locked ? 1 : 1.06,
-              }
-            : undefined
-        }
-        transition={{ type: 'spring', stiffness: 260, damping: 24 }}
-        style={{ transformOrigin: '38px 27px' }}
-      >
-        <circle
-          cx="38"
-          cy="27"
-          r="7.8"
-          className="fill-[#B8C9B7] stroke-[#191919] dark:stroke-[#101110]"
-          strokeWidth="2.2"
-        />
-        <circle cx="38" cy="25.6" r="2.1" className="fill-[#191919] dark:fill-[#101110]" />
-        <path
-          d="M36.7 27.1L36.2 31.1H39.8L39.3 27.1Z"
-          className="fill-[#191919] dark:fill-[#101110]"
-        />
-      </motion.g>
-    </svg>
-  );
-};
-
-interface WordmarkProps {
-  className?: string;
-  showCaption?: boolean;
-  size?: 'sm' | 'md' | 'lg';
-  animated?: boolean;
-  locked?: boolean;
-}
-
-export const LokWordmark: React.FC<WordmarkProps> = ({
-  className = '',
-  showCaption = false,
+/**
+ * Renders the official user-uploaded LOK brand logo asset strictly preserving
+ * its original aspect ratio, proportions, colors, typography, and artwork.
+ */
+export const LokBrandLogo: React.FC<LokBrandLogoProps> = ({
   size = 'md',
-  animated = false,
-  locked = true,
+  surface = 'light',
+  className = '',
 }) => {
-  const heightClass = size === 'sm' ? 'h-6' : size === 'lg' ? 'h-10' : 'h-7';
-  const textClass =
-    size === 'sm'
-      ? 'text-[1.4rem]'
-      : size === 'lg'
-        ? 'text-[2.2rem]'
-        : 'text-[1.65rem]';
-  const oSize = size === 'sm' ? 18 : size === 'lg' ? 28 : 21;
+  const dimensionClass =
+    size === 'xs'
+      ? 'h-8 w-8'
+      : size === 'sm'
+        ? 'h-9 w-9'
+        : size === 'lg'
+          ? 'h-14 w-14'
+          : 'h-10 w-10';
+
+  const containerClass =
+    surface === 'dark'
+      ? 'bg-white rounded-lg p-0.5 ring-1 ring-white/25'
+      : 'bg-white rounded-lg p-0.5 border border-[#171D30]/8';
 
   return (
-    <span className={`inline-flex items-center gap-2.5 whitespace-nowrap shrink-0 ${className}`}>
-      <LokMonogram
-        size={size === 'sm' ? 26 : size === 'lg' ? 38 : 30}
-        animated={animated}
-        locked={locked}
+    <span className={`inline-flex items-center shrink-0 select-none ${containerClass} ${className}`}>
+      <img
+        src="/brand/logo.png"
+        alt="LOK"
+        className={`${dimensionClass} aspect-square object-contain block`}
+        draggable={false}
       />
-      <span className="inline-flex flex-col leading-none">
-        <span
-          className={`inline-flex items-center font-serif tracking-[0.14em] text-[#191919] dark:text-[#F4F4F0] select-none ${heightClass} ${textClass}`}
-        >
-          <span>L</span>
-          <motion.svg
-            width={oSize}
-            height={oSize}
-            viewBox="0 0 32 32"
-            fill="none"
-            className="mx-[0.04em] -mt-[0.05em]"
-            aria-hidden="true"
-            animate={animated ? { rotate: locked ? 0 : 45 } : undefined}
-            transition={{ type: 'spring', stiffness: 220, damping: 22 }}
-          >
-            <circle
-              cx="16"
-              cy="16"
-              r="12.5"
-              className="stroke-[#191919] dark:stroke-[#F4F4F0]"
-              strokeWidth="2.3"
-            />
-            <circle
-              cx="16"
-              cy="16"
-              r="8.8"
-              className="stroke-[#777B72] dark:stroke-[#B8C9B7]"
-              strokeWidth="1"
-              strokeDasharray="3 2"
-            />
-            <circle cx="16" cy="14.3" r="2.3" className="fill-[#191919] dark:fill-[#B8C9B7]" />
-            <path
-              d="M14.7 16.1L14.1 20.5H17.9L17.3 16.1Z"
-              className="fill-[#191919] dark:fill-[#B8C9B7]"
-            />
-          </motion.svg>
-          <span>K</span>
-        </span>
-        {showCaption && (
-          <span className="mt-1 text-[10px] tracking-[0.16em] uppercase text-[#777B72] dark:text-[#A4AAA1]">
-            Lock. Organize. Keep.
-          </span>
-        )}
-      </span>
     </span>
   );
 };
 
-const CATEGORY_SWATCH: Record<BuiltInCategory, string> = {
-  email: 'bg-[#E5EAE4] text-[#191919] dark:bg-[#232A23] dark:text-[#B8C9B7]',
-  social: 'bg-[#EAE7F5] text-[#191919] dark:bg-[#262433] dark:text-[#C9C4E8]',
-  developer: 'bg-[#E6E5DC] text-[#191919] dark:bg-[#232522] dark:text-[#F4F4F0]',
-  banking: 'bg-[#E5EAE4] text-[#191919] dark:bg-[#232A23] dark:text-[#B8C9B7]',
-  cards: 'bg-[#EAE7F5] text-[#191919] dark:bg-[#262433] dark:text-[#C9C4E8]',
-  wifi: 'bg-[#E5EAE4] text-[#191919] dark:bg-[#232A23] dark:text-[#B8C9B7]',
-  api_keys: 'bg-[#E6E5DC] text-[#191919] dark:bg-[#232522] dark:text-[#F4F4F0]',
-  college: 'bg-[#EAE7F5] text-[#191919] dark:bg-[#262433] dark:text-[#C9C4E8]',
-  gaming: 'bg-[#E6E5DC] text-[#191919] dark:bg-[#232522] dark:text-[#F4F4F0]',
-  notes: 'bg-[#ECE9DC] text-[#191919] dark:bg-[#252623] dark:text-[#F4F4F0]',
-  personal: 'bg-[#E5EAE4] text-[#191919] dark:bg-[#232A23] dark:text-[#B8C9B7]',
-};
-
-export const ServiceMonogramBadge: React.FC<{
+export const ServiceIcon: React.FC<{
   title: string;
   category: BuiltInCategory;
   size?: 'sm' | 'md' | 'lg';
 }> = ({ title, category, size = 'md' }) => {
-  const cleaned = title.trim();
-  const words = cleaned.split(/\s+/).filter(Boolean);
-  const initials =
-    words.length >= 2
-      ? `${words[0][0]}${words[1][0]}`.toUpperCase()
-      : cleaned.slice(0, 2).toUpperCase() || 'LK';
-
-  const dimensions =
+  const lower = title.toLowerCase();
+  const boxClass =
     size === 'sm'
-      ? 'h-8 w-8 text-xs rounded-lg'
+      ? 'h-7 w-7 rounded-md'
       : size === 'lg'
-        ? 'h-12 w-12 text-base rounded-xl'
-        : 'h-9 w-9 text-xs rounded-lg';
+        ? 'h-11 w-11 rounded-lg'
+        : 'h-8 w-8 rounded-md';
+  const iconClass = size === 'sm' ? 'h-3.5 w-3.5' : size === 'lg' ? 'h-5 w-5' : 'h-4 w-4';
+
+  const swatch =
+    lower.includes('github') || category === 'developer'
+      ? 'bg-[#18213B] text-[#F6F7FA]'
+      : category === 'api_keys'
+        ? 'bg-[#FCE0CC] text-[#E77A48]'
+        : category === 'wifi'
+          ? 'bg-[#DEE3FF] text-[#304DA8]'
+          : category === 'social'
+            ? 'bg-[#FCE0CC] text-[#E77A48]'
+            : category === 'banking' || category === 'cards'
+              ? 'bg-[#DEE3FF] text-[#18213B]'
+              : category === 'notes'
+                ? 'bg-[#F6F7FA] text-[#5E657A] border border-[#171D30]/12'
+                : 'bg-[#DEE3FF] text-[#304DA8]';
+
+  const glyph = (() => {
+    if (lower.includes('github') || category === 'developer') return <Code2 className={iconClass} />;
+    if (category === 'api_keys') return <KeyRound className={iconClass} />;
+    if (category === 'wifi') return <Wifi className={iconClass} />;
+    if (category === 'email') return <Mail className={iconClass} />;
+    if (category === 'banking') return <Landmark className={iconClass} />;
+    if (category === 'cards') return <CreditCard className={iconClass} />;
+    if (category === 'college') return <GraduationCap className={iconClass} />;
+    if (category === 'gaming') return <Gamepad2 className={iconClass} />;
+    if (category === 'notes') return <FileText className={iconClass} />;
+    if (category === 'personal') return <UserCheck className={iconClass} />;
+    if (category === 'social') return <Globe className={iconClass} />;
+    return <Shield className={iconClass} />;
+  })();
 
   return (
     <span
-      className={`inline-flex shrink-0 items-center justify-center font-mono font-medium tracking-tight border border-[#191919]/10 dark:border-[#F4F4F0]/12 ${CATEGORY_SWATCH[category]} ${dimensions}`}
+      className={`inline-flex shrink-0 items-center justify-center ${boxClass} ${swatch}`}
       aria-hidden="true"
     >
-      {initials}
+      {glyph}
     </span>
   );
 };
