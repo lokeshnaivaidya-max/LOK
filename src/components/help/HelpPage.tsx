@@ -27,37 +27,38 @@ export const HelpPage: React.FC<HelpPageProps> = ({
 
   return (
     <div className="min-h-screen bg-[#F6F7FA] dark:bg-[#060606] text-[#171D30] dark:text-[#F4F4F5] flex flex-col">
-      <header className="mx-auto flex w-full max-w-6xl items-center justify-between px-6 pt-7 pb-4 lg:px-8">
-        <div className="flex items-center gap-5">
-          <a
-            href="/"
-            onClick={(e) => handleLink(e, '/')}
-            aria-label="LOK home"
-            className="cursor-pointer"
-          >
-            <LokBrandLogo size="sm" surface="light" />
-          </a>
-          <a
-            href="/"
-            onClick={(e) => handleLink(e, '/')}
-            className="inline-flex items-center gap-1.5 text-xs text-[#5E657A] dark:text-[#A1A1AA] hover:text-[#171D30] dark:hover:text-[#F4F4F5] transition-colors cursor-pointer"
-          >
-            <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
-            <span>Back to LOK</span>
-          </a>
-        </div>
+      <div className="relative z-20 bg-[#F6F7FA] dark:bg-[#060606] flex-1 flex flex-col">
+        <header className="mx-auto flex w-full max-w-6xl items-center justify-between px-6 pt-7 pb-4 lg:px-8">
+          <div className="flex items-center gap-5">
+            <a
+              href="/"
+              onClick={(e) => handleLink(e, '/')}
+              aria-label="LOK home"
+              className="cursor-pointer"
+            >
+              <LokBrandLogo size="sm" surface="light" />
+            </a>
+            <a
+              href="/"
+              onClick={(e) => handleLink(e, '/')}
+              className="inline-flex items-center gap-1.5 text-xs text-[#5E657A] dark:text-[#A1A1AA] hover:text-[#171D30] dark:hover:text-[#F4F4F5] transition-colors cursor-pointer"
+            >
+              <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>Back to LOK</span>
+            </a>
+          </div>
 
-        <a
-          href={isAuthenticated ? '/vault' : '/auth'}
-          onClick={(e) => handleLink(e, isAuthenticated ? '/vault' : '/auth')}
-          className="inline-flex items-center gap-1.5 text-xs font-medium text-[#304DA8] dark:text-[#8FA6FF] hover:text-[#18213B] dark:hover:text-[#F4F4F5] transition-colors cursor-pointer"
-        >
-          <span>{isAuthenticated ? 'Open vault' : 'Sign in'}</span>
-          <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
-        </a>
-      </header>
+          <a
+            href={isAuthenticated ? '/vault' : '/auth'}
+            onClick={(e) => handleLink(e, isAuthenticated ? '/vault' : '/auth')}
+            className="inline-flex items-center gap-1.5 text-xs font-medium text-[#304DA8] dark:text-[#8FA6FF] hover:text-[#18213B] dark:hover:text-[#F4F4F5] transition-colors cursor-pointer"
+          >
+            <span>{isAuthenticated ? 'Open vault' : 'Sign in'}</span>
+            <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
+          </a>
+        </header>
 
-      <main className="mx-auto w-full max-w-6xl flex-1 px-6 pt-10 pb-20 lg:px-8">
+        <main className="mx-auto w-full max-w-6xl flex-1 px-6 pt-10 pb-20 lg:px-8">
         <motion.article
           initial={reduce ? false : { opacity: 0, y: 10 }}
           animate={{ opacity: 1, y: 0 }}
@@ -214,7 +215,8 @@ export const HelpPage: React.FC<HelpPageProps> = ({
             </aside>
           </div>
         </motion.article>
-      </main>
+        </main>
+      </div>
 
       <EditorialFooter
         onNavigate={onNavigate}

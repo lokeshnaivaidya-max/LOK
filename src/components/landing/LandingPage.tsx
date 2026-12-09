@@ -293,7 +293,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
   return (
     <div ref={rootRef} className="min-h-screen bg-[#F6F7FA] dark:bg-[#060606] text-[#171D30] dark:text-[#F4F4F5]">
       {/* Discreet integrated brand presence directly on the paper-white canvas */}
-      <header className="mx-auto flex w-full max-w-6xl items-center justify-between px-6 pt-7 lg:px-8">
+      <header className="relative z-20 bg-[#F6F7FA] dark:bg-[#060606] mx-auto flex w-full max-w-6xl items-center justify-between px-6 pt-7 lg:px-8">
         <a
           href="/"
           onClick={(e) => handleSpaLink(e, '/')}
@@ -315,7 +315,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
         </div>
       </header>
 
-      <main>
+      <main className="relative z-20 bg-[#F6F7FA] dark:bg-[#060606]">
         {/* Opening Asymmetric Sketchbook Composition */}
         <section id="hero-canvas" className="relative pt-10 pb-12 sm:pt-14 sm:pb-16">
           <div className="mx-auto w-full max-w-6xl px-6 lg:px-8">

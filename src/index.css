@@ -58,6 +58,7 @@ html {
   background-color: var(--lok-paper);
   color: var(--lok-ink);
   font-family: var(--font-sans);
+  overflow-x: clip;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   transition: background-color 420ms ease, color 420ms ease;
@@ -66,7 +67,7 @@ html {
 body {
   background-color: var(--lok-paper);
   color: var(--lok-ink);
-  overflow-x: hidden;
+  overflow-x: clip;
   transition: background-color 420ms ease, color 420ms ease;
 }
 
@@ -76,6 +77,25 @@ body {
 
 .text-balance {
   text-wrap: balance;
+}
+
+/* Monumental LOK wordmark outline layer (seamless outer stroke filled bottom-to-top on scroll) */
+.lok-wordmark-outline-text {
+  fill: var(--lok-paper);
+  stroke: #000000;
+  stroke-width: 2.2px;
+  stroke-linejoin: round;
+  paint-order: stroke fill;
+}
+
+.dark .lok-wordmark-outline-text {
+  stroke: #FFFFFF;
+}
+
+@media (min-width: 768px) {
+  .lok-wordmark-outline-text {
+    stroke-width: 2.8px;
+  }
 }
 
 /* Custom thin sketchbook slider with burnt orange thumb */
@@ -112,6 +132,10 @@ body {
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;
+  }
+
+  .lok-wordmark-fill {
+    clip-path: inset(0% 0% 0% 0%) !important;
   }
 
   *,

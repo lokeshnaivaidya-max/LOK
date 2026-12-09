@@ -461,51 +461,52 @@ export const LegalPageView: React.FC<LegalPageViewProps> = ({
 
   return (
     <div className="min-h-screen bg-[#F6F7FA] dark:bg-[#060606] text-[#171D30] dark:text-[#F4F4F5] flex flex-col">
-      {/* Minimal unboxed top bar */}
-      <header className="mx-auto flex w-full max-w-6xl items-center justify-between px-6 pt-7 pb-4 lg:px-8">
-        <div className="flex items-center gap-5">
+      <div className="relative z-20 bg-[#F6F7FA] dark:bg-[#060606] flex-1 flex flex-col">
+        {/* Minimal unboxed top bar */}
+        <header className="mx-auto flex w-full max-w-6xl items-center justify-between px-6 pt-7 pb-4 lg:px-8">
+          <div className="flex items-center gap-5">
+            <a
+              href="/"
+              onClick={(e) => {
+                if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
+                e.preventDefault();
+                onNavigate('/');
+              }}
+              aria-label="LOK home"
+              className="cursor-pointer"
+            >
+              <LokBrandLogo size="sm" surface="light" />
+            </a>
+            <a
+              href="/"
+              onClick={(e) => {
+                if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
+                e.preventDefault();
+                onNavigate('/');
+              }}
+              className="inline-flex items-center gap-1.5 text-xs text-[#5E657A] dark:text-[#A1A1AA] hover:text-[#171D30] dark:hover:text-[#F4F4F5] transition-colors cursor-pointer"
+            >
+              <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>Back to LOK</span>
+            </a>
+          </div>
+
           <a
-            href="/"
+            href={isAuthenticated ? '/vault' : '/auth'}
             onClick={(e) => {
               if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
               e.preventDefault();
-              onNavigate('/');
+              onNavigate(isAuthenticated ? '/vault' : '/auth');
             }}
-            aria-label="LOK home"
-            className="cursor-pointer"
+            className="inline-flex items-center gap-1.5 text-xs font-medium text-[#304DA8] dark:text-[#8FA6FF] hover:text-[#18213B] dark:hover:text-[#F4F4F5] transition-colors cursor-pointer"
           >
-            <LokBrandLogo size="sm" surface="light" />
+            <span>{isAuthenticated ? 'Open vault' : 'Sign in'}</span>
+            <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
           </a>
-          <a
-            href="/"
-            onClick={(e) => {
-              if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
-              e.preventDefault();
-              onNavigate('/');
-            }}
-            className="inline-flex items-center gap-1.5 text-xs text-[#5E657A] dark:text-[#A1A1AA] hover:text-[#171D30] dark:hover:text-[#F4F4F5] transition-colors cursor-pointer"
-          >
-            <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
-            <span>Back to LOK</span>
-          </a>
-        </div>
+        </header>
 
-        <a
-          href={isAuthenticated ? '/vault' : '/auth'}
-          onClick={(e) => {
-            if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
-            e.preventDefault();
-            onNavigate(isAuthenticated ? '/vault' : '/auth');
-          }}
-          className="inline-flex items-center gap-1.5 text-xs font-medium text-[#304DA8] dark:text-[#8FA6FF] hover:text-[#18213B] dark:hover:text-[#F4F4F5] transition-colors cursor-pointer"
-        >
-          <span>{isAuthenticated ? 'Open vault' : 'Sign in'}</span>
-          <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
-        </a>
-      </header>
-
-      {/* Main Content */}
-      <main className="mx-auto w-full max-w-6xl flex-1 px-6 pt-10 pb-20 lg:px-8">
+        {/* Main Content */}
+        <main className="mx-auto w-full max-w-6xl flex-1 px-6 pt-10 pb-20 lg:px-8">
         <motion.article
           key={kind}
           initial={reduce ? false : { opacity: 0, y: 10 }}
@@ -802,7 +803,8 @@ export const LegalPageView: React.FC<LegalPageViewProps> = ({
             </div>
           )}
         </motion.article>
-      </main>
+        </main>
+      </div>
 
       <EditorialFooter
         onNavigate={onNavigate}
