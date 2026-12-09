@@ -3,7 +3,8 @@ import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { CornerDownLeft, Search, X } from 'lucide-react';
 import type { VaultItem } from '../../types/vault';
 import { smartSearchVault } from '../../lib/search/smartSearch';
-import { LokBrandLogo, ServiceIcon } from '../branding/LokLogo';
+import { LokBrandLogo } from '../branding/LokBrandMark';
+import { ServiceIcon } from '../branding/LokLogo';
 import { CATEGORY_LABELS } from './VaultSidebar';
 
 interface UniversalSearchProps {
@@ -80,7 +81,7 @@ export const UniversalSearch: React.FC<UniversalSearchProps> = ({
         >
           {/* Top Bar */}
           <header className="mx-auto flex w-full max-w-6xl items-center justify-between px-6 py-5 lg:px-8">
-            <LokBrandLogo size="sm" surface="light" />
+            <LokBrandLogo size="sm" />
             <button
               type="button"
               onClick={onClose}
@@ -105,7 +106,7 @@ export const UniversalSearch: React.FC<UniversalSearchProps> = ({
               </div>
 
               {/* Large underline input */}
-              <div className="flex items-center gap-3 border-b-2 border-[#171D30]/40 pb-3 focus-within:border-[#304DA8]">
+              <div className="flex items-center gap-3 border-b-2 border-[#171D30]/40 dark:border-white/30 pb-3 focus-within:border-[#304DA8] dark:focus-within:border-[#8FA6FF]">
                 <Search className="h-5 w-5 text-[#5E657A] dark:text-[#A1A1AA] shrink-0" aria-hidden="true" />
                 <input
                   ref={inputRef}
@@ -114,7 +115,7 @@ export const UniversalSearch: React.FC<UniversalSearchProps> = ({
                   onChange={(e) => setQuery(e.target.value)}
                   placeholder="github, wifi, bank, api key..."
                   aria-label="Search decrypted vault locally"
-                  className="w-full bg-transparent font-serif text-2xl sm:text-3xl text-[#171D30] dark:text-[#F4F4F5] placeholder:text-[#5E657A]/55 focus:outline-none"
+                  className="w-full bg-transparent font-serif text-2xl sm:text-3xl text-[#171D30] dark:text-[#F4F4F5] placeholder:text-[#5E657A]/55 dark:placeholder:text-[#A1A1AA]/65 focus:outline-none"
                 />
                 {query && (
                   <button
@@ -158,7 +159,9 @@ export const UniversalSearch: React.FC<UniversalSearchProps> = ({
                           onClose();
                         }}
                         className={`flex w-full items-center justify-between gap-4 px-3 py-3.5 text-left transition-colors rounded-lg cursor-pointer ${
-                          selected ? 'bg-[#FFFFFF]/75' : 'hover:bg-[#FFFFFF]/45'
+                          selected
+                            ? 'bg-[#FFFFFF]/75 dark:bg-white/14'
+                            : 'hover:bg-[#FFFFFF]/45 dark:hover:bg-white/8'
                         }`}
                       >
                         <div className="flex items-center gap-3 min-w-0">

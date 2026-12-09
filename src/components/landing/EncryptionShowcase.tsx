@@ -1,11 +1,14 @@
 import React, { useId, useState } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { Lock, LockOpen, RotateCcw } from 'lucide-react';
-import { getBrandById } from '../../lib/brands/brandCatalog';
-import { BrandLogoMark } from '../branding/LokLogo';
+import {
+  PUBLIC_SHOWCASE_BRANDS,
+  PublicBrandMark,
+  type PublicShowcaseBrandId,
+} from '../branding/LokBrandMark';
 
 interface SampleCredentialSpec {
-  brandId: string;
+  brandId: PublicShowcaseBrandId;
   accountName: string;
   categoryLabel: string;
   maskedUsername: string;
@@ -54,15 +57,14 @@ const EASE_CALM = [0.16, 1, 0.3, 1] as const;
 
 export const EncryptionShowcase: React.FC = () => {
   const reduce = useReducedMotion();
-  const [selectedBrandId, setSelectedBrandId] = useState<string>('github');
+  const [selectedBrandId, setSelectedBrandId] = useState<PublicShowcaseBrandId>('github');
   const [isProtected, setIsProtected] = useState<boolean>(false);
   const hatchPatternId = useId().replace(/[^a-zA-Z0-9_-]/g, '');
 
   const currentSample =
     SAMPLE_CREDENTIALS.find((s) => s.brandId === selectedBrandId) ?? SAMPLE_CREDENTIALS[0];
-  const currentBrand = getBrandById(currentSample.brandId);
 
-  const handleSelectSample = (brandId: string) => {
+  const handleSelectSample = (brandId: PublicShowcaseBrandId) => {
     setSelectedBrandId(brandId);
     setIsProtected(false);
   };
@@ -76,7 +78,7 @@ export const EncryptionShowcase: React.FC = () => {
         className="flex flex-wrap items-center gap-1.5 pb-4 border-b border-[#171D30]/12 dark:border-white/14"
       >
         {SAMPLE_CREDENTIALS.map((sample) => {
-          const brand = getBrandById(sample.brandId);
+          const brand = PUBLIC_SHOWCASE_BRANDS[sample.brandId];
           if (!brand) return null;
           const active = sample.brandId === currentSample.brandId;
           return (
@@ -88,11 +90,11 @@ export const EncryptionShowcase: React.FC = () => {
               onClick={() => handleSelectSample(sample.brandId)}
               className={`inline-flex items-center gap-1.5 rounded-lg px-2 py-1.5 text-[11.5px] transition-all cursor-pointer whitespace-nowrap ${
                 active
-                  ? 'bg-[#FFFFFF] dark:bg-[#121214] text-[#171D30] dark:text-[#F4F4F5] font-medium shadow-[0_2px_10px_rgba(24,33,59,0.08)] ring-1 ring-[#171D30]/12'
-                  : 'text-[#171D30]/70 dark:text-[#A1A1AA] hover:bg-[#FFFFFF]/60 hover:text-[#171D30] dark:hover:text-[#F4F4F5]'
+                  ? 'bg-[#FFFFFF] dark:bg-[#121214] text-[#171D30] dark:text-[#F4F4F5] font-medium shadow-[0_2px_10px_rgba(24,33,59,0.08)] ring-1 ring-[#171D30]/12 dark:ring-white/15'
+                  : 'text-[#171D30]/70 dark:text-[#A1A1AA] hover:bg-[#FFFFFF]/60 dark:hover:bg-white/10 hover:text-[#171D30] dark:hover:text-[#F4F4F5]'
               }`}
             >
-              <BrandLogoMark brand={brand} size="sm" />
+              <PublicBrandMark brandId={sample.brandId} size="sm" />
               <span className="hidden sm:inline">
                 {sample.brandId === 'sbi' ? 'SBI' : sample.accountName}
               </span>
@@ -183,14 +185,14 @@ export const EncryptionShowcase: React.FC = () => {
               }
               className={`relative rounded-xl border-[1.5px] bg-[#FFFFFF] dark:bg-[#121214] p-4 sm:p-5 text-left transition-colors cursor-pointer ${
                 isProtected
-                  ? 'border-[#304DA8]/45 shadow-[0_8px_22px_rgba(48,77,168,0.12)]'
+                  ? 'border-[#304DA8]/45 dark:border-[#8FA6FF]/45 shadow-[0_8px_22px_rgba(48,77,168,0.12)]'
                   : 'border-[#18213B]/80 dark:border-white/25 shadow-[4px_5px_0px_rgba(24,33,59,0.08)]'
               }`}
             >
               {/* Header: Recognizable Brand Mark + Account Name */}
               <div className="flex items-center justify-between gap-3 pb-3.5 border-b border-[#171D30]/10 dark:border-white/12">
                 <div className="flex items-center gap-3 min-w-0">
-                  {currentBrand && <BrandLogoMark brand={currentBrand} size="lg" />}
+                  <PublicBrandMark brandId={currentSample.brandId} size="lg" />
                   <div className="min-w-0">
                     <div className="font-serif text-[1.35rem] leading-tight text-[#171D30] dark:text-[#F4F4F5] truncate">
                       {currentSample.accountName}
@@ -380,7 +382,7 @@ export const EncryptionShowcase: React.FC = () => {
               onClick={() => setIsProtected((prev) => !prev)}
               className={`inline-flex items-center gap-1.5 rounded-lg px-3.5 py-2 text-xs font-medium transition-colors cursor-pointer ${
                 isProtected
-                  ? 'border border-[#18213B]/20 dark:border-white/18 bg-[#FFFFFF] dark:bg-[#121214] text-[#171D30] dark:text-[#F4F4F5] hover:bg-[#DEE3FF]/50'
+                  ? 'border border-[#18213B]/20 dark:border-white/18 bg-[#FFFFFF] dark:bg-[#121214] text-[#171D30] dark:text-[#F4F4F5] hover:bg-[#DEE3FF]/50 dark:hover:bg-white/10'
                   : 'bg-[#18213B] dark:bg-[#F4F4F5] text-[#F6F7FA] dark:text-[#060606] hover:bg-[#304DA8] dark:hover:bg-[#DEE3FF]'
               }`}
             >

@@ -69,7 +69,7 @@ export function generateRobotsTxt(isPreviewDeployment = false): string {
     '# LOK — Lock. Organize. Keep.',
     `# Production website: ${PRODUCTION_ORIGIN}/`,
     '# Private routes (/auth, /auth/callback, /onboarding, /vault, /settings) emit X-Robots-Tag: noindex, nofollow',
-    '# and <meta name="robots" content="noindex, nofollow"> and are protected by OAuth + Supabase RLS + AES-256-GCM.',
+    '# and <meta name="robots" content="noindex, nofollow"> and require authenticated user access.',
     '',
     '# Search engines & AI search retrieval crawlers (allowed on public pages)',
     'User-agent: Googlebot',
@@ -136,7 +136,7 @@ export function generateLlmsTxt(): string {
   return [
     `# ${SITE_NAME} — ${SITE_TAGLINE}`,
     '',
-    '> LOK is a personal zero-knowledge password manager and encrypted digital vault built for modern web browsers. All credential payloads, API keys, Wi-Fi passwords, card summaries (excluding CVVs), and private notes are encrypted locally inside the browser before ciphertext is synced to Supabase PostgreSQL.',
+    '> LOK is a personal password manager and encrypted digital vault built for modern web browsers. All saved passwords, API keys, Wi-Fi passwords, card summaries (without security codes), and private notes are locked on your device before they are synchronized.',
     '',
     'Notice: This llms.txt file is an optional informational convenience index for AI-assisted discovery and is not a ranking guarantee.',
     '',
@@ -146,19 +146,19 @@ export function generateLlmsTxt(): string {
     `- Source Repository: ${REPOSITORY_URL}`,
     `- Official Support Email: ${OFFICIAL_EMAIL}`,
     '- Platform Availability: Browser-based web application (desktop and mobile browsers). No Android or native mobile app has been released.',
-    '- Authentication & MFA: Google OAuth and GitHub OAuth via Supabase PKCE, plus optional TOTP Two-Factor Authentication (AAL2 enforced at database RLS).',
-    '- Client Cryptography: Random 256-bit Vault Encryption Key (VEK) wrapped locally via PBKDF2-HMAC-SHA256 (600,000 iterations) and optionally via a 256-bit Personal Recovery Key (HKDF-SHA256); each record and encrypted password history list is sealed with AES-256-GCM, a fresh 96-bit IV, and record-bound AAD.',
-    '- Cloud Storage & Access Control: Encrypted ciphertext and operational metadata (user ID, device sessions, security audit log, timestamps, revisions) stored in Supabase PostgreSQL with Row Level Security (`auth.uid() = user_id` and AAL2 verification).',
-    '- Implemented Features: 11 built-in categories + custom encrypted collections, local natural-language search (`Cmd/Ctrl+K`), cryptographic password/passphrase generator, encrypted password history, in-memory password health center with opt-in HIBP k-anonymity prefix checks, client-side Chrome/Edge/Firefox/Bitwarden/1Password importer, active device session management, permanent account deletion, and encrypted `.lok-backup.json` export/import.',
-    '- Recovery & Security Boundaries: LOK never transmits the vault passphrase or stores unencrypted recovery keys on the server. Email OTP verification alone never decrypts the vault—it authorizes only an authenticated recovery workflow requiring your offline Personal Recovery Key. LOK has not undergone an independent third-party security audit.',
+    '- Account Sign-In & Two-Step Verification: Google and GitHub sign-in, plus optional authenticator app two-step verification.',
+    '- Vault Protection: Locked with your personal vault passphrase and an optional offline Personal Recovery Key. Every entry and saved password history is encrypted on your device before cloud sync.',
+    '- Cloud Storage & Access Control: Encrypted vault entries and basic account details (active devices, security alerts, and timestamps) are stored privately under account-scoped access controls.',
+    '- Implemented Features: 11 built-in categories + custom collections, instant local search (`Cmd/Ctrl+K`), strong password and passphrase generator, saved password history, Password Health Check with opt-in data breach checking, browser and password manager import, active device session management, permanent account deletion, and encrypted backup export/import.',
+    '- Recovery & Security Boundaries: LOK never transmits your vault passphrase or stores unencrypted recovery keys on our servers. An email verification code alone cannot unlock your vault without your offline Personal Recovery Key.',
     '',
     '## Public Documentation',
-    `- [Home](${PRODUCTION_ORIGIN}/): Overview, client-side AES-256-GCM live demonstration, organization model, and two-layer access model.`,
-    `- [Security Architecture](${PRODUCTION_ORIGIN}/security): Key hierarchy, PBKDF2-SHA256 wrapping, AES-256-GCM AAD binding, RLS, and vulnerability disclosure.`,
+    `- [Home](${PRODUCTION_ORIGIN}/): Overview, live device-side protection demonstration, organization model, and two-layer access model.`,
+    `- [Security & Privacy](${PRODUCTION_ORIGIN}/security): How your passphrase, Personal Recovery Key, and device-side locking protect your vault.`,
     `- [Help Center & Answers](${PRODUCTION_ORIGIN}/help): Direct answers on encryption, supported items, Google/GitHub sign-in, multi-device sync, backups, and data deletion.`,
-    `- [Privacy Policy](${PRODUCTION_ORIGIN}/privacy): Transparent separation between encrypted vault payloads and operational account metadata.`,
+    `- [Privacy Policy](${PRODUCTION_ORIGIN}/privacy): Transparent separation between encrypted vault items and essential account information.`,
     `- [Terms of Use](${PRODUCTION_ORIGIN}/terms): Account eligibility, user ownership, passphrase responsibility, and liability boundaries.`,
-    `- [Cookie Policy](${PRODUCTION_ORIGIN}/cookies): Exact browser storage keys (\`sb-*-auth-token\`, theme, consent) with zero analytics or marketing cookies.`,
+    `- [Cookie Policy](${PRODUCTION_ORIGIN}/cookies): Essential sign-in session storage and optional theme/preference controls with zero analytics or marketing cookies.`,
     `- [Disclaimer](${PRODUCTION_ORIGIN}/disclaimer): Software limitations, offline backup recommendations, and third-party brand non-affiliation.`,
     `- [Acceptable Use Policy](${PRODUCTION_ORIGIN}/acceptable-use): Rules for lawful use of LOK and its infrastructure.`,
     `- [Contact & Support](${PRODUCTION_ORIGIN}/contact): Direct support email (${OFFICIAL_EMAIL}) and vulnerability disclosure guidance.`,
@@ -273,13 +273,14 @@ export function renderPublicRouteBodyHtml(route: PublicIndexableRoute): string {
     ${renderSharedPublicHeaderHtml()}
     <main style="max-width:52rem;margin:0 auto;padding:2rem 1.5rem;">
       <article>
-        <p style="font-size:0.75rem;letter-spacing:0.12em;text-transform:uppercase;color:#304DA8;">SECURITY ARCHITECTURE</p>
-        <h1>Designed around browser-side trust boundaries.</h1>
-        <section><h2>01. PBKDF2-SHA256, Key Wrapping &amp; Recovery Kits</h2><p>During onboarding, your browser generates a random 256-bit Vault Encryption Key (VEK) paired with a 128-bit salt. Your separate vault passphrase derives a wrapping key using 600,000 PBKDF2-HMAC-SHA256 iterations, and an optional 256-bit Personal Recovery Key derives an independent wrapping key via HKDF-SHA256 strictly inside browser memory before cloud synchronization.</p></section>
-        <section><h2>02. AES-256-GCM with Record AAD Binding</h2><p>Every credential record (including encrypted password history) and custom collection is sealed individually using a fresh 96-bit random IV and Authenticated Additional Data (AAD) cryptographically binding ciphertext to its owning userId, recordType, and recordId.</p></section>
-        <section><h2>03. AAL2 TOTP MFA, Row Level Security &amp; OTP Safeguards</h2><p>Supabase PostgreSQL enforces Row Level Security requiring auth.uid() = user_id and AAL2 verification when MFA is enrolled, alongside server-side HMAC-SHA256 OTP challenges with single-use consumption, cooldowns, and strict Vercel HTTP security headers.</p></section>
-        <section><h2>04. Local Brand Recognition &amp; K-Anonymity Checks</h2><p>Service recognition and CSV/JSON password imports run completely offline inside browser memory. Optional compromised-password checks send only 5 hex characters of a SHA-1 hash via Have I Been Pwned k-anonymity range queries with response padding enabled.</p></section>
-        <section><h2>05. Responsible Vulnerability Disclosure</h2><p>Notify us privately at <a href="mailto:${OFFICIAL_EMAIL}">${OFFICIAL_EMAIL}</a> with reproduction notes. Never run destructive testing against other users' accounts or include live secrets.</p></section>
+        <p style="font-size:0.75rem;letter-spacing:0.12em;text-transform:uppercase;color:#304DA8;">SECURITY &amp; PRIVACY</p>
+        <h1>Your privacy comes first.</h1>
+        <p>Your passwords and private information are protected on your device before they are synchronized. Your vault stays under your control.</p>
+        <section><h2>01. Protected on your device first</h2><p>Before any login, card detail, or private note leaves your browser, it is locked on your device using your personal vault passphrase. Neither LOK nor anyone else can read your saved entries—only you hold the key to unlock them.</p></section>
+        <section><h2>02. Your passphrase and Personal Recovery Kit</h2><p>Your personal passphrase protects access to your vault. During setup, you can also create an offline Personal Recovery Kit so you can regain access to your account safely if you ever forget your passphrase—keep your printed or saved kit in a safe place.</p></section>
+        <section><h2>03. Account separation and extra sign-in protection</h2><p>Your vault is strictly tied to your verified Google or GitHub account so only your signed-in account can access your synced records. For added peace of mind, you can turn on two-factor authentication with an authenticator app and sign out other devices anytime.</p></section>
+        <section><h2>04. Private imports and exposed password checks</h2><p>Service icons, search, and password imports from other browsers or managers happen directly inside your browser without uploading readable files. When you run an optional exposed password check, your actual passwords are never shared.</p></section>
+        <section><h2>05. Report a security concern</h2><p>If you notice a potential security issue, notify us privately at <a href="mailto:${OFFICIAL_EMAIL}">${OFFICIAL_EMAIL}</a> with clear steps to reproduce it. Please do not test against other people's accounts and never share passwords, verification codes, recovery keys, or passphrases.</p></section>
       </article>
     </main>
     ${renderSharedPublicFooterHtml()}
@@ -301,7 +302,7 @@ export function renderPublicRouteBodyHtml(route: PublicIndexableRoute): string {
       <article>
         <p style="font-size:0.75rem;letter-spacing:0.12em;text-transform:uppercase;color:#304DA8;">HELP CENTER &amp; ANSWERS</p>
         <h1>Clear answers on how LOK works.</h1>
-        <p>Factual documentation covering zero-knowledge browser encryption, Google and GitHub sign-in, multi-device sync, encrypted backups, and passphrase recovery limits for LOK — Lock. Organize. Keep.</p>
+        <p>Clear answers covering how LOK protects your data on your device, Google and GitHub sign-in, syncing across devices, encrypted backups, and passphrase recovery limits for LOK — Lock. Organize. Keep.</p>
         ${qaHtml}
       </article>
     </main>
@@ -322,7 +323,7 @@ export function renderPublicRouteBodyHtml(route: PublicIndexableRoute): string {
       <article>
         <p style="font-size:0.75rem;letter-spacing:0.12em;text-transform:uppercase;color:#304DA8;">COOKIE POLICY &amp; BROWSER STORAGE</p>
         <h1>Transparent browser storage.</h1>
-        <p>LOK runs no third-party analytics SDKs, behavioral beacons, or advertising cookies. Browser storage is confined strictly to Supabase OAuth/PKCE session tokens (sb-*-auth-token), theme state (lok-theme-preference), consent choices (lok-cookie-consent-v1), and optional functional UI preferences (lok-optional-ui-pref).</p>
+        <p>LOK runs no third-party analytics tools, behavioral trackers, or advertising cookies. Browser storage is used only to keep you signed in, remember your light or dark appearance choice, and save your privacy preferences.</p>
       </article>
     </main>
     ${renderSharedPublicFooterHtml()}

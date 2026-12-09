@@ -122,8 +122,8 @@ export const PasswordImportView: React.FC<PasswordImportViewProps> = ({
             Import passwords locally.
           </h1>
           <p className="text-xs leading-relaxed text-[#5E657A] dark:text-[#A1A1AA]">
-            Files are parsed strictly inside your browser memory, matched against offline service
-            icons, encrypted with AES-256-GCM before upload, and never overwrite existing vault items.
+            Files are parsed strictly on your device, matched against offline service icons,
+            encrypted before upload, and never overwrite existing vault items.
           </p>
         </div>
 
@@ -147,10 +147,10 @@ export const PasswordImportView: React.FC<PasswordImportViewProps> = ({
                   setParseError(null);
                   setImportSummary(null);
                 }}
-                className="mt-1.5 w-full bg-transparent border-b border-[#171D30]/20 dark:border-white/20 pb-2 text-xs font-medium text-[#171D30] dark:text-[#F4F4F5] focus:border-[#304DA8] focus:outline-none cursor-pointer"
+                className="mt-1.5 w-full bg-transparent border-b border-[#171D30]/20 dark:border-white/20 pb-2 text-xs font-medium text-[#171D30] dark:text-[#F4F4F5] focus:border-[#304DA8] dark:focus:border-[#8FA6FF] focus:outline-none cursor-pointer"
               >
                 {IMPORT_SOURCE_GUIDES.map((g) => (
-                  <option key={g.id} value={g.id}>
+                  <option key={g.id} value={g.id} className="bg-white dark:bg-[#121214] text-[#171D30] dark:text-[#F4F4F5]">
                     {g.label}
                   </option>
                 ))}
@@ -185,14 +185,14 @@ export const PasswordImportView: React.FC<PasswordImportViewProps> = ({
         {parseError && (
           <div
             role="alert"
-            className="border-l-2 border-[#B94A48] pl-3 py-1 text-xs text-[#B94A48]"
+            className="border-l-2 border-[#B94A48] dark:border-[#F87171] pl-3 py-1 text-xs text-[#B94A48] dark:text-[#F87171]"
           >
             {parseError}
           </div>
         )}
 
         {importSummary && (
-          <div className="space-y-3 rounded-lg bg-[#DEE3FF]/60 p-4 text-xs text-[#171D30] dark:text-[#F4F4F5]">
+          <div className="space-y-3 rounded-lg bg-[#DEE3FF]/60 dark:bg-[#1A2033] p-4 text-xs text-[#171D30] dark:text-[#F4F4F5]">
             <div className="flex items-center gap-2 font-medium text-[#304DA8] dark:text-[#8FA6FF]">
               <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
               <span>

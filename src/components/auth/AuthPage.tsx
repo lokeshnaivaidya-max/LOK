@@ -3,12 +3,10 @@ import { motion } from 'motion/react';
 import { AlertCircle, ArrowLeft, ArrowRight, ChevronDown, Loader2 } from 'lucide-react';
 import type { OAuthProviderId } from '../../types/vault';
 import {
-  getMissingSupabaseVars,
   getSiteUrl,
-  getSupabaseClient,
   isSupabaseConfigured,
-} from '../../lib/supabase/client';
-import { LokBrandLogo } from '../branding/LokLogo';
+} from '../../lib/supabase/config';
+import { LokBrandLogo } from '../branding/LokBrandMark';
 import { ThemeToggle } from '../ThemeToggle';
 import { HeroSketchbookSVG, OrangeUnderlineSVG } from '../landing/SketchIllustrations';
 
@@ -49,7 +47,6 @@ const GitHubLogo = () => (
 
 export const AuthPage: React.FC<AuthPageProps> = ({ onNavigate }) => {
   const configured = isSupabaseConfigured();
-  const missingVars = getMissingSupabaseVars();
   const siteUrl = getSiteUrl();
   const [loadingProvider, setLoadingProvider] = useState<OAuthProviderId | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -57,9 +54,10 @@ export const AuthPage: React.FC<AuthPageProps> = ({ onNavigate }) => {
 
   const handleOAuth = async (provider: OAuthProviderId) => {
     setError(null);
+    const { getSupabaseClient } = await import('../../lib/supabase/client');
     const supabase = getSupabaseClient();
     if (!supabase) {
-      setError('Supabase environment variables are not configured yet.');
+      setError('Sign-in is temporarily unavailable on this preview.');
       return;
     }
 
@@ -76,7 +74,7 @@ export const AuthPage: React.FC<AuthPageProps> = ({ onNavigate }) => {
         setLoadingProvider(null);
       }
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Unable to start OAuth sign-in.');
+      setError(err instanceof Error ? err.message : 'Unable to start sign-in.');
       setLoadingProvider(null);
     }
   };
@@ -159,13 +157,13 @@ export const AuthPage: React.FC<AuthPageProps> = ({ onNavigate }) => {
             {error && (
               <div
                 role="alert"
-                className="border-l-2 border-[#B94A48] pl-3 py-1 text-xs text-[#B94A48]"
+                className="border-l-2 border-[#B94A48] dark:border-[#F87171] pl-3 py-1 text-xs text-[#B94A48] dark:text-[#F87171]"
               >
                 {error}
               </div>
             )}
 
-            <div className="divide-y divide-[#171D30]/12 border-t border-b border-[#171D30]/12 dark:border-white/14">
+            <div className="divide-y divide-[#171D30]/12 dark:divide-white/14 border-t border-b border-[#171D30]/12 dark:border-white/14">
               {providers.map((p) => {
                 const isLoading = loadingProvider === p.id;
                 return (
@@ -185,7 +183,7 @@ export const AuthPage: React.FC<AuthPageProps> = ({ onNavigate }) => {
                       <span>{isLoading ? 'Redirecting...' : p.label}</span>
                     </span>
                     <ArrowRight
-                      className="h-4 w-4 text-[#5E657A] dark:text-[#A1A1AA] group-hover:text-[#304DA8] transition-colors"
+                      className="h-4 w-4 text-[#5E657A] dark:text-[#A1A1AA] group-hover:text-[#304DA8] dark:group-hover:text-[#8FA6FF] transition-colors"
                       aria-hidden="true"
                     />
                   </button>
@@ -194,16 +192,16 @@ export const AuthPage: React.FC<AuthPageProps> = ({ onNavigate }) => {
             </div>
 
             {!configured && (
-              <div role="alert" className="border-l-2 border-[#304DA8] pl-3.5 py-1 space-y-2">
+              <div role="alert" className="border-l-2 border-[#304DA8] dark:border-[#8FA6FF] pl-3.5 py-1 space-y-2">
                 <div className="flex items-start gap-2">
                   <AlertCircle className="h-4 w-4 shrink-0 mt-0.5 text-[#304DA8] dark:text-[#8FA6FF]" />
                   <div className="text-xs space-y-1">
                     <div className="font-medium text-[#171D30] dark:text-[#F4F4F5]">
-                      Supabase environment configuration required
+                      Sign-in is not enabled on this preview
                     </div>
                     <p className="text-[#5E657A] dark:text-[#A1A1AA] leading-relaxed">
-                      OAuth sign-in requires{' '}
-                      <span className="font-mono text-[#171D30] dark:text-[#F4F4F5]">{missingVars.join(', ')}</span>.
+                      Account sign-in is disabled here until cloud authentication is connected for
+                      this site.
                     </p>
                   </div>
                 </div>
@@ -214,7 +212,7 @@ export const AuthPage: React.FC<AuthPageProps> = ({ onNavigate }) => {
                   aria-expanded={showSetupGuide}
                   className="inline-flex items-center gap-1 text-[11px] font-medium text-[#304DA8] dark:text-[#8FA6FF] hover:underline cursor-pointer"
                 >
-                  <span>Setup details</span>
+                  <span>Why am I seeing this?</span>
                   <ChevronDown
                     className={`h-3 w-3 transition-transform ${showSetupGuide ? 'rotate-180' : ''}`}
                   />
@@ -223,15 +221,9 @@ export const AuthPage: React.FC<AuthPageProps> = ({ onNavigate }) => {
                 {showSetupGuide && (
                   <div className="pt-1 space-y-1.5 text-[11px] leading-relaxed text-[#5E657A] dark:text-[#A1A1AA]">
                     <p>
-                      Run{' '}
-                      <span className="font-mono text-[#171D30] dark:text-[#F4F4F5]">
-                        supabase/migrations/20260101000001_lok_initial_schema.sql
-                      </span>
-                      , enable Google and GitHub OAuth with callback{' '}
-                      <span className="font-mono text-[#171D30] dark:text-[#F4F4F5] break-all">
-                        {siteUrl}/auth/callback
-                      </span>
-                      , and configure your <span className="font-mono">NEXT_PUBLIC_*</span> vars.
+                      This preview environment is running without connected sign-in credentials.
+                      Site administrators can configure Google and GitHub sign-in using the
+                      deployment guide in the repository docs.
                     </p>
                   </div>
                 )}

@@ -92,7 +92,7 @@ test('all required Indian banks, fintechs, gov portals, commerce, travel, and te
     'south-indian-bank', 'karnataka-bank', 'rbl-bank', 'yes-bank', 'indusind-bank',
     'au-small-finance-bank', 'phonepe', 'google-pay', 'paytm', 'bhim', 'amazon-pay', 'cred',
     'slice', 'jupiter', 'fi-money', 'navi', 'groww', 'zerodha', 'upstox', 'angel-one',
-    'dhan', 'indmoney', 'coindcx', 'digilocker', 'umang', 'uidai', 'pan-services', 'incometax',
+    'dhan', 'indmoney', 'coindcx', 'digilocker', 'umang', 'uidai', 'protean-pan', 'nsdl', 'utiitsl-pan', 'incometax',
     'epfo', 'irctc', 'passport-seva', 'national-scholarship-portal', 'swayam', 'nptel',
     'ap-meeseva', 'telangana-meeseva', 'flipkart', 'myntra', 'ajio', 'meesho', 'nykaa',
     'amazon-in', 'bigbasket', 'blinkit', 'zepto', 'swiggy', 'zomato', 'swiggy-instamart',
@@ -104,6 +104,26 @@ test('all required Indian banks, fintechs, gov portals, commerce, travel, and te
   for (const id of requiredIndiaIds) {
     assert.ok(getBrandById(id), `Missing Indian / key service brand: ${id}`);
   }
+});
+
+test('PAN Card resolves to neutral fallback while Protean, NSDL, UTIITSL, and Income Tax Department remain distinct', () => {
+  assert.equal(resolveItemBrand(undefined, 'PAN Card', ''), null);
+  assert.equal(resolveItemBrand('pan-card', 'PAN Card', ''), null);
+  assert.equal(resolveItemBrand('pan-services', 'PAN Card', ''), null);
+  assert.equal(resolveItemBrand(undefined, 'Permanent Account Number', ''), null);
+
+  assert.equal(resolveItemBrand(undefined, '', 'https://tinpan.proteantech.in/')?.id, 'protean-pan');
+  assert.equal(resolveItemBrand(undefined, '', 'https://nsdl.co.in/')?.id, 'nsdl');
+  assert.equal(resolveItemBrand(undefined, '', 'https://www.pan.utiitsl.com/')?.id, 'utiitsl-pan');
+  assert.equal(resolveItemBrand(undefined, '', 'https://eportal.incometax.gov.in/')?.id, 'incometax');
+
+  // Distinct product logos rather than parent mark reuse
+  assert.notEqual(getBrandById('adobe')?.assetPath, getBrandById('adobe-creative-cloud')?.assetPath);
+  assert.notEqual(getBrandById('zoho')?.assetPath, getBrandById('zoho-mail')?.assetPath);
+  assert.notEqual(getBrandById('spotify')?.assetPath, getBrandById('spotify-podcasts')?.assetPath);
+  assert.notEqual(getBrandById('swayam')?.assetPath, getBrandById('nptel')?.assetPath);
+  assert.equal(getBrandById('name-com')?.primaryDomain, 'name.com');
+  assert.equal(resolveItemBrand(undefined, '', 'https://domains.cloudflare.com/')?.id, 'cloudflare-registrar');
 });
 
 test('subdomain resolution ranks exact product hosts ahead of parent company domains', () => {
@@ -179,6 +199,7 @@ test('search handles abbreviations, historical names, typos, and legacy brand ID
   assert.equal(getBrandById('apollo247')?.id, 'apollo247');
   assert.equal(getBrandById('twitter')?.id, 'x-twitter');
   assert.equal(getBrandById('transferwise')?.id, 'wise');
+  assert.equal(getBrandById('100-percent-govt-us')?.id, 'login-gov');
 });
 
 test('ambiguous queries expose multiple choices instead of guessing silently', () => {

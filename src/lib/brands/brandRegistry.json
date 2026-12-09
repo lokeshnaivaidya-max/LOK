@@ -2520,12 +2520,12 @@
     "assetCategory": "payments",
     "vaultCategory": "banking",
     "brandColor": "#FF9900",
-    "assetPath": "/brands/payments/amazon-pay.png",
-    "assetFormat": "png",
+    "assetPath": "/brands/payments/amazon-pay.svg",
+    "assetFormat": "svg",
     "surfaceHint": "light",
-    "source": "Official Domain Icon (pay.amazon.com)",
-    "license": "Brand Trademark (Nominative Identification)",
-    "attribution": "Amazon Pay official mark via Official Domain Icon (pay.amazon.com) (Brand Trademark (Nominative Identification))",
+    "source": "Simple Icons",
+    "license": "CC0-1.0",
+    "attribution": "Amazon Pay official mark via Simple Icons (CC0-1.0)",
     "ambiguousKeys": [
       "amazon"
     ]
@@ -3048,41 +3048,105 @@
     "attribution": "UIDAI Aadhaar official mark via Official App Icon (Unique Identification Authority Of India, Government of India) (Brand Trademark (Nominative Identification))"
   },
   {
-    "id": "pan-services",
-    "displayName": "PAN Services (Protean / NSDL)",
+    "id": "protean-pan",
+    "displayName": "Protean eGov PAN Services",
     "aliases": [
-      "pan",
-      "pan card",
-      "pan services",
+      "protean",
       "protean pan",
-      "nsdl pan",
-      "utiitsl pan"
+      "protean egov",
+      "tin nsdl pan",
+      "protean tinpan"
     ],
     "historicalNames": [
       "NSDL e-Gov"
     ],
     "verifiedDomains": [
+      "tinpan.proteantech.in",
+      "proteantech.in",
       "onlineservices.nsdl.com",
       "tin-nsdl.com",
       "protean-tinpan.com"
     ],
-    "primaryDomain": "onlineservices.nsdl.com",
+    "primaryDomain": "tinpan.proteantech.in",
     "category": "Government",
     "assetCategory": "government",
     "vaultCategory": "personal",
     "brandColor": "#0B3C75",
-    "assetPath": "/brands/government/pan-services.png",
+    "assetPath": "/brands/government/protean-pan.png",
     "assetFormat": "png",
     "surfaceHint": "light",
-    "source": "Official Protean PAN Portal",
+    "source": "Official Favicon (Protean eGov Technologies Limited)",
     "license": "Brand Trademark (Nominative Identification)",
-    "attribution": "PAN Services (Protean / NSDL) official mark via Official Protean PAN Portal (Brand Trademark (Nominative Identification))"
+    "attribution": "Protean eGov PAN Services official mark via proteantech.in (Brand Trademark (Nominative Identification))",
+    "ambiguousKeys": [
+      "protean",
+      "nsdl",
+      "pan"
+    ]
+  },
+  {
+    "id": "nsdl",
+    "displayName": "NSDL",
+    "aliases": [
+      "nsdl",
+      "national securities depository",
+      "nsdl speede",
+      "nsdl demat",
+      "nsdl cas"
+    ],
+    "verifiedDomains": [
+      "nsdl.co.in",
+      "eservices.nsdl.com",
+      "nsdlbank.com"
+    ],
+    "primaryDomain": "nsdl.co.in",
+    "category": "Government",
+    "assetCategory": "government",
+    "vaultCategory": "personal",
+    "brandColor": "#B37A23",
+    "assetPath": "/brands/government/nsdl.png",
+    "assetFormat": "png",
+    "surfaceHint": "light",
+    "source": "Official App Icon (National Securities Depository Limited)",
+    "license": "Brand Trademark (Nominative Identification)",
+    "attribution": "NSDL official mark via National Securities Depository Limited (Brand Trademark (Nominative Identification))",
+    "ambiguousKeys": [
+      "nsdl"
+    ]
+  },
+  {
+    "id": "utiitsl-pan",
+    "displayName": "UTIITSL PAN Services",
+    "aliases": [
+      "utiitsl",
+      "uti pan",
+      "utiitsl pan"
+    ],
+    "verifiedDomains": [
+      "pan.utiitsl.com",
+      "utiitsl.com"
+    ],
+    "primaryDomain": "pan.utiitsl.com",
+    "category": "Government",
+    "assetCategory": "government",
+    "vaultCategory": "personal",
+    "brandColor": "#1B3E7A",
+    "assetPath": "/brands/government/utiitsl-pan.png",
+    "assetFormat": "png",
+    "surfaceHint": "light",
+    "source": "Official Portal Logo (UTIITSL)",
+    "license": "Brand Trademark (Nominative Identification)",
+    "attribution": "UTIITSL PAN Services official mark via pan.utiitsl.com (Brand Trademark (Nominative Identification))",
+    "ambiguousKeys": [
+      "pan"
+    ]
   },
   {
     "id": "incometax",
-    "displayName": "Income Tax India",
+    "displayName": "Income Tax Department",
     "aliases": [
       "income tax",
+      "income tax department",
       "incometax",
       "e-filing",
       "efiling",
@@ -3103,9 +3167,9 @@
     "assetPath": "/brands/government/incometax.png",
     "assetFormat": "png",
     "surfaceHint": "light",
-    "source": "Official App Icon (Income Tax Department, Ministry of Finance, Government of India)",
+    "source": "Official Department Crest (Income Tax Department, Ministry of Finance, Government of India)",
     "license": "Brand Trademark (Nominative Identification)",
-    "attribution": "Income Tax India official mark via Official App Icon (Income Tax Department, Ministry of Finance, Government of India) (Brand Trademark (Nominative Identification))"
+    "attribution": "Income Tax Department official crest via Ministry of Finance, Government of India (Brand Trademark (Nominative Identification))"
   },
   {
     "id": "epfo",
@@ -3253,9 +3317,9 @@
     "assetPath": "/brands/education/nptel.png",
     "assetFormat": "png",
     "surfaceHint": "light",
-    "source": "Official Domain Icon (onlinecourses.nptel.ac.in)",
+    "source": "Official Brand Mark (nptel.ac.in)",
     "license": "Brand Trademark (Nominative Identification)",
-    "attribution": "NPTEL official mark via Official Domain Icon (onlinecourses.nptel.ac.in) (Brand Trademark (Nominative Identification))"
+    "attribution": "NPTEL official mark via nptel.ac.in (Brand Trademark (Nominative Identification))"
   },
   {
     "id": "ap-meeseva",
@@ -4884,12 +4948,12 @@
     "assetCategory": "email",
     "vaultCategory": "email",
     "brandColor": "#C8202F",
-    "assetPath": "/brands/email/zoho-mail.svg",
-    "assetFormat": "svg",
+    "assetPath": "/brands/email/zoho-mail.png",
+    "assetFormat": "png",
     "surfaceHint": "light",
-    "source": "Simple Icons",
-    "license": "CC0-1.0",
-    "attribution": "Zoho Mail official mark via Simple Icons (CC0-1.0)",
+    "source": "Official App Icon (Zoho Corporation)",
+    "license": "Brand Trademark (Nominative Identification)",
+    "attribution": "Zoho Mail official icon via Zoho Corporation (Brand Trademark (Nominative Identification))",
     "ambiguousKeys": [
       "zoho"
     ]
@@ -7543,11 +7607,11 @@
   },
   {
     "id": "adobe",
-    "displayName": "Adobe Creative Cloud",
+    "displayName": "Adobe Account",
     "aliases": [
       "adobe",
-      "creative cloud",
-      "adobe account"
+      "adobe account",
+      "adobe id"
     ],
     "verifiedDomains": [
       "adobe.com",
@@ -7563,7 +7627,10 @@
     "surfaceHint": "light",
     "source": "Dashboard Icons",
     "license": "Apache-2.0",
-    "attribution": "Adobe Creative Cloud official mark via Dashboard Icons (Apache-2.0)"
+    "attribution": "Adobe Creative Cloud official mark via Dashboard Icons (Apache-2.0)",
+    "ambiguousKeys": [
+      "adobe"
+    ]
   },
   {
     "id": "miro",
@@ -13632,12 +13699,12 @@
     "assetCategory": "telecom",
     "vaultCategory": "personal",
     "brandColor": "#E20074",
-    "assetPath": "/brands/telecom/t-mobile.png",
-    "assetFormat": "png",
+    "assetPath": "/brands/telecom/t-mobile.svg",
+    "assetFormat": "svg",
     "surfaceHint": "light",
-    "source": "Official Domain Icon (t-mobile.com)",
-    "license": "Brand Trademark (Nominative Identification)",
-    "attribution": "T-Mobile official mark via Official Domain Icon (t-mobile.com) (Brand Trademark (Nominative Identification))"
+    "source": "Simple Icons",
+    "license": "CC0-1.0",
+    "attribution": "T-Mobile official mark via Simple Icons (CC0-1.0)"
   },
   {
     "id": "verizon",
@@ -13924,7 +13991,7 @@
     "attribution": "Arc Browser official mark via Simple Icons (CC0-1.0)"
   },
   {
-    "id": "100-percent-govt-us",
+    "id": "login-gov",
     "displayName": "Login.gov",
     "aliases": [
       "login.gov",
@@ -13945,7 +14012,10 @@
     "surfaceHint": "light",
     "source": "Official Domain Icon (login.gov)",
     "license": "Brand Trademark (Nominative Identification)",
-    "attribution": "Login.gov official mark via Official Domain Icon (login.gov) (Brand Trademark (Nominative Identification))"
+    "attribution": "Login.gov official mark via Official Domain Icon (login.gov) (Brand Trademark (Nominative Identification))",
+    "legacyIds": [
+      "100-percent-govt-us"
+    ]
   },
   {
     "id": "irs-gov",
@@ -14016,7 +14086,7 @@
     "attribution": "Singpass official mark via Official App Icon (Government Technology Agency) (Brand Trademark (Nominative Identification))"
   },
   {
-    "id": "name-com",
+    "id": "cloudflare-registrar",
     "displayName": "Cloudflare Registrar",
     "aliases": [
       "cloudflare domains",
@@ -14030,7 +14100,7 @@
     "assetCategory": "utilities",
     "vaultCategory": "developer",
     "brandColor": "#F38020",
-    "assetPath": "/brands/utilities/name-com.svg",
+    "assetPath": "/brands/utilities/cloudflare-registrar.svg",
     "assetFormat": "svg",
     "surfaceHint": "light",
     "source": "Gilbarbara SVG Logos",
@@ -14039,6 +14109,29 @@
     "ambiguousKeys": [
       "cloudflare"
     ]
+  },
+  {
+    "id": "name-com",
+    "displayName": "Name.com",
+    "aliases": [
+      "name.com",
+      "namecom",
+      "name domains"
+    ],
+    "verifiedDomains": [
+      "name.com"
+    ],
+    "primaryDomain": "name.com",
+    "category": "Utilities",
+    "assetCategory": "utilities",
+    "vaultCategory": "developer",
+    "brandColor": "#00B67A",
+    "assetPath": "/brands/utilities/name-com.svg",
+    "assetFormat": "svg",
+    "surfaceHint": "light",
+    "source": "Official Website Mark (name.com)",
+    "license": "Brand Trademark (Nominative Identification)",
+    "attribution": "Name.com official mark via name.com (Brand Trademark (Nominative Identification))"
   },
   {
     "id": "speedtest",
@@ -14128,11 +14221,11 @@
   },
   {
     "id": "adobe-creative-cloud",
-    "displayName": "Adobe XD / Creative Cloud",
+    "displayName": "Adobe Creative Cloud",
     "aliases": [
       "creative cloud",
       "adobe creative cloud",
-      "behance"
+      "cc"
     ],
     "verifiedDomains": [
       "creativecloud.adobe.com"
@@ -14145,11 +14238,12 @@
     "assetPath": "/brands/productivity/adobe-creative-cloud.png",
     "assetFormat": "png",
     "surfaceHint": "light",
-    "source": "Official Domain Icon (creativecloud.adobe.com)",
+    "source": "Wikimedia Commons (Official Creative Cloud Icon)",
     "license": "Brand Trademark (Nominative Identification)",
-    "attribution": "Adobe XD / Creative Cloud official mark via Official Domain Icon (creativecloud.adobe.com) (Brand Trademark (Nominative Identification))",
+    "attribution": "Adobe Creative Cloud rainbow icon via Wikimedia Commons (Brand Trademark (Nominative Identification))",
     "ambiguousKeys": [
-      "adobe"
+      "adobe",
+      "creative cloud"
     ]
   },
   {

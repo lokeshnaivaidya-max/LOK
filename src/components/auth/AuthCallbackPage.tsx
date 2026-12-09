@@ -2,7 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Loader2 } from 'lucide-react';
 import { getSupabaseClient, isSupabaseConfigured } from '../../lib/supabase/client';
 import { fetchVaultConfig } from '../../lib/supabase/vaultSync';
-import { LokBrandLogo } from '../branding/LokLogo';
+import { LokBrandLogo } from '../branding/LokBrandMark';
 import { ErrorView } from '../errors/ErrorPage';
 
 interface AuthCallbackPageProps {
@@ -21,7 +21,7 @@ export const AuthCallbackPage: React.FC<AuthCallbackPageProps> = ({ onNavigate }
     async function completeCallback() {
       try {
         if (!isSupabaseConfigured()) {
-          throw new Error('Supabase environment variables are not configured.');
+          throw new Error('Sign-in service is not configured for this site.');
         }
 
         const params = new URLSearchParams(window.location.search);
@@ -33,7 +33,7 @@ export const AuthCallbackPage: React.FC<AuthCallbackPageProps> = ({ onNavigate }
 
         const supabase = getSupabaseClient();
         if (!supabase) {
-          throw new Error('Unable to initialize Supabase authentication.');
+          throw new Error('Unable to start the sign-in service.');
         }
 
         // Supabase automatically handles the PKCE code exchange (detectSessionInUrl: true).
@@ -49,7 +49,7 @@ export const AuthCallbackPage: React.FC<AuthCallbackPageProps> = ({ onNavigate }
 
         if (!session) {
           throw new Error(
-            'No active OAuth session was returned. Please return to sign in and try again.'
+            'We could not confirm your sign-in session. Please return and try signing in again.'
           );
         }
 

@@ -11,7 +11,7 @@ import {
   TERMS_DOCUMENT,
   type LegalDocumentSpec,
 } from '../../lib/legal/legalContent';
-import { LokBrandLogo } from '../branding/LokLogo';
+import { LokBrandLogo } from '../branding/LokBrandMark';
 import { EditorialFooter } from '../landing/EditorialFooter';
 import { OrangeUnderlineSVG } from '../landing/SketchIllustrations';
 import { CookiePreferencesPanel } from '../privacy/CookiePreferences';
@@ -36,34 +36,34 @@ interface LegalPageViewProps {
 
 const SecuritySections = [
   {
-    id: 'kdf-wrapping',
+    id: 'device-protection',
     number: '01',
-    title: 'PBKDF2-SHA256, Key Wrapping & Recovery Kits',
-    text: 'During onboarding, your browser generates a random 256-bit Vault Encryption Key (VEK) paired with a 128-bit salt. Your separate vault passphrase derives a wrapping key using 600,000 PBKDF2-HMAC-SHA256 iterations, and an optional 256-bit Personal Recovery Key derives an independent wrapping key via HKDF-SHA256 strictly inside browser memory before cloud synchronization.',
+    title: 'Protected on your device first',
+    text: 'Before any login, card detail, or private note leaves your browser, it is locked on your device using your personal vault passphrase. Neither LOK nor anyone else can read your saved entries—only you hold the key to unlock them.',
   },
   {
-    id: 'aes-gcm-aad',
+    id: 'recovery-key',
     number: '02',
-    title: 'AES-256-GCM with Record AAD Binding',
-    text: 'Every credential record (including per-entry password history) and custom collection is sealed individually using a fresh 96-bit random IV and Authenticated Additional Data (AAD) cryptographically binding ciphertext to its owning userId, recordType, and recordId.',
+    title: 'Your passphrase and Personal Recovery Kit',
+    text: 'Your personal passphrase protects access to your vault. During setup, you can also create an offline Personal Recovery Kit so you can regain access to your account safely if you ever forget your passphrase—keep your printed or saved kit in a safe place.',
   },
   {
-    id: 'mfa-and-rls',
+    id: 'account-isolation',
     number: '03',
-    title: 'AAL2 TOTP MFA, Row Level Security & OTP Safeguards',
-    text: 'Supabase PostgreSQL enforces Row Level Security requiring auth.uid() = user_id AND AAL2 session satisfaction whenever TOTP MFA is enrolled. Server-side OTP challenges for recovery and permanent account deletion are stored strictly as short-lived HMAC-SHA256 digests with per-user cooldowns, 5-attempt lockout, and single-use consumption.',
+    title: 'Account separation and extra sign-in protection',
+    text: 'Your vault is strictly tied to your verified Google or GitHub account so only your signed-in account can access your synced records. For added peace of mind, you can turn on two-factor authentication with an authenticator app and sign out other devices anytime.',
   },
   {
-    id: 'brand-and-breach-privacy',
+    id: 'offline-helpers',
     number: '04',
-    title: 'Local Brand Recognition & K-Anonymity Checks',
-    text: 'Service recognition and CSV/JSON imports run completely offline inside browser memory. Optional compromised-password scans send only the first 5 hex characters of a SHA-1 hash via Have I Been Pwned k-anonymity range queries with response padding enabled—never sending plaintext passwords or domains.',
+    title: 'Private imports and exposed password checks',
+    text: 'Service icons, search, and password imports from other browsers or managers happen directly inside your browser without uploading readable files. When you run an optional exposed password check, your actual passwords are never shared.',
   },
   {
     id: 'disclosure',
     number: '05',
-    title: 'Responsible Vulnerability Disclosure',
-    text: 'If you observe a potential security issue, notify us privately at lokvaultsafe@gmail.com with reproduction notes. Never run destructive testing against other users’ accounts and never include live secrets, OTPs, recovery keys, or passphrases in reports.',
+    title: 'Report a security concern',
+    text: 'If you notice a potential security issue, notify us privately at lokvaultsafe@gmail.com with clear steps to reproduce it. Please do not test against other people’s accounts and never share passwords, verification codes, recovery keys, or passphrases.',
   },
 ];
 
@@ -139,7 +139,7 @@ const LegalArticleLayout: React.FC<{
                   {sec.title}
                 </h2>
               </div>
-              <div className="space-y-3 pl-0 sm:pl-7 text-[15px] leading-[1.72] text-[#171D30]/88">
+              <div className="space-y-3 pl-0 sm:pl-7 text-[15px] leading-[1.72] text-[#171D30]/88 dark:text-[#D4D4D8]">
                 {sec.paragraphs.map((p, idx) => (
                   <p key={idx}>{p}</p>
                 ))}
@@ -232,7 +232,7 @@ const LegalArticleLayout: React.FC<{
                 { to: '/privacy', label: 'Privacy Policy' },
                 { to: '/disclaimer', label: 'Disclaimer' },
                 { to: '/acceptable-use', label: 'Acceptable Use Policy' },
-                { to: '/security', label: 'Security Architecture' },
+                { to: '/security', label: 'Security & privacy' },
                 { to: '/help', label: 'Help Center' },
               ].map((item) => (
                 <a
@@ -366,50 +366,50 @@ export const LegalPageView: React.FC<LegalPageViewProps> = ({
                 </div>
               </header>
 
-              <section className="space-y-8 text-[15px] leading-relaxed text-[#171D30]/88">
+              <section className="space-y-8 text-[15px] leading-relaxed text-[#171D30]/88 dark:text-[#D4D4D8]">
                 <div className="space-y-2 border-b border-[#171D30]/10 dark:border-white/12 pb-6">
                   <h2 className="font-serif text-2xl text-[#171D30] dark:text-[#F4F4F5]">
-                    01. Essential Authentication, Security & Preferences
+                    01. Essential sign-in, security &amp; preferences
                   </h2>
                   <p className="text-sm text-[#5E657A] dark:text-[#A1A1AA]">
-                    LOK runs no third-party analytics SDKs, behavioral beacons, or advertising
-                    cookies. Browser storage is confined strictly to Supabase OAuth/PKCE session
-                    tokens, theme state, and your consent choices.
+                    LOK runs no third-party analytics tools, behavioral trackers, or advertising
+                    cookies. Browser storage is used only to keep you signed in, remember your light
+                    or dark appearance choice, and save your privacy preferences.
                   </p>
                 </div>
 
                 <div className="divide-y divide-[#171D30]/10 dark:divide-white/12 border-t border-b border-[#171D30]/10 dark:border-white/12 text-xs">
                   <div className="grid grid-cols-12 gap-3 py-3.5 font-medium text-[#5E657A] dark:text-[#A1A1AA]">
-                    <div className="col-span-4">Storage key</div>
+                    <div className="col-span-4">Item</div>
                     <div className="col-span-3">Category</div>
                     <div className="col-span-5">Purpose</div>
                   </div>
                   <div className="grid grid-cols-12 gap-3 py-3.5">
-                    <div className="col-span-4 font-mono text-[#171D30] dark:text-[#F4F4F5] break-all">sb-*-auth-token</div>
+                    <div className="col-span-4 font-medium text-[#171D30] dark:text-[#F4F4F5]">Sign-in session</div>
                     <div className="col-span-3 text-[#304DA8] dark:text-[#8FA6FF]">Strictly necessary</div>
                     <div className="col-span-5 text-[#5E657A] dark:text-[#A1A1AA]">
-                      Supabase PKCE OAuth verifier and active user authentication session.
+                      Keeps you safely signed in across visits and protects sign-in verification.
                     </div>
                   </div>
                   <div className="grid grid-cols-12 gap-3 py-3.5">
-                    <div className="col-span-4 font-mono text-[#171D30] dark:text-[#F4F4F5]">lok-theme-preference</div>
+                    <div className="col-span-4 font-medium text-[#171D30] dark:text-[#F4F4F5]">Appearance theme</div>
                     <div className="col-span-3 text-[#304DA8] dark:text-[#8FA6FF]">Strictly necessary</div>
                     <div className="col-span-5 text-[#5E657A] dark:text-[#A1A1AA]">
-                      Prevents flash of unstyled theme on page reload.
+                      Remembers your light or dark mode choice so pages load without flickering.
                     </div>
                   </div>
                   <div className="grid grid-cols-12 gap-3 py-3.5">
-                    <div className="col-span-4 font-mono text-[#171D30] dark:text-[#F4F4F5]">lok-cookie-consent-v1</div>
+                    <div className="col-span-4 font-medium text-[#171D30] dark:text-[#F4F4F5]">Privacy preferences</div>
                     <div className="col-span-3 text-[#304DA8] dark:text-[#8FA6FF]">Strictly necessary</div>
                     <div className="col-span-5 text-[#5E657A] dark:text-[#A1A1AA]">
-                      Records your consent choices below.
+                      Saves the choices you select below.
                     </div>
                   </div>
                   <div className="grid grid-cols-12 gap-3 py-3.5">
-                    <div className="col-span-4 font-mono text-[#171D30] dark:text-[#F4F4F5]">lok-optional-ui-pref</div>
+                    <div className="col-span-4 font-medium text-[#171D30] dark:text-[#F4F4F5]">Optional display settings</div>
                     <div className="col-span-3 text-[#171D30] dark:text-[#F4F4F5]">Functional</div>
                     <div className="col-span-5 text-[#5E657A] dark:text-[#A1A1AA]">
-                      Optional local UI convenience preference (only saved if opted in).
+                      Optional interface convenience setting (only saved if you opt in).
                     </div>
                   </div>
                 </div>
@@ -419,8 +419,8 @@ export const LegalPageView: React.FC<LegalPageViewProps> = ({
                     02. Manage your preferences
                   </h2>
                   <p className="text-sm text-[#5E657A] dark:text-[#A1A1AA]">
-                    Optional analytics and marketing cookies are not implemented on LOK. Updating
-                    functional storage never signs you out or touches PKCE OAuth verification keys.
+                    Optional analytics and marketing cookies are never used on LOK. Adjusting
+                    optional preferences never signs you out.
                   </p>
                   <CookiePreferencesPanel
                     consent={cookieConsent}
@@ -436,12 +436,16 @@ export const LegalPageView: React.FC<LegalPageViewProps> = ({
               <div className="lg:col-span-8 space-y-10">
                 <header className="space-y-4 border-b border-[#171D30]/12 dark:border-white/14 pb-8">
                   <p className="text-[11px] font-medium tracking-[0.16em] uppercase text-[#304DA8] dark:text-[#8FA6FF]">
-                    SECURITY ARCHITECTURE
+                    SECURITY &amp; PRIVACY
                   </p>
-                  <h1 className="font-serif text-4xl sm:text-5xl leading-[0.98] tracking-[-0.02em]">
-                    Designed around browser-side trust boundaries.
+                  <h1 className="font-serif text-4xl sm:text-5xl leading-[0.98] tracking-[-0.02em] text-[#171D30] dark:text-[#F4F4F5]">
+                    Your privacy comes first.
                   </h1>
                   <OrangeUnderlineSVG className="w-36" />
+                  <p className="text-[15px] leading-relaxed text-[#5E657A] dark:text-[#A1A1AA]">
+                    Your passwords and private information are protected on your device before they
+                    are synchronized. Your vault stays under your control.
+                  </p>
                   <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-[#5E657A] dark:text-[#A1A1AA]">
                     <span>
                       Effective: <strong className="font-medium text-[#171D30] dark:text-[#F4F4F5]">{LEGAL_EFFECTIVE_DATE}</strong>
@@ -462,7 +466,7 @@ export const LegalPageView: React.FC<LegalPageViewProps> = ({
                           {sec.title}
                         </h2>
                       </div>
-                      <p className="sm:pl-7 text-[15px] leading-[1.72] text-[#171D30]/88">
+                      <p className="sm:pl-7 text-[15px] leading-[1.72] text-[#171D30]/88 dark:text-[#D4D4D8]">
                         {sec.text}
                       </p>
                     </div>
@@ -528,7 +532,7 @@ export const LegalPageView: React.FC<LegalPageViewProps> = ({
                     <button
                       type="button"
                       onClick={handleCopySupport}
-                      className="inline-flex items-center gap-1.5 rounded-lg border border-[#171D30]/15 dark:border-white/16 px-4 py-2.5 text-xs font-medium text-[#171D30] dark:text-[#F4F4F5] hover:bg-white transition-colors cursor-pointer"
+                      className="inline-flex items-center gap-1.5 rounded-lg border border-[#171D30]/15 dark:border-white/16 px-4 py-2.5 text-xs font-medium text-[#171D30] dark:text-[#F4F4F5] hover:bg-white dark:hover:bg-white/10 transition-colors cursor-pointer"
                     >
                       {copiedEmail ? (
                         <>
@@ -567,7 +571,7 @@ export const LegalPageView: React.FC<LegalPageViewProps> = ({
                 </div>
 
                 {/* Critical security warning */}
-                <div className="bg-[#FCE0CC]/55 rounded-xl px-6 py-5 space-y-2 border border-[#E77A48]/25">
+                <div className="bg-[#FCE0CC]/55 dark:bg-[#231814] rounded-xl px-6 py-5 space-y-2 border border-[#E77A48]/25 dark:border-[#E77A48]/35">
                   <h2 className="text-sm font-medium text-[#171D30] dark:text-[#F4F4F5]">
                     Never share secrets in support emails
                   </h2>
@@ -582,7 +586,7 @@ export const LegalPageView: React.FC<LegalPageViewProps> = ({
                 <div className="flex flex-wrap items-center gap-6 text-xs text-[#304DA8] dark:text-[#8FA6FF] pt-2">
                   {[
                     { to: '/help', label: 'Help Center' },
-                    { to: '/security', label: 'Security architecture' },
+                    { to: '/security', label: 'Security & privacy' },
                     { to: '/privacy', label: 'Privacy Policy' },
                     { to: '/disclaimer', label: 'Disclaimer' },
                     { to: '/acceptable-use', label: 'Acceptable Use Policy' },

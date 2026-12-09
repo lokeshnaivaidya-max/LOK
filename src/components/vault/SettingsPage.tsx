@@ -346,7 +346,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
     setStatusMessage(null);
     const supabase = getSupabaseClient();
     if (!supabase) {
-      setErrorMessage('Supabase authentication client is unavailable.');
+      setErrorMessage('Authentication service is temporarily unavailable.');
       return;
     }
 
@@ -528,7 +528,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
       setExportPassphrase('');
       setShowExportForm(false);
       await logNonSensitiveSecurityEvent(userId, 'backup_exported', {
-        eventSummary: 'Encrypted .lok-backup.json archive exported locally.',
+        eventSummary: 'Encrypted backup exported locally.',
       }).catch(() => {});
       setStatusMessage('Encrypted backup exported.');
     } catch (err) {
@@ -541,7 +541,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
     setErrorMessage(null);
     setStatusMessage(null);
     if (!importFileText) {
-      setErrorMessage('Select a .lok-backup.json file first.');
+      setErrorMessage('Select an encrypted LOK backup file first.');
       return;
     }
     try {
@@ -704,7 +704,8 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
   };
 
   const underlineInput =
-    'w-full bg-transparent border-b border-[#171D30]/20 dark:border-white/20 pb-2 pt-1 font-mono text-xs text-[#171D30] dark:text-[#F4F4F5] focus:border-[#304DA8] focus:outline-none';
+    'w-full bg-transparent border-b border-[#171D30]/20 dark:border-white/20 pb-2 pt-1 font-mono text-xs text-[#171D30] dark:text-[#F4F4F5] placeholder:text-[#5E657A]/60 dark:placeholder:text-[#A1A1AA]/60 focus:border-[#304DA8] dark:focus:border-[#8FA6FF] focus:outline-none';
+  const selectOptionClass = 'bg-white dark:bg-[#121214] text-[#171D30] dark:text-[#F4F4F5]';
 
   const DeviceIcon = ({ type }: { type: string }) => {
     if (type === 'Mobile') return <Smartphone className="h-4 w-4 text-[#304DA8] dark:text-[#8FA6FF]" />;
@@ -743,7 +744,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                   }}
                   className={`pb-2.5 text-xs -mb-px transition-colors cursor-pointer ${
                     active
-                      ? 'border-b-2 border-[#18213B] font-medium text-[#171D30] dark:text-[#F4F4F5]'
+                      ? 'border-b-2 border-[#18213B] dark:border-[#8FA6FF] font-medium text-[#171D30] dark:text-[#F4F4F5]'
                       : 'text-[#5E657A] dark:text-[#A1A1AA] hover:text-[#171D30] dark:hover:text-[#F4F4F5]'
                   }`}
                 >
@@ -755,14 +756,14 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
         </div>
 
         {statusMessage && (
-          <div className="flex items-center gap-2 border-l-2 border-[#304DA8] pl-3 py-1 text-xs text-[#171D30] dark:text-[#F4F4F5]">
+          <div className="flex items-center gap-2 border-l-2 border-[#304DA8] dark:border-[#8FA6FF] pl-3 py-1 text-xs text-[#171D30] dark:text-[#F4F4F5]">
             <CheckCircle2 className="h-3.5 w-3.5 text-[#304DA8] dark:text-[#8FA6FF] shrink-0" aria-hidden="true" />
             <span>{statusMessage}</span>
           </div>
         )}
 
         {errorMessage && (
-          <div className="border-l-2 border-[#B94A48] pl-3 py-1 text-xs text-[#B94A48]">
+          <div className="border-l-2 border-[#B94A48] dark:border-[#F87171] pl-3 py-1 text-xs text-[#B94A48] dark:text-[#F87171]">
             {errorMessage}
           </div>
         )}
@@ -813,7 +814,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                   className="bg-transparent text-xs font-medium text-[#304DA8] dark:text-[#8FA6FF] focus:outline-none cursor-pointer"
                 >
                   {row.options.map((opt) => (
-                    <option key={opt.value} value={opt.value}>
+                    <option key={opt.value} value={opt.value} className={selectOptionClass}>
                       {opt.label}
                     </option>
                   ))}
@@ -825,10 +826,10 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
             <div className="flex flex-wrap items-center justify-between gap-4 py-5">
               <div>
                 <div className="text-sm font-medium text-[#171D30] dark:text-[#F4F4F5]">
-                  Encrypted password history
+                  Saved password history
                 </div>
                 <div className="mt-0.5 text-xs text-[#5E657A] dark:text-[#A1A1AA]">
-                  Save replaced passwords inside each entry’s encrypted payload
+                  Keep replaced passwords protected inside each entry
                 </div>
               </div>
               <div className="flex items-center gap-4">
@@ -859,7 +860,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                     className="bg-transparent text-xs font-medium text-[#304DA8] dark:text-[#8FA6FF] focus:outline-none cursor-pointer"
                   >
                     {[1, 3, 5, 10, 25].map((n) => (
-                      <option key={n} value={n}>
+                      <option key={n} value={n} className={selectOptionClass}>
                         Keep {n}
                       </option>
                     ))}
@@ -873,7 +874,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
               <div>
                 <div className="text-sm font-medium text-[#171D30] dark:text-[#F4F4F5]">Security email alerts</div>
                 <div className="mt-0.5 text-xs text-[#5E657A] dark:text-[#A1A1AA]">
-                  Verification OTPs are always sent regardless of optional alert settings
+                  Security verification codes are always sent regardless of optional alert settings
                 </div>
               </div>
               <div className="flex flex-wrap gap-6 text-xs text-[#171D30] dark:text-[#F4F4F5]">
@@ -962,7 +963,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                       disabled={rotating}
                       className="rounded-lg bg-[#18213B] dark:bg-[#F4F4F5] px-4 py-2 text-xs font-medium text-[#F6F7FA] dark:text-[#060606] hover:bg-[#304DA8] dark:hover:bg-[#DEE3FF] transition-colors cursor-pointer"
                     >
-                      {rotating ? 'Re-wrapping vault key...' : 'Rotate passphrase'}
+                      {rotating ? 'Updating passphrase...' : 'Update passphrase'}
                     </button>
                   </div>
                 </form>
@@ -980,13 +981,13 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                   <div className="mt-0.5 text-xs text-[#5E657A] dark:text-[#A1A1AA]">
                     {hasRecoveryKey ? (
                       <>
-                        Enrolled · Fingerprint{' '}
+                        Set up · Recovery key ID{' '}
                         <span className="font-mono text-[#171D30] dark:text-[#F4F4F5]">
                           {config.recoveryKeyFingerprint}
                         </span>
                       </>
                     ) : (
-                      'Not enrolled yet. Create a 256-bit key to enable passphrase recovery.'
+                      'Not set up yet. Create a Personal Recovery Key so you can recover access if needed.'
                     )}
                   </div>
                 </div>
@@ -1008,7 +1009,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                       onClick={() =>
                         setRecoveryPanelMode((m) => (m === 'revoke' ? 'none' : 'revoke'))
                       }
-                      className="text-[#B94A48] hover:underline cursor-pointer"
+                      className="text-[#B94A48] dark:text-[#F87171] hover:underline cursor-pointer"
                     >
                       Revoke
                     </button>
@@ -1019,12 +1020,12 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
               {recoveryPanelMode === 'create_or_rotate' && (
                 <form
                   onSubmit={handleCreateOrRotateRecoveryKey}
-                  className="rounded-lg bg-[#F6F7FA] dark:bg-[#060606] p-4 space-y-3"
+                  className="rounded-lg bg-[#F6F7FA] dark:bg-[#060606] border border-[#171D30]/10 dark:border-white/12 p-4 space-y-3"
                 >
                   <p className="text-xs text-[#5E657A] dark:text-[#A1A1AA] leading-relaxed">
                     {hasRecoveryKey
-                      ? 'Regenerating creates a brand-new 256-bit Personal Recovery Key and invalidates any previously printed sheets.'
-                      : 'Enter your current vault passphrase to wrap a fresh 256-bit Personal Recovery Key locally.'}
+                      ? 'Regenerating creates a brand-new Personal Recovery Key and replaces any previously printed copies.'
+                      : 'Enter your current vault passphrase to create a fresh Personal Recovery Key on this device.'}
                   </p>
                   <div className="flex flex-wrap items-end gap-3">
                     <div className="flex-1 min-w-[200px]">
@@ -1043,7 +1044,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                       className="rounded-lg bg-[#18213B] dark:bg-[#F4F4F5] px-4 py-2 text-xs font-medium text-[#F6F7FA] dark:text-[#060606] hover:bg-[#304DA8] dark:hover:bg-[#DEE3FF] disabled:opacity-50 cursor-pointer"
                     >
                       {recoveryBusy
-                        ? 'Deriving key...'
+                        ? 'Creating recovery kit...'
                         : hasRecoveryKey
                           ? 'Regenerate Recovery Kit'
                           : 'Generate Recovery Kit'}
@@ -1055,10 +1056,10 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
               {recoveryPanelMode === 'revoke' && (
                 <form
                   onSubmit={handleRevokeRecoveryKey}
-                  className="rounded-lg bg-[#FCE0CC]/55 p-4 space-y-3"
+                  className="rounded-lg bg-[#FCE0CC]/55 dark:bg-[#231814] border border-[#E77A48]/25 dark:border-[#E77A48]/35 p-4 space-y-3"
                 >
                   <p className="text-xs text-[#171D30] dark:text-[#F4F4F5] leading-relaxed">
-                    Revoking clears recovery wrapping metadata from Supabase. Without a Recovery
+                    Revoking clears your saved recovery setup from the cloud. Without a Recovery
                     Key, forgetting your vault passphrase makes stored data unrecoverable.
                   </p>
                   <div className="flex flex-wrap items-end gap-3">
@@ -1101,18 +1102,18 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
               )}
             </div>
 
-            {/* Two-Factor Authentication (TOTP MFA) */}
+            {/* Two-Factor Authentication */}
             <div className="py-5 space-y-4">
               <div className="flex flex-wrap items-start justify-between gap-4">
                 <div>
                   <div className="inline-flex items-center gap-1.5 text-sm font-medium text-[#171D30] dark:text-[#F4F4F5]">
                     <ShieldCheck className="h-3.5 w-3.5 text-[#304DA8] dark:text-[#8FA6FF]" aria-hidden="true" />
-                    <span>Two-factor authentication (TOTP)</span>
+                    <span>Two-factor authentication</span>
                   </div>
                   <div className="mt-0.5 text-xs text-[#5E657A] dark:text-[#A1A1AA]">
                     {mfaFactors.length > 0
                       ? `${mfaFactors.length} authenticator ${mfaFactors.length === 1 ? 'app' : 'apps'} protecting vault access`
-                      : 'Add a TOTP authenticator app for AAL2 database and session enforcement'}
+                      : 'Add an authenticator app for an extra layer of account protection'}
                   </div>
                 </div>
                 {!mfaEnrolling && (
@@ -1231,7 +1232,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                             setUnenrollTargetId((prev) => (prev === factor.id ? null : factor.id));
                             setUnenrollCode('');
                           }}
-                          className="text-xs text-[#B94A48] hover:underline cursor-pointer"
+                          className="text-xs text-[#B94A48] dark:text-[#F87171] hover:underline cursor-pointer"
                         >
                           {unenrollTargetId === factor.id ? 'Cancel' : 'Remove'}
                         </button>
@@ -1252,7 +1253,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                             onChange={(e) =>
                               setUnenrollCode(e.target.value.replace(/\D/g, '').slice(0, 6))
                             }
-                            className="w-48 bg-transparent border-b border-[#B94A48]/60 pb-1 font-mono text-xs text-[#171D30] dark:text-[#F4F4F5] focus:outline-none"
+                            className="w-48 bg-transparent border-b border-[#B94A48]/60 dark:border-[#F87171]/60 pb-1 font-mono text-xs text-[#171D30] dark:text-[#F4F4F5] placeholder:text-[#5E657A]/60 dark:placeholder:text-[#A1A1AA]/60 focus:outline-none"
                           />
                           <button
                             type="submit"
@@ -1278,15 +1279,15 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
               <div className="space-y-3">
                 <div className="flex items-center justify-between gap-4">
                   <div>
-                    <div className="text-sm font-medium text-[#B94A48]">Reset encrypted vault</div>
+                    <div className="text-sm font-medium text-[#B94A48] dark:text-[#F87171]">Reset encrypted vault</div>
                     <div className="mt-0.5 text-xs text-[#5E657A] dark:text-[#A1A1AA]">
-                      Erase all encrypted credentials and collections while keeping your OAuth login
+                      Erase all encrypted credentials and collections while keeping your sign-in account
                     </div>
                   </div>
                   <button
                     type="button"
                     onClick={() => setShowDeleteConfirm((v) => !v)}
-                    className="text-xs font-medium text-[#B94A48] hover:underline cursor-pointer"
+                    className="text-xs font-medium text-[#B94A48] dark:text-[#F87171] hover:underline cursor-pointer"
                   >
                     {showDeleteConfirm ? 'Cancel' : 'Reset vault ↗'}
                   </button>
@@ -1317,7 +1318,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
               <div className="border-t border-[#171D30]/10 dark:border-white/12 pt-5 space-y-3">
                 <div className="flex items-center justify-between gap-4">
                   <div>
-                    <div className="inline-flex items-center gap-1.5 text-sm font-medium text-[#B94A48]">
+                    <div className="inline-flex items-center gap-1.5 text-sm font-medium text-[#B94A48] dark:text-[#F87171]">
                       <ShieldAlert className="h-3.5 w-3.5" aria-hidden="true" />
                       <span>Delete account permanently</span>
                     </div>
@@ -1329,20 +1330,20 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                   <button
                     type="button"
                     onClick={() => setShowAccountDelete((v) => !v)}
-                    className="text-xs font-medium text-[#B94A48] hover:underline cursor-pointer shrink-0"
+                    className="text-xs font-medium text-[#B94A48] dark:text-[#F87171] hover:underline cursor-pointer shrink-0"
                   >
                     {showAccountDelete ? 'Cancel' : 'Delete account ↗'}
                   </button>
                 </div>
 
                 {showAccountDelete && (
-                  <div className="rounded-lg bg-[#FCE0CC]/55 p-4 space-y-4">
+                  <div className="rounded-lg bg-[#FCE0CC]/55 dark:bg-[#231814] border border-[#E77A48]/25 dark:border-[#E77A48]/35 p-4 space-y-4">
                     <div className="flex items-start gap-2 text-xs text-[#171D30] dark:text-[#F4F4F5] leading-relaxed">
-                      <AlertTriangle className="h-4 w-4 text-[#B94A48] shrink-0 mt-0.5" />
+                      <AlertTriangle className="h-4 w-4 text-[#B94A48] dark:text-[#F87171] shrink-0 mt-0.5" />
                       <span>
                         Permanent deletion erases all cloud records immediately. Any encrypted
-                        <span className="font-mono"> .lok-backup.json</span> files or printed
-                        Recovery Kits you saved offline remain on your own devices.
+                        backup files or printed Recovery Kits you saved offline remain on your own
+                        devices.
                       </span>
                     </div>
 
@@ -1359,7 +1360,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                             className="inline-flex items-center gap-1.5 rounded-lg bg-[#18213B] dark:bg-[#F4F4F5] px-3.5 py-2 text-xs font-medium text-white dark:text-[#060606] hover:bg-[#304DA8] dark:hover:bg-[#DEE3FF] cursor-pointer"
                           >
                             <Mail className="h-3.5 w-3.5" aria-hidden="true" />
-                            <span>{acctDeleteChallengeId ? 'Resend OTP' : 'Send 6-digit code'}</span>
+                            <span>{acctDeleteChallengeId ? 'Resend code' : 'Send 6-digit code'}</span>
                           </button>
                         </div>
 
@@ -1378,7 +1379,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                               onChange={(e) =>
                                 setAcctDeleteOtp(e.target.value.replace(/\D/g, '').slice(0, 6))
                               }
-                              className="w-48 bg-transparent border-b border-[#B94A48]/60 pb-1 font-mono text-xs text-[#171D30] dark:text-[#F4F4F5] focus:outline-none"
+                              className="w-48 bg-transparent border-b border-[#B94A48]/60 dark:border-[#F87171]/60 pb-1 font-mono text-xs text-[#171D30] dark:text-[#F4F4F5] placeholder:text-[#5E657A]/60 dark:placeholder:text-[#A1A1AA]/60 focus:outline-none"
                             />
                             <button
                               type="submit"
@@ -1497,7 +1498,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                                 </span>
                               )}
                               {sess.revokedAt && (
-                                <span className="rounded bg-[#FCE0CC] dark:bg-[#171210] px-1.5 py-0.5 text-[10px] font-medium text-[#B94A48]">
+                                <span className="rounded bg-[#FCE0CC] dark:bg-[#231814] px-1.5 py-0.5 text-[10px] font-medium text-[#B94A48] dark:text-[#F87171]">
                                   Revoked
                                 </span>
                               )}
@@ -1660,8 +1661,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
               <div>
                 <div className="text-sm font-medium text-[#171D30] dark:text-[#F4F4F5]">Export encrypted backup</div>
                 <div className="mt-0.5 text-xs text-[#5E657A] dark:text-[#A1A1AA]">
-                  Generates an AES-256-GCM encrypted `.lok-backup.json` file of all {items.length}{' '}
-                  entries.
+                  Downloads an encrypted backup file containing all {items.length} entries.
                 </div>
               </div>
               <div className="flex flex-wrap items-end gap-4">
@@ -1692,7 +1692,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
               <div>
                 <div className="text-sm font-medium text-[#171D30] dark:text-[#F4F4F5]">Import encrypted backup</div>
                 <div className="mt-0.5 text-xs text-[#5E657A] dark:text-[#A1A1AA]">
-                  Decrypt a `.lok-backup.json` file locally and merge it into your vault.
+                  Decrypt a backup file on your device and merge it into your vault.
                 </div>
               </div>
               <input

@@ -79,8 +79,9 @@ test('SQL security migrations enforce AAL2 RLS, active-session RLS, atomic recov
 test('Public help FAQ, llms.txt, and recovery/MFA/import docs stay aligned with implemented capabilities', () => {
   const llms = generateLlmsTxt();
   assert.ok(llms.includes('Personal Recovery Key'));
-  assert.ok(llms.includes('TOTP Two-Factor Authentication'));
-  assert.ok(llms.includes('k-anonymity'));
+  assert.ok(llms.includes('authenticator app two-step verification'));
+  assert.ok(llms.includes('opt-in data breach checking'));
+  assert.equal(/k-anonymity|TOTP|SHA-1|PBKDF2|AES-256-GCM/i.test(llms), false);
 
   const qIds = HELP_QA_ITEMS.map((q) => q.id);
   assert.ok(qIds.includes('forgot-vault-passphrase'));

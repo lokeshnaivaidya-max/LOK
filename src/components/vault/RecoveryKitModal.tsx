@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { Check, Copy, Download, Printer } from 'lucide-react';
 import { buildPrintableRecoveryKitHtml } from '../../lib/crypto/recoveryKey';
-import { LokBrandLogo } from '../branding/LokLogo';
+import { LokBrandLogo } from '../branding/LokBrandMark';
 
 interface RecoveryKitSheetProps {
   accountName: string;
@@ -88,7 +88,7 @@ export const RecoveryKitSheet: React.FC<RecoveryKitSheetProps> = ({
   return (
     <div className="space-y-6">
       <div className="flex items-center justify-between border-b border-[#171D30]/12 dark:border-white/14 pb-4">
-        <LokBrandLogo size="sm" surface="light" />
+        <LokBrandLogo size="sm" />
         <span className="text-[10px] font-medium tracking-[0.16em] uppercase text-[#304DA8] dark:text-[#8FA6FF]">
           PERSONAL RECOVERY KIT
         </span>
@@ -100,19 +100,19 @@ export const RecoveryKitSheet: React.FC<RecoveryKitSheetProps> = ({
         </h2>
         <p className="text-xs leading-relaxed text-[#5E657A] dark:text-[#A1A1AA]">
           Shown once right now—never stored on LOK servers or browser storage. If you forget your
-          vault passphrase, this key lets you unwrap your existing vault locally without losing your
-          entries.
+          vault passphrase, this key lets you recover your existing vault on your device without
+          losing your saved items.
         </p>
       </div>
 
       <div className="rounded-xl bg-[#FFFFFF] dark:bg-[#121214] border border-[#171D30]/12 dark:border-white/14 p-4 space-y-3">
         <div className="flex items-center justify-between text-[11px] text-[#5E657A] dark:text-[#A1A1AA]">
-          <span>256-bit Recovery Key</span>
-          <span className="font-mono">Fingerprint {fingerprint}</span>
+          <span>Personal Recovery Key</span>
+          <span className="font-mono">Recovery key ID {fingerprint}</span>
         </div>
         <div
           data-testid="recovery-key-display"
-          className="font-mono text-xs sm:text-sm font-semibold tracking-wider text-[#18213B] break-all select-all leading-relaxed"
+          className="font-mono text-xs sm:text-sm font-semibold tracking-wider text-[#18213B] dark:text-[#F4F4F5] break-all select-all leading-relaxed"
         >
           {recoveryKey}
         </div>
@@ -155,7 +155,7 @@ export const RecoveryKitSheet: React.FC<RecoveryKitSheetProps> = ({
         </div>
       </div>
 
-      <div className="rounded-lg bg-[#FCE0CC]/70 px-4 py-3 text-xs leading-relaxed text-[#171D30] dark:text-[#F4F4F5]">
+      <div className="rounded-lg bg-[#FCE0CC]/70 dark:bg-[#231814] border border-[#E77A48]/25 dark:border-[#E77A48]/35 px-4 py-3 text-xs leading-relaxed text-[#171D30] dark:text-[#F4F4F5]">
         Store your downloaded Recovery Kit offline (such as a physical printout or encrypted USB
         drive). Anyone with both your Google/GitHub sign-in and this key can reset your vault
         passphrase.

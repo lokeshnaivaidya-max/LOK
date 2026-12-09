@@ -27,7 +27,7 @@ export const CookieNoticeBanner: React.FC<CookieNoticeBannerProps> = ({
           animate={{ opacity: 1, y: 0 }}
           exit={reduce ? { opacity: 0 } : { opacity: 0, y: 10 }}
           transition={{ duration: 0.35, ease: [0.16, 1, 0.3, 1] }}
-          className="fixed bottom-3 right-3 left-3 sm:bottom-4 sm:right-4 sm:left-auto z-40 sm:w-[392px] rounded-xl border border-[#171D30]/14 bg-[#FFFFFF] dark:bg-[#121214] px-3.5 py-2.5 sm:px-4 sm:py-3 text-[#171D30] dark:text-[#F4F4F5] shadow-[0_14px_38px_rgba(24,33,59,0.1)]"
+          className="fixed bottom-3 right-3 left-3 sm:bottom-4 sm:right-4 sm:left-auto z-40 sm:w-[392px] rounded-xl border border-[#171D30]/14 dark:border-white/15 bg-[#FFFFFF] dark:bg-[#121214] px-3.5 py-2.5 sm:px-4 sm:py-3 text-[#171D30] dark:text-[#F4F4F5] shadow-[0_14px_38px_rgba(24,33,59,0.1)]"
         >
           <p className="text-[11.5px] sm:text-xs leading-snug text-[#5E657A] dark:text-[#A1A1AA]">
             <span className="font-medium text-[#171D30] dark:text-[#F4F4F5]">Private storage.</span> Essential sign-in
@@ -102,8 +102,8 @@ export const CookiePreferencesPanel: React.FC<CookiePreferencesPanelProps> = ({
           <div className="space-y-1">
             <div className="text-sm font-medium text-[#171D30] dark:text-[#F4F4F5]">Strictly necessary</div>
             <p className="text-xs leading-relaxed text-[#5E657A] dark:text-[#A1A1AA]">
-              Required for Supabase OAuth PKCE verification, active session security, theme
-              selection, and saving this privacy choice. Cannot be turned off without breaking sign-in.
+              Required for keeping you safely signed in, theme selection, and saving this privacy
+              choice. Cannot be turned off without breaking sign-in.
             </p>
           </div>
           <span className="shrink-0 font-mono text-[11px] text-[#304DA8] dark:text-[#8FA6FF]">Always active</span>
@@ -196,7 +196,7 @@ export const CookiePreferencesPanel: React.FC<CookiePreferencesPanelProps> = ({
               handleSave(true);
               if (onClose) window.setTimeout(onClose, 260);
             }}
-            className="rounded-lg border border-[#304DA8] px-3.5 py-2 text-xs font-medium text-[#304DA8] dark:text-[#8FA6FF] hover:bg-[#DEE3FF]/40 cursor-pointer"
+            className="rounded-lg border border-[#304DA8] dark:border-[#8FA6FF] px-3.5 py-2 text-xs font-medium text-[#304DA8] dark:text-[#8FA6FF] hover:bg-[#DEE3FF]/40 dark:hover:bg-[#8FA6FF]/12 cursor-pointer"
           >
             Accept all
           </button>

@@ -1,7 +1,7 @@
 import React from 'react';
 import { motion, useReducedMotion } from 'motion/react';
 import { ArrowLeft, ArrowUpRight, RefreshCw } from 'lucide-react';
-import { LokBrandLogo } from '../branding/LokLogo';
+import { LokBrandLogo } from '../branding/LokBrandMark';
 import { InterruptedPathSVG, MissingPageSketchSVG } from '../landing/SketchIllustrations';
 
 export type ErrorVariant =
@@ -67,7 +67,7 @@ const ERROR_COPY: Record<
     kicker: 'AUTHENTICATION INTERRUPTED',
     title: 'Sign-in could not be completed.',
     description:
-      'The OAuth handshake did not finish cleanly. Return to sign in with Google or GitHub to start a fresh verification.',
+      'Sign-in verification did not finish cleanly. Return to sign in with Google or GitHub to try again.',
     bg: 'bg-[#DEE3FF] dark:bg-[#131620]',
   },
   sync_failure: {
@@ -222,7 +222,7 @@ export const ErrorView: React.FC<ErrorViewProps> = ({
                 onClick={variant === 'auth_failure' ? () => onNavigate?.('/auth', true) : goHome}
                 className={`inline-flex items-center gap-2 rounded-lg px-5 py-2.5 text-xs font-medium transition-colors cursor-pointer ${
                   onRetry
-                    ? 'border border-[#171D30]/15 dark:border-white/16 text-[#171D30] dark:text-[#F4F4F5] hover:bg-white/60'
+                    ? 'border border-[#171D30]/15 dark:border-white/16 text-[#171D30] dark:text-[#F4F4F5] hover:bg-white/60 dark:hover:bg-white/10'
                     : 'bg-[#18213B] dark:bg-[#F4F4F5] text-[#F6F7FA] dark:text-[#060606] hover:bg-[#304DA8] dark:hover:bg-[#DEE3FF]'
                 }`}
               >

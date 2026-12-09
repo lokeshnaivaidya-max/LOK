@@ -85,7 +85,7 @@ export const HeroSketchbookSVG: React.FC<{ className?: string }> = ({ className 
       {/* Cobalt + doodles & diagonal sketch ticks */}
       <path d="M98 112V132M88 122H108" stroke="#304DA8" strokeWidth="2.2" strokeLinecap="round" />
       <path d="M402 316V334M393 325H411" stroke="#304DA8" strokeWidth="2" strokeLinecap="round" />
-      <path d="M180 356L187 343M191 358L198 345" stroke="#18213B" strokeWidth="2" strokeLinecap="round" opacity="0.6" />
+      <path d="M180 356L187 343M191 358L198 345" stroke="currentColor" className="text-[#18213B] dark:text-[#94A3B8]" strokeWidth="2" strokeLinecap="round" opacity="0.6" />
 
       {/* Sketchbook tilted group */}
       <motion.g
@@ -407,7 +407,8 @@ export const InterruptedPathSVG: React.FC<{ className?: string }> = ({ className
       />
       <motion.path
         d="M192 54C234 26 276 82 328 48"
-        stroke="#18213B"
+        stroke="currentColor"
+        className="text-[#18213B] dark:text-[#94A3B8]"
         strokeWidth="1.8"
         strokeDasharray="5 6"
         strokeLinecap="round"

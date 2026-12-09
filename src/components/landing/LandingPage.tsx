@@ -14,8 +14,7 @@ import {
   Wifi,
   X,
 } from 'lucide-react';
-import { getBrandById } from '../../lib/brands/brandCatalog';
-import { BrandLogoMark, LokBrandLogo } from '../branding/LokLogo';
+import { LokBrandLogo, PublicBrandMark } from '../branding/LokBrandMark';
 import { ThemeToggle } from '../ThemeToggle';
 import { MagneticButton, MaskedHeadline } from '../motion/MotionPrimitives';
 import { EditorialFooter } from './EditorialFooter';
@@ -39,16 +38,12 @@ interface OrganizeRow {
   id: string;
   leftLabel: string;
   rightLabel: string;
-  color: string;
+  strokeClass: string;
+  textClass: string;
   pathD: string;
   plusX: number;
   plusY: number;
   icon: React.ReactNode;
-}
-
-function renderBrandOrFallback(brandId: string, fallback: React.ReactNode): React.ReactNode {
-  const brand = getBrandById(brandId);
-  return brand ? <BrandLogoMark brand={brand} size="sm" /> : fallback;
 }
 
 const ORGANIZE_ROWS: OrganizeRow[] = [
@@ -56,27 +51,30 @@ const ORGANIZE_ROWS: OrganizeRow[] = [
     id: 'github',
     leftLabel: 'GitHub',
     rightLabel: 'Work & Code',
-    color: '#E77A48',
+    strokeClass: 'stroke-[#E77A48]',
+    textClass: 'text-[#B54B1D] dark:text-[#F49A6E]',
     pathD: 'M 8 28 C 120 -6, 235 76, 352 28',
     plusX: 174,
     plusY: 30,
-    icon: renderBrandOrFallback('github', null),
+    icon: <PublicBrandMark brandId="github" size="sm" />,
   },
   {
     id: 'microsoft',
     leftLabel: 'Microsoft',
     rightLabel: 'Productivity',
-    color: '#304DA8',
+    strokeClass: 'stroke-[#304DA8] dark:stroke-[#8FA6FF]',
+    textClass: 'text-[#304DA8] dark:text-[#8FA6FF]',
     pathD: 'M 8 88 C 122 126, 238 42, 352 88',
     plusX: 224,
     plusY: 74,
-    icon: renderBrandOrFallback('microsoft', null),
+    icon: <PublicBrandMark brandId="microsoft" size="sm" />,
   },
   {
     id: 'wifi',
     leftLabel: 'Home Wi-Fi',
     rightLabel: 'Networks',
-    color: '#18213B',
+    strokeClass: 'stroke-[#18213B] dark:stroke-[#94A3B8]',
+    textClass: 'text-[#18213B] dark:text-[#CBD5F5]',
     pathD: 'M 8 148 C 132 108, 228 190, 352 148',
     plusX: 256,
     plusY: 168,
@@ -93,7 +91,8 @@ const ORGANIZE_ROWS: OrganizeRow[] = [
     id: 'notes',
     leftLabel: 'Private notes',
     rightLabel: 'Personal',
-    color: '#E77A48',
+    strokeClass: 'stroke-[#E77A48]',
+    textClass: 'text-[#B54B1D] dark:text-[#F49A6E]',
     pathD: 'M 8 208 C 128 240, 236 170, 352 208',
     plusX: 132,
     plusY: 214,
@@ -113,13 +112,13 @@ const FICTIONAL_SEARCH_EXAMPLES = [
     query: 'Find my GitHub login',
     title: 'GitHub',
     category: 'Developer',
-    icon: renderBrandOrFallback('github', null),
+    icon: <PublicBrandMark brandId="github" size="sm" />,
   },
   {
     query: 'Show my SBI login',
     title: 'State Bank of India',
     category: 'Banking',
-    icon: renderBrandOrFallback('sbi', null),
+    icon: <PublicBrandMark brandId="sbi" size="sm" />,
   },
   {
     query: 'Home Wi-Fi password',
@@ -141,37 +140,37 @@ const PHONE_DEMO_ITEMS = [
     id: 'gh',
     title: 'GitHub',
     subtitle: 'Developer',
-    icon: renderBrandOrFallback('github', null),
+    icon: <PublicBrandMark brandId="github" size="sm" />,
   },
   {
     id: 'gg',
     title: 'Google',
     subtitle: 'Personal',
-    icon: renderBrandOrFallback('google', null),
+    icon: <PublicBrandMark brandId="google" size="sm" />,
   },
   {
     id: 'gm',
     title: 'Gmail',
     subtitle: 'Email',
-    icon: renderBrandOrFallback('gmail', null),
+    icon: <PublicBrandMark brandId="gmail" size="sm" />,
   },
   {
     id: 'ig',
     title: 'Instagram',
     subtitle: 'Social',
-    icon: renderBrandOrFallback('instagram', null),
+    icon: <PublicBrandMark brandId="instagram" size="sm" />,
   },
   {
     id: 'sbi',
     title: 'State Bank of India',
     subtitle: 'Banking',
-    icon: renderBrandOrFallback('sbi', null),
+    icon: <PublicBrandMark brandId="sbi" size="sm" />,
   },
   {
     id: 'ms',
     title: 'Microsoft',
     subtitle: 'Work',
-    icon: renderBrandOrFallback('microsoft', null),
+    icon: <PublicBrandMark brandId="microsoft" size="sm" />,
   },
   {
     id: 'wf',
@@ -395,10 +394,9 @@ export const LandingPage: React.FC<LandingPageProps> = ({
             />
             <path
               d="M0 44 C 360 4, 920 56, 1440 14"
-              stroke="#304DA8"
               strokeWidth="1.5"
               opacity="0.35"
-              className="spine-draw"
+              className="spine-draw stroke-[#304DA8] dark:stroke-[#8FA6FF]"
             />
           </svg>
 
@@ -503,19 +501,18 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                         >
                           <path
                             d={row.pathD}
-                            stroke={row.color}
                             strokeWidth={active ? '2.6' : '1.7'}
                             strokeLinecap="round"
-                            className="organize-curve"
+                            className={`organize-curve ${row.strokeClass}`}
                           />
                           <path
                             d={`M ${row.plusX} ${row.plusY - 5} V ${row.plusY + 5} M ${
                               row.plusX - 5
                             } ${row.plusY} H ${row.plusX + 5}`}
-                            stroke={row.color}
                             strokeWidth="1.5"
                             strokeLinecap="round"
                             opacity="0.75"
+                            className={row.strokeClass}
                           />
                         </g>
                       );
@@ -533,10 +530,9 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                         onMouseEnter={() => setHoveredOrganize(row.id)}
                         onMouseLeave={() => setHoveredOrganize(null)}
                         onClick={() => onNavigate(openVaultTarget)}
-                        className={`text-sm font-medium transition-opacity cursor-pointer text-left ${
+                        className={`text-sm font-medium transition-opacity cursor-pointer text-left ${row.textClass} ${
                           dimmed ? 'opacity-40' : 'opacity-100'
                         }`}
-                        style={{ color: row.color }}
                       >
                         {row.rightLabel}
                       </button>
@@ -549,7 +545,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                 {ORGANIZE_ROWS.map((row) => (
                   <div key={row.id} className="flex items-center justify-between text-xs py-1">
                     <span className="text-[#5E657A] dark:text-[#A1A1AA]">{row.leftLabel}</span>
-                    <span className="font-medium" style={{ color: row.color }}>
+                    <span className={`font-medium ${row.textClass}`}>
                       → {row.rightLabel}
                     </span>
                   </div>
@@ -593,7 +589,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                       onChange={(e) => setKeepQuery(e.target.value)}
                       aria-label="Try sample vault query"
                       placeholder="Find my GitHub login"
-                      className="w-full bg-transparent text-sm font-medium text-[#171D30] dark:text-[#F4F4F5] placeholder:text-[#5E657A] dark:placeholder:text-[#71717A] focus:outline-none"
+                      className="w-full bg-transparent text-sm font-medium text-[#171D30] dark:text-[#F4F4F5] placeholder:text-[#5E657A] dark:placeholder:text-[#A1A1AA]/75 focus:outline-none"
                     />
                   </div>
 
@@ -661,7 +657,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                         onChange={(e) => setPhoneQuery(e.target.value)}
                         placeholder="Filter mobile preview"
                         aria-label="Filter mobile preview items"
-                        className="w-full bg-transparent text-[11px] text-[#171D30] dark:text-[#F4F4F5] placeholder:text-[#5E657A] dark:placeholder:text-[#71717A] focus:outline-none"
+                        className="w-full bg-transparent text-[11px] text-[#171D30] dark:text-[#F4F4F5] placeholder:text-[#5E657A] dark:placeholder:text-[#A1A1AA]/75 focus:outline-none"
                       />
                       {phoneQuery && (
                         <button
@@ -682,7 +678,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                         key={item.id}
                         type="button"
                         onClick={() => onNavigate(openVaultTarget)}
-                        className="flex w-full items-center gap-2.5 px-1 py-2 text-left hover:bg-[#DEE3FF]/45 rounded transition-colors cursor-pointer"
+                        className="flex w-full items-center gap-2.5 px-1 py-2 text-left hover:bg-[#DEE3FF]/45 dark:hover:bg-[#1A2033]/70 rounded transition-colors cursor-pointer"
                       >
                         {item.icon}
                         <div className="min-w-0">
@@ -779,7 +775,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                   </div>
 
                   <div className="relative flex items-start gap-4">
-                    <span className="absolute -left-12 flex h-8 w-8 items-center justify-center rounded-full bg-[#E77A48] text-xs font-semibold text-[#FFFFFF]">
+                    <span className="absolute -left-12 flex h-8 w-8 items-center justify-center rounded-full bg-[#E77A48] text-xs font-semibold text-[#171D30]">
                       02
                     </span>
                     <div>

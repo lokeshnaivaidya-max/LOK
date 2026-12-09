@@ -69,7 +69,7 @@ export const CredentialList: React.FC<CredentialListProps> = ({
           </div>
         </div>
 
-        <div className="flex items-center gap-2 border-b border-[#171D30]/12 dark:border-white/14 pb-1.5 focus-within:border-[#304DA8]">
+        <div className="flex items-center gap-2 border-b border-[#171D30]/12 dark:border-white/14 pb-1.5 focus-within:border-[#304DA8] dark:focus-within:border-[#8FA6FF]">
           <Search className="h-3.5 w-3.5 text-[#5E657A] dark:text-[#A1A1AA] shrink-0" aria-hidden="true" />
           <input
             type="text"
@@ -77,7 +77,7 @@ export const CredentialList: React.FC<CredentialListProps> = ({
             onChange={(e) => onSearchChange(e.target.value)}
             placeholder="Filter this view..."
             aria-label={`Filter ${title}`}
-            className="w-full bg-transparent text-xs text-[#171D30] dark:text-[#F4F4F5] placeholder:text-[#5E657A]/75 focus:outline-none"
+            className="w-full bg-transparent text-xs text-[#171D30] dark:text-[#F4F4F5] placeholder:text-[#5E657A]/75 dark:placeholder:text-[#A1A1AA]/65 focus:outline-none"
           />
         </div>
       </div>

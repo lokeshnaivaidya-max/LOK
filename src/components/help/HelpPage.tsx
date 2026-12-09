@@ -2,7 +2,7 @@ import React from 'react';
 import { motion, useReducedMotion } from 'motion/react';
 import { ArrowLeft, ArrowUpRight, Mail } from 'lucide-react';
 import { HELP_QA_ITEMS, OFFICIAL_EMAIL } from '../../lib/seo/seoMetadata';
-import { LokBrandLogo } from '../branding/LokLogo';
+import { LokBrandLogo } from '../branding/LokBrandMark';
 import { EditorialFooter } from '../landing/EditorialFooter';
 import { OrangeUnderlineSVG } from '../landing/SketchIllustrations';
 
@@ -74,8 +74,8 @@ export const HelpPage: React.FC<HelpPageProps> = ({
                 </h1>
                 <OrangeUnderlineSVG className="w-36" />
                 <p className="text-[15px] leading-relaxed text-[#5E657A] dark:text-[#A1A1AA]">
-                  Factual documentation covering zero-knowledge browser encryption, Google and
-                  GitHub sign-in, multi-device sync, encrypted backups, and passphrase recovery
+                  Clear answers covering how LOK protects your data on your device, Google and
+                  GitHub sign-in, syncing across devices, encrypted backups, and passphrase recovery
                   limits for LOK — Lock. Organize. Keep.
                 </p>
               </header>
@@ -117,7 +117,7 @@ export const HelpPage: React.FC<HelpPageProps> = ({
                         {item.question}
                       </h2>
                     </div>
-                    <p className="sm:pl-7 text-[15px] leading-[1.72] text-[#171D30]/88">
+                    <p className="sm:pl-7 text-[15px] leading-[1.72] text-[#171D30]/88 dark:text-[#D4D4D8]">
                       {item.answer}
                     </p>
                     {item.relatedLinks.length > 0 && (
@@ -178,7 +178,7 @@ export const HelpPage: React.FC<HelpPageProps> = ({
                       onClick={(e) => handleLink(e, '/security')}
                       className="hover:underline"
                     >
-                      Security architecture
+                      Security &amp; privacy
                     </a>
                     <a
                       href="/privacy"

@@ -280,11 +280,11 @@ export const BrandAuditPage: React.FC = () => {
   return (
     <div
       className={`min-h-screen transition-colors ${
-        surface === 'dark' ? 'dark bg-[#12182B] text-[#F2F4FB]' : 'bg-[#F6F7FA] text-[#171D30]'
+        surface === 'dark' ? 'dark bg-[#060606] text-[#F4F4F5]' : 'bg-[#F6F7FA] text-[#171D30]'
       }`}
     >
       {/* Top Dev Audit Bar */}
-      <header className="sticky top-0 z-40 border-b border-[#171D30]/12 dark:border-white/15 bg-white/95 dark:bg-[#18213B]/95 backdrop-blur px-6 py-3">
+      <header className="sticky top-0 z-40 border-b border-[#171D30]/12 dark:border-white/14 bg-white/95 dark:bg-[#121214]/95 backdrop-blur px-6 py-3">
         <div className="mx-auto max-w-7xl flex flex-wrap items-center justify-between gap-4">
           <div className="flex items-center gap-3">
             <LokBrandLogo size="sm" surface={surface} />
@@ -292,7 +292,7 @@ export const BrandAuditPage: React.FC = () => {
               <h1 className="font-serif text-xl leading-none">
                 LOK Brand Asset Audit ({BRAND_CATALOG.length} verified services)
               </h1>
-              <p className="mt-1 text-[11px] text-[#5E657A] dark:text-[#9BA5C4]">
+              <p className="mt-1 text-[11px] text-[#5E657A] dark:text-[#A1A1AA]">
                 Dev-only verification surface · Zero runtime external logo APIs · All assets local under /brands/
               </p>
             </div>
@@ -304,8 +304,8 @@ export const BrandAuditPage: React.FC = () => {
               onClick={() => setTab('sheet')}
               className={`rounded-lg px-3 py-1.5 text-xs font-medium cursor-pointer ${
                 tab === 'sheet'
-                  ? 'bg-[#18213B] text-white dark:bg-[#8FA6FF] dark:text-[#12182B]'
-                  : 'border border-[#171D30]/15 dark:border-white/20'
+                  ? 'bg-[#18213B] text-white dark:bg-[#F4F4F5] dark:text-[#060606]'
+                  : 'border border-[#171D30]/15 dark:border-white/16 text-[#171D30] dark:text-[#F4F4F5]'
               }`}
             >
               Asset Contact Sheet
@@ -315,8 +315,8 @@ export const BrandAuditPage: React.FC = () => {
               onClick={() => setTab('preview')}
               className={`rounded-lg px-3 py-1.5 text-xs font-medium cursor-pointer ${
                 tab === 'preview'
-                  ? 'bg-[#18213B] text-white dark:bg-[#8FA6FF] dark:text-[#12182B]'
-                  : 'border border-[#171D30]/15 dark:border-white/20'
+                  ? 'bg-[#18213B] text-white dark:bg-[#F4F4F5] dark:text-[#060606]'
+                  : 'border border-[#171D30]/15 dark:border-white/16 text-[#171D30] dark:text-[#F4F4F5]'
               }`}
             >
               Vault UI Preview
@@ -325,7 +325,7 @@ export const BrandAuditPage: React.FC = () => {
               type="button"
               onClick={toggleSurface}
               aria-label="Toggle light/dark preview"
-              className="inline-flex items-center gap-1.5 rounded-lg border border-[#171D30]/15 dark:border-white/20 px-3 py-1.5 text-xs font-medium cursor-pointer"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-[#171D30]/15 dark:border-white/16 px-3 py-1.5 text-xs font-medium text-[#171D30] dark:text-[#F4F4F5] cursor-pointer"
             >
               {surface === 'light' ? <Moon className="h-3.5 w-3.5" /> : <Sun className="h-3.5 w-3.5" />}
               <span>{surface === 'light' ? 'Dark' : 'Light'}</span>
@@ -337,14 +337,14 @@ export const BrandAuditPage: React.FC = () => {
       {tab === 'sheet' ? (
         <main className="mx-auto max-w-7xl px-6 py-6 space-y-6">
           <div className="flex flex-wrap items-center gap-3">
-            <div className="flex items-center gap-2 rounded-lg border border-[#171D30]/15 dark:border-white/20 bg-white dark:bg-[#18213B] px-3 py-1.5 flex-1 min-w-[240px]">
-              <Search className="h-3.5 w-3.5 text-[#5E657A] dark:text-[#9BA5C4]" />
+            <div className="flex items-center gap-2 rounded-lg border border-[#171D30]/15 dark:border-white/16 bg-white dark:bg-[#121214] px-3 py-1.5 flex-1 min-w-[240px]">
+              <Search className="h-3.5 w-3.5 text-[#5E657A] dark:text-[#A1A1AA]" />
               <input
                 type="text"
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
                 placeholder="Search by name, id, domain, alias..."
-                className="w-full bg-transparent text-xs focus:outline-none"
+                className="w-full bg-transparent text-xs text-[#171D30] dark:text-[#F4F4F5] placeholder:text-[#5E657A]/60 dark:placeholder:text-[#A1A1AA]/60 focus:outline-none"
               />
             </div>
 
@@ -352,26 +352,26 @@ export const BrandAuditPage: React.FC = () => {
               aria-label="Category filter"
               value={categoryFilter}
               onChange={(e) => setCategoryFilter(e.target.value as 'All' | BrandCategory)}
-              className="rounded-lg border border-[#171D30]/15 dark:border-white/20 bg-white dark:bg-[#18213B] px-3 py-1.5 text-xs"
+              className="rounded-lg border border-[#171D30]/15 dark:border-white/16 bg-white dark:bg-[#121214] px-3 py-1.5 text-xs text-[#171D30] dark:text-[#F4F4F5]"
             >
-              <option value="All">All categories ({BRAND_CATALOG.length})</option>
+              <option value="All" className="bg-white dark:bg-[#121214] text-[#171D30] dark:text-[#F4F4F5]">All categories ({BRAND_CATALOG.length})</option>
               {BRAND_CATEGORIES.map((cat) => (
-                <option key={cat} value={cat}>
+                <option key={cat} value={cat} className="bg-white dark:bg-[#121214] text-[#171D30] dark:text-[#F4F4F5]">
                   {cat} ({BRAND_CATALOG.filter((b) => b.category === cat).length})
                 </option>
               ))}
             </select>
 
-            <span className="text-xs font-mono text-[#5E657A] dark:text-[#9BA5C4]">
+            <span className="text-xs font-mono text-[#5E657A] dark:text-[#A1A1AA]">
               Showing {filteredBrands.length} / {BRAND_CATALOG.length}
             </span>
           </div>
 
           {grouped.map(([cat, brands]) => (
             <section key={cat} className="space-y-3" data-audit-category={cat}>
-              <div className="flex items-baseline justify-between border-b border-[#171D30]/12 dark:border-white/15 pb-1.5">
+              <div className="flex items-baseline justify-between border-b border-[#171D30]/12 dark:border-white/14 pb-1.5">
                 <h2 className="font-serif text-2xl">{cat}</h2>
-                <span className="text-xs font-mono text-[#5E657A] dark:text-[#9BA5C4]">
+                <span className="text-xs font-mono text-[#5E657A] dark:text-[#A1A1AA]">
                   {brands.length} assets
                 </span>
               </div>
@@ -381,7 +381,7 @@ export const BrandAuditPage: React.FC = () => {
                   <div
                     key={brand.id}
                     data-audit-brand={brand.id}
-                    className="flex items-center gap-3 rounded-xl border border-[#171D30]/10 dark:border-white/15 bg-white dark:bg-[#18213B] p-2.5"
+                    className="flex items-center gap-3 rounded-xl border border-[#171D30]/10 dark:border-white/12 bg-white dark:bg-[#121214] p-2.5"
                   >
                     <div className="flex items-center gap-1.5 shrink-0">
                       <BrandLogoMark brand={brand} size="sm" />
@@ -389,10 +389,10 @@ export const BrandAuditPage: React.FC = () => {
                     </div>
                     <div className="min-w-0 flex-1">
                       <div className="text-xs font-medium truncate">{brand.displayName}</div>
-                      <div className="text-[10px] font-mono text-[#5E657A] dark:text-[#9BA5C4] truncate">
+                      <div className="text-[10px] font-mono text-[#5E657A] dark:text-[#A1A1AA] truncate">
                         {brand.id} · {brand.primaryDomain}
                       </div>
-                      <div className="text-[9px] text-[#5E657A] dark:text-[#9BA5C4] truncate">
+                      <div className="text-[9px] text-[#5E657A] dark:text-[#A1A1AA] truncate">
                         {brand.source} · {brand.assetFormat.toUpperCase()}
                       </div>
                     </div>
@@ -405,20 +405,20 @@ export const BrandAuditPage: React.FC = () => {
       ) : (
         <main className="mx-auto max-w-6xl px-4 sm:px-6 py-6 space-y-6">
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <p className="text-xs text-[#5E657A] dark:text-[#9BA5C4]">
+            <p className="text-xs text-[#5E657A] dark:text-[#A1A1AA]">
               Test credential creation autocomplete, disambiguation, Browse Brands popover, and credential list/detail rendering.
             </p>
             <button
               type="button"
               onClick={() => setShowForm((v) => !v)}
-              className="rounded-lg bg-[#18213B] text-white px-3.5 py-2 text-xs font-medium cursor-pointer"
+              className="rounded-lg bg-[#18213B] dark:bg-[#F4F4F5] text-white dark:text-[#060606] px-3.5 py-2 text-xs font-medium cursor-pointer"
             >
               {showForm ? 'View Credential List & Detail' : 'Open Credential Form'}
             </button>
           </div>
 
           {showForm ? (
-            <div className="rounded-2xl border border-[#171D30]/12 dark:border-white/15 overflow-hidden bg-white shadow-sm min-h-[640px]">
+            <div className="rounded-2xl border border-[#171D30]/12 dark:border-white/14 overflow-hidden bg-white dark:bg-[#121214] shadow-sm min-h-[640px]">
               <CredentialFormView
                 initialItem={null}
                 collections={[]}
@@ -432,7 +432,7 @@ export const BrandAuditPage: React.FC = () => {
               />
             </div>
           ) : (
-            <div className="grid grid-cols-1 md:grid-cols-[320px_1fr] rounded-2xl border border-[#171D30]/12 dark:border-white/15 overflow-hidden bg-white min-h-[580px]">
+            <div className="grid grid-cols-1 md:grid-cols-[320px_1fr] rounded-2xl border border-[#171D30]/12 dark:border-white/14 overflow-hidden bg-white dark:bg-[#121214] min-h-[580px]">
               <CredentialList
                 title="Audit Vault Preview"
                 items={listItems.filter((i) =>
@@ -466,7 +466,7 @@ export const BrandAuditPage: React.FC = () => {
           )}
 
           {/* Neutral Monogram + Custom Fallback Strip */}
-          <div className="rounded-xl border border-[#171D30]/10 dark:border-white/15 bg-white dark:bg-[#18213B] p-4 flex flex-wrap items-center gap-6">
+          <div className="rounded-xl border border-[#171D30]/10 dark:border-white/12 bg-white dark:bg-[#121214] p-4 flex flex-wrap items-center gap-6">
             <div className="flex items-center gap-2.5">
               <ServiceIcon title="Local Portal" category="personal" size="sm" />
               <ServiceIcon title="Local Portal" category="personal" size="lg" />

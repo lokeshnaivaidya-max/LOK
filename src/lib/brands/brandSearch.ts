@@ -237,7 +237,34 @@ const FLAGSHIP_DISAMBIGUATION_IDS = new Set([
   'microsoft-copilot',
   'github',
   'github-copilot',
+  'protean-pan',
+  'nsdl',
+  'utiitsl-pan',
+  'incometax',
 ]);
+
+/**
+ * Identifies generic personal identity documents (such as "PAN Card" or
+ * "Permanent Account Number") that do not correspond to a third-party corporate portal.
+ */
+export function isNeutralIdentityDocument(
+  brandId: string | undefined,
+  title: string,
+  websiteUrl?: string
+): boolean {
+  if (brandId === 'pan-services' || brandId === 'pan-card') {
+    return true;
+  }
+  if (brandId || websiteUrl?.trim()) {
+    return false;
+  }
+  const cleanTitle = title.trim();
+  if (!cleanTitle) return false;
+  if (/\b(protean|nsdl|utiitsl|income\s*tax|e-?filing)\b/i.test(cleanTitle)) {
+    return false;
+  }
+  return /\b(pan\s*card|permanent\s*account\s*number)\b/i.test(cleanTitle);
+}
 
 /**
  * Pure local search over the curated brand registry.
@@ -292,6 +319,10 @@ export function resolveItemBrand(
   title: string,
   websiteUrl?: string
 ): BrandEntry | null {
+  if (isNeutralIdentityDocument(brandId, title, websiteUrl)) {
+    return null;
+  }
+
   if (brandId) {
     return getBrandById(brandId);
   }

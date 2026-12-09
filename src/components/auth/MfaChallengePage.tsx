@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { motion } from 'motion/react';
 import { ArrowRight, ArrowUpRight, Loader2, ShieldCheck } from 'lucide-react';
 import { getSupabaseClient } from '../../lib/supabase/client';
-import { LokBrandLogo } from '../branding/LokLogo';
+import { LokBrandLogo } from '../branding/LokBrandMark';
 import { HandDrawnKeySVG } from '../landing/SketchIllustrations';
 
 export interface MfaFactorSummary {
@@ -122,15 +122,14 @@ export const MfaChallengePage: React.FC<MfaChallengePageProps> = ({
                 {userEmail ? ` · ${userEmail}` : ''}
               </p>
               <p className="text-sm leading-relaxed text-[#5E657A] dark:text-[#A1A1AA]">
-                Enter the 6-digit code from your authenticator app (AAL2) before unlocking your
-                encrypted vault.
+                Enter the 6-digit code from your authenticator app before unlocking your vault.
               </p>
             </div>
 
             {error && (
               <div
                 role="alert"
-                className="border-l-2 border-[#B94A48] pl-3 py-1 text-xs text-[#B94A48]"
+                className="border-l-2 border-[#B94A48] dark:border-[#F87171] pl-3 py-1 text-xs text-[#B94A48] dark:text-[#F87171]"
               >
                 {error}
               </div>
@@ -152,7 +151,11 @@ export const MfaChallengePage: React.FC<MfaChallengePageProps> = ({
                     className="mt-1.5 w-full bg-transparent border-b border-[#171D30]/25 dark:border-white/25 pb-2 text-xs text-[#171D30] dark:text-[#F4F4F5] focus:border-[#304DA8] focus:outline-none cursor-pointer"
                   >
                     {factors.map((f, idx) => (
-                      <option key={f.id} value={f.id}>
+                      <option
+                        key={f.id}
+                        value={f.id}
+                        className="bg-white dark:bg-[#121214] text-[#171D30] dark:text-[#F4F4F5]"
+                      >
                         {f.friendlyName || `Authenticator ${idx + 1}`}
                       </option>
                     ))}
@@ -167,7 +170,7 @@ export const MfaChallengePage: React.FC<MfaChallengePageProps> = ({
                 >
                   6-digit authenticator code
                 </label>
-                <div className="mt-1.5 border-b-2 border-[#304DA8]/65 pb-2 focus-within:border-[#18213B]">
+                <div className="mt-1.5 border-b-2 border-[#304DA8]/65 dark:border-[#8FA6FF]/65 pb-2 focus-within:border-[#18213B] dark:focus-within:border-[#8FA6FF]">
                   <input
                     id="mfa-totp-code"
                     type="text"
@@ -179,7 +182,7 @@ export const MfaChallengePage: React.FC<MfaChallengePageProps> = ({
                     onChange={(e) => setCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
                     placeholder="000000"
                     autoFocus
-                    className="w-full bg-transparent font-mono text-2xl tracking-[0.28em] text-[#171D30] dark:text-[#F4F4F5] placeholder:text-[#5E657A]/40 focus:outline-none"
+                    className="w-full bg-transparent font-mono text-2xl tracking-[0.28em] text-[#171D30] dark:text-[#F4F4F5] placeholder:text-[#5E657A]/40 dark:placeholder:text-[#A1A1AA]/55 focus:outline-none"
                   />
                 </div>
               </div>

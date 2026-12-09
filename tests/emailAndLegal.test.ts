@@ -82,13 +82,15 @@ test('all static legal documents satisfy required section coverage and honest di
 
   const termsJoined = TERMS_DOCUMENT.sections.map((s) => s.paragraphs.join(' ')).join(' ');
   assert.match(termsJoined, /mandatory consumer protection rights/i);
-  assert.match(termsJoined, /Google OAuth/i);
-  assert.match(termsJoined, /GitHub OAuth/i);
+  assert.match(termsJoined, /Google/i);
+  assert.match(termsJoined, /GitHub/i);
   assert.equal(/Continue with Apple/i.test(termsJoined), false);
+  assert.equal(/\b(?:OAuth|PKCE|PBKDF2|AES-256-GCM)\b/.test(termsJoined), false);
 
   const privacyJoined = PRIVACY_DOCUMENT.sections.map((s) => s.paragraphs.join(' ')).join(' ');
-  assert.match(privacyJoined, /AES-256-GCM/);
-  assert.match(privacyJoined, /PBKDF2/i);
+  assert.match(privacyJoined, /encrypted/i);
+  assert.match(privacyJoined, /passphrase/i);
+  assert.equal(/\b(?:AES-256-GCM|PBKDF2|HKDF|AAD)\b/.test(privacyJoined), false);
   assert.match(privacyJoined, /independent third-party security audit/i);
   assert.match(privacyJoined, /GDPR/);
   assert.match(privacyJoined, /CCPA|CPRA/);

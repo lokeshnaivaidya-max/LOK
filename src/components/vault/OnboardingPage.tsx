@@ -9,7 +9,7 @@ import { passphraseSchema } from '../../lib/security/validation';
 import { createInitialVaultConfig } from '../../lib/supabase/vaultSync';
 import { getSupabaseClient } from '../../lib/supabase/client';
 import { dispatchClientSecurityEmail } from '../../lib/supabase/sessionManager';
-import { LokBrandLogo } from '../branding/LokLogo';
+import { LokBrandLogo } from '../branding/LokBrandMark';
 import { HandDrawnKeySVG } from '../landing/SketchIllustrations';
 import { RecoveryKitSheet } from './RecoveryKitModal';
 
@@ -93,7 +93,7 @@ export const OnboardingPage: React.FC<OnboardingPageProps> = ({
   return (
     <div className="min-h-screen bg-[#DEE3FF] dark:bg-[#131620] text-[#171D30] dark:text-[#F4F4F5] flex flex-col">
       <header className="mx-auto flex w-full max-w-6xl items-center justify-between px-6 py-5 lg:px-8">
-        <LokBrandLogo size="sm" surface="light" />
+        <LokBrandLogo size="sm" />
         <button
           type="button"
           onClick={onSignOut}
@@ -149,15 +149,15 @@ export const OnboardingPage: React.FC<OnboardingPageProps> = ({
                   {userEmail ? ` · ${userEmail}` : ''}
                 </p>
                 <p className="text-sm leading-relaxed text-[#5E657A] dark:text-[#A1A1AA]">
-                  Your browser derives encryption keys locally using 600,000 PBKDF2-SHA256
-                  iterations and creates a 256-bit Personal Recovery Key stored strictly with you.
+                  Your personal passphrase protects access to your vault on this device, and you
+                  will get a Personal Recovery Key kept strictly with you.
                 </p>
               </div>
 
               {error && (
                 <div
                   role="alert"
-                  className="border-l-2 border-[#B94A48] pl-3 py-1 text-xs text-[#B94A48]"
+                  className="border-l-2 border-[#B94A48] dark:border-[#F87171] pl-3 py-1 text-xs text-[#B94A48] dark:text-[#F87171]"
                 >
                   {error}
                 </div>
@@ -171,7 +171,7 @@ export const OnboardingPage: React.FC<OnboardingPageProps> = ({
                   >
                     Vault passphrase (minimum 10 characters)
                   </label>
-                  <div className="mt-1 flex items-center gap-3 border-b-2 border-[#304DA8]/65 pb-2 focus-within:border-[#18213B]">
+                  <div className="mt-1 flex items-center gap-3 border-b-2 border-[#304DA8]/65 dark:border-[#8FA6FF]/55 pb-2 focus-within:border-[#18213B] dark:focus-within:border-[#8FA6FF]">
                     <input
                       id="onboard-passphrase"
                       type={showPassphrase ? 'text' : 'password'}
@@ -195,14 +195,15 @@ export const OnboardingPage: React.FC<OnboardingPageProps> = ({
                     <div className="mt-2 space-y-1">
                       <div className="flex justify-between text-[11px] text-[#5E657A] dark:text-[#A1A1AA]">
                         <span>{strength.label}</span>
-                        <span className="font-mono tabular-nums">~{strength.entropyBits} bits</span>
                       </div>
                       <div className="grid grid-cols-4 gap-1">
                         {[1, 2, 3, 4].map((step) => (
                           <div
                             key={step}
                             className={`h-0.5 rounded-full ${
-                              strength.score >= step ? 'bg-[#304DA8]' : 'bg-[#171D30]/15'
+                              strength.score >= step
+                                ? 'bg-[#304DA8] dark:bg-[#8FA6FF]'
+                                : 'bg-[#171D30]/15 dark:bg-white/20'
                             }`}
                           />
                         ))}
@@ -218,7 +219,7 @@ export const OnboardingPage: React.FC<OnboardingPageProps> = ({
                   >
                     Confirm vault passphrase
                   </label>
-                  <div className="mt-1 border-b border-[#171D30]/25 dark:border-white/25 pb-2 focus-within:border-[#304DA8]">
+                  <div className="mt-1 border-b border-[#171D30]/25 dark:border-white/25 pb-2 focus-within:border-[#304DA8] dark:focus-within:border-[#8FA6FF]">
                     <input
                       id="onboard-confirm"
                       type={showPassphrase ? 'text' : 'password'}
@@ -252,7 +253,7 @@ export const OnboardingPage: React.FC<OnboardingPageProps> = ({
                   {stage === 'creating' ? (
                     <>
                       <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
-                      <span>Deriving keys &amp; generating recovery kit...</span>
+                      <span>Setting up your encrypted vault...</span>
                     </>
                   ) : (
                     <>

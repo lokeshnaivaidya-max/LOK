@@ -60,7 +60,7 @@ export const PasswordGeneratorView: React.FC<PasswordGeneratorViewProps> = ({
             onClick={() => regenerate({ ...options, mode: 'password' })}
             className={`pb-2.5 text-xs -mb-px transition-colors cursor-pointer ${
               options.mode === 'password'
-                ? 'border-b-2 border-[#18213B] font-medium text-[#171D30] dark:text-[#F4F4F5]'
+                ? 'border-b-2 border-[#18213B] dark:border-[#8FA6FF] font-medium text-[#171D30] dark:text-[#F4F4F5]'
                 : 'text-[#5E657A] dark:text-[#A1A1AA] hover:text-[#171D30] dark:hover:text-[#F4F4F5]'
             }`}
           >
@@ -71,7 +71,7 @@ export const PasswordGeneratorView: React.FC<PasswordGeneratorViewProps> = ({
             onClick={() => regenerate({ ...options, mode: 'passphrase' })}
             className={`pb-2.5 text-xs -mb-px transition-colors cursor-pointer ${
               options.mode === 'passphrase'
-                ? 'border-b-2 border-[#18213B] font-medium text-[#171D30] dark:text-[#F4F4F5]'
+                ? 'border-b-2 border-[#18213B] dark:border-[#8FA6FF] font-medium text-[#171D30] dark:text-[#F4F4F5]'
                 : 'text-[#5E657A] dark:text-[#A1A1AA] hover:text-[#171D30] dark:hover:text-[#F4F4F5]'
             }`}
           >
@@ -104,7 +104,7 @@ export const PasswordGeneratorView: React.FC<PasswordGeneratorViewProps> = ({
                 type="button"
                 onClick={() => regenerate()}
                 aria-label="Regenerate secret"
-                className="inline-flex h-7 w-7 items-center justify-center rounded-md text-[#304DA8] dark:text-[#8FA6FF] hover:bg-[#DEE3FF]/60 cursor-pointer"
+                className="inline-flex h-7 w-7 items-center justify-center rounded-md text-[#304DA8] dark:text-[#8FA6FF] hover:bg-[#DEE3FF]/60 dark:hover:bg-[#1A2033] cursor-pointer"
               >
                 <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
               </button>
@@ -115,7 +115,6 @@ export const PasswordGeneratorView: React.FC<PasswordGeneratorViewProps> = ({
             <span>
               {strength.label} · {strength.guidance}
             </span>
-            <span className="font-mono tabular-nums">~{strength.entropyBits} bits</span>
           </div>
         </div>
 

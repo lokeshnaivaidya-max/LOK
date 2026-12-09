@@ -78,15 +78,18 @@ test('JSON-LD structured data is valid and excludes fabricated claims', () => {
   assert.match(helpJson, /What does LOK stand for\?/);
 });
 
-test('Help Center AEO Q&A covers core questions and recovery honesty', () => {
+test('Help Center AEO Q&A covers core questions, recovery honesty, and excludes developer jargon', () => {
   assert.equal(HELP_QA_ITEMS.length >= 11, true);
   const allText = HELP_QA_ITEMS.map((q) => `${q.question} ${q.answer}`).join(' ');
   assert.match(allText, /Lock\. Organize\. Keep\./);
-  assert.match(allText, /AES-256-GCM/);
-  assert.match(allText, /PBKDF2/);
+  assert.match(allText, /protected on your device/i);
   assert.match(allText, /API keys/i);
   assert.match(allText, /cannot decrypt your vault or recover a forgotten passphrase/i);
   assert.match(allText, new RegExp(OFFICIAL_EMAIL));
+  assert.equal(
+    /PBKDF2|HKDF|AES-256-GCM|PKCE|AAL2|k-anonymity|SHA-1|\bVEK\b|\bKEK\b|auth\.uid|sb-\*-auth-token/i.test(allText),
+    false
+  );
 });
 
 test('sitemap.xml, robots.txt, and llms.txt enforce crawl, AI bot, and privacy rules', () => {
@@ -125,11 +128,21 @@ test('HTML injection writes unique metadata, verification tags only when set, an
   const secHtml = injectRouteMetadataIntoHtml(template, '/security', {
     bodyHtml: renderPublicRouteBodyHtml('/security'),
   });
-  assert.match(secHtml, /<title>Security Architecture &amp; Encryption — LOK<\/title>/);
+  assert.match(secHtml, /<title>Security &amp; Privacy — LOK<\/title>/);
   assert.match(secHtml, /<link rel="canonical" href="https:\/\/lok-snowy\.vercel\.app\/security" \/>/);
   assert.match(secHtml, new RegExp(OG_IMAGE_URL.replaceAll('/', '\\/')));
-  assert.match(secHtml, /PBKDF2-SHA256/);
+  assert.match(secHtml, /Your privacy comes first\./);
+  assert.equal(
+    /PBKDF2|HKDF|AES-256-GCM|PKCE|AAL2|k-anonymity|SHA-1|\bVEK\b|\bKEK\b|auth\.uid|sb-\*-auth-token/i.test(secHtml),
+    false
+  );
   assert.equal(secHtml.includes('google-site-verification'), false);
+
+  const cookiesHtml = renderPublicRouteBodyHtml('/cookies');
+  assert.equal(
+    /sb-\*-auth-token|lok-theme-preference|lok-cookie-consent-v1|PKCE/i.test(cookiesHtml),
+    false
+  );
 
   const verifiedHtml = injectRouteMetadataIntoHtml(template, '/', {
     googleSiteVerification: 'g-token-123',

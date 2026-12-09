@@ -1,7 +1,7 @@
 # LOK — Lock. Organize. Keep.
 # Production website: https://lok-snowy.vercel.app/
 # Private routes (/auth, /auth/callback, /onboarding, /vault, /settings) emit X-Robots-Tag: noindex, nofollow
-# and <meta name="robots" content="noindex, nofollow"> and are protected by OAuth + Supabase RLS + AES-256-GCM.
+# and <meta name="robots" content="noindex, nofollow"> and require authenticated user access.
 
 # Search engines & AI search retrieval crawlers (allowed on public pages)
 User-agent: Googlebot

@@ -26,18 +26,18 @@ export const CATEGORY_LABELS: Record<BuiltInCategory, string> = {
   personal: 'Personal',
 };
 
-const CORE_CATEGORIES: Array<{ id: BuiltInCategory; label: string; dotColor: string }> = [
-  { id: 'personal', label: 'Personal', dotColor: '#304DA8' },
-  { id: 'developer', label: 'Developer', dotColor: '#E77A48' },
-  { id: 'wifi', label: 'Wi-Fi', dotColor: '#18213B' },
-  { id: 'notes', label: 'Secure notes', dotColor: '#5E657A' },
-  { id: 'api_keys', label: 'API keys', dotColor: '#E77A48' },
-  { id: 'banking', label: 'Banking', dotColor: '#304DA8' },
-  { id: 'cards', label: 'Cards', dotColor: '#18213B' },
-  { id: 'college', label: 'Education', dotColor: '#304DA8' },
-  { id: 'email', label: 'Email', dotColor: '#5E657A' },
-  { id: 'social', label: 'Social', dotColor: '#E77A48' },
-  { id: 'gaming', label: 'Gaming', dotColor: '#5E657A' },
+const CORE_CATEGORIES: Array<{ id: BuiltInCategory; label: string; dotClass: string }> = [
+  { id: 'personal', label: 'Personal', dotClass: 'bg-[#304DA8] dark:bg-[#8FA6FF]' },
+  { id: 'developer', label: 'Developer', dotClass: 'bg-[#E77A48]' },
+  { id: 'wifi', label: 'Wi-Fi', dotClass: 'bg-[#18213B] dark:bg-[#94A3B8]' },
+  { id: 'notes', label: 'Secure notes', dotClass: 'bg-[#5E657A] dark:bg-[#A1A1AA]' },
+  { id: 'api_keys', label: 'API keys', dotClass: 'bg-[#E77A48]' },
+  { id: 'banking', label: 'Banking', dotClass: 'bg-[#304DA8] dark:bg-[#8FA6FF]' },
+  { id: 'cards', label: 'Cards', dotClass: 'bg-[#18213B] dark:bg-[#94A3B8]' },
+  { id: 'college', label: 'Education', dotClass: 'bg-[#304DA8] dark:bg-[#8FA6FF]' },
+  { id: 'email', label: 'Email', dotClass: 'bg-[#5E657A] dark:bg-[#A1A1AA]' },
+  { id: 'social', label: 'Social', dotClass: 'bg-[#E77A48]' },
+  { id: 'gaming', label: 'Gaming', dotClass: 'bg-[#5E657A] dark:bg-[#A1A1AA]' },
 ];
 
 interface VaultSidebarProps {
@@ -162,8 +162,12 @@ export const VaultSidebar: React.FC<VaultSidebarProps> = ({
           <div className="space-y-0.5">
             {collections.map((col, idx) => {
               const key: SidebarSection = `collection:${col.id}`;
-              const dotColor =
-                idx % 3 === 0 ? '#304DA8' : idx % 3 === 1 ? '#E77A48' : '#18213B';
+              const dotClass =
+                idx % 3 === 0
+                  ? 'bg-[#304DA8] dark:bg-[#8FA6FF]'
+                  : idx % 3 === 1
+                    ? 'bg-[#E77A48]'
+                    : 'bg-[#18213B] dark:bg-[#94A3B8]';
               return (
                 <button
                   key={col.id}
@@ -173,8 +177,7 @@ export const VaultSidebar: React.FC<VaultSidebarProps> = ({
                 >
                   <span className="inline-flex items-center gap-2.5 truncate">
                     <span
-                      className="h-1.5 w-1.5 rounded-full shrink-0"
-                      style={{ backgroundColor: dotColor }}
+                      className={`h-1.5 w-1.5 rounded-full shrink-0 ${dotClass}`}
                       aria-hidden="true"
                     />
                     <span className="truncate">{col.name}</span>
@@ -195,8 +198,7 @@ export const VaultSidebar: React.FC<VaultSidebarProps> = ({
               >
                 <span className="inline-flex items-center gap-2.5 truncate">
                   <span
-                    className="h-1.5 w-1.5 rounded-full shrink-0"
-                    style={{ backgroundColor: cat.dotColor }}
+                    className={`h-1.5 w-1.5 rounded-full shrink-0 ${cat.dotClass}`}
                     aria-hidden="true"
                   />
                   <span className="truncate">{cat.label}</span>
@@ -279,7 +281,7 @@ export const VaultSidebar: React.FC<VaultSidebarProps> = ({
 
         {addingCollection ? (
           <form onSubmit={handleCreateSubmit} className="pt-2 px-1 space-y-1.5">
-            <div className="flex items-center gap-1.5 border-b border-[#304DA8] pb-1">
+            <div className="flex items-center gap-1.5 border-b border-[#304DA8] dark:border-[#8FA6FF] pb-1">
               <KeyRound className="h-3 w-3 text-[#304DA8] dark:text-[#8FA6FF] shrink-0" aria-hidden="true" />
               <input
                 type="text"
@@ -287,7 +289,7 @@ export const VaultSidebar: React.FC<VaultSidebarProps> = ({
                 onChange={(e) => setNewCollectionName(e.target.value)}
                 placeholder="Collection name"
                 aria-label="Collection name"
-                className="w-full bg-transparent text-xs text-[#171D30] dark:text-[#F4F4F5] focus:outline-none"
+                className="w-full bg-transparent text-xs text-[#171D30] dark:text-[#F4F4F5] placeholder:text-[#5E657A]/60 dark:placeholder:text-[#A1A1AA]/65 focus:outline-none"
                 autoFocus
               />
             </div>

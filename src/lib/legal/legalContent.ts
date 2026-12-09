@@ -39,7 +39,7 @@ export const TERMS_DOCUMENT: LegalDocumentSpec = {
       number: '02',
       title: 'Description of the Service',
       paragraphs: [
-        'LOK is a personal, client-side encrypted credential manager for organizing logins, API keys, Wi-Fi secrets, payment card summaries (excluding CVV security codes), secure notes, and custom collections. Vault payloads are encrypted and decrypted strictly inside your browser using Web Crypto (PBKDF2-SHA256 and AES-256-GCM) before encrypted records are synchronized with Supabase PostgreSQL.',
+        'LOK is a personal encrypted credential manager for organizing logins, developer keys, Wi-Fi passwords, payment card summaries (excluding security codes), secure notes, and custom collections. Your saved information is encrypted inside your browser on your device before encrypted records are synced to cloud storage.',
       ],
     },
     {
@@ -47,7 +47,7 @@ export const TERMS_DOCUMENT: LegalDocumentSpec = {
       number: '03',
       title: 'Account Eligibility',
       paragraphs: [
-        'You must be legally capable of entering into a binding agreement in your jurisdiction to operate an account. Account access requires authentication through a valid Google or GitHub OAuth account controlled by you.',
+        'You must be legally capable of entering into a binding agreement in your jurisdiction to operate an account. Account access requires signing in through a valid Google or GitHub account controlled by you.',
       ],
     },
     {
@@ -55,7 +55,7 @@ export const TERMS_DOCUMENT: LegalDocumentSpec = {
       number: '04',
       title: 'Account Security Responsibilities',
       paragraphs: [
-        'You are responsible for safeguarding access to your linked Google or GitHub account, maintaining two-factor authentication on your OAuth provider, securing devices where your vault is unlocked, and locking your vault when stepping away from shared hardware.',
+        'You are responsible for safeguarding access to your linked Google or GitHub account, maintaining two-factor authentication on your sign-in account, securing devices where your vault is unlocked, and locking your vault when stepping away from shared hardware.',
       ],
     },
     {
@@ -63,7 +63,7 @@ export const TERMS_DOCUMENT: LegalDocumentSpec = {
       number: '05',
       title: 'Acceptable and Prohibited Usage',
       paragraphs: [
-        'You agree to use LOK strictly for lawful personal credential management and to comply with our Acceptable Use Policy. You must not store stolen credentials, automate abuse, probe infrastructure without permission, or attempt to circumvent Supabase Row Level Security controls.',
+        'You agree to use LOK strictly for lawful personal credential management and to comply with our Acceptable Use Policy. You must not store stolen credentials, automate abuse, probe infrastructure without permission, or attempt to access another user’s vault data.',
       ],
     },
     {
@@ -71,7 +71,7 @@ export const TERMS_DOCUMENT: LegalDocumentSpec = {
       number: '06',
       title: 'User Ownership of Stored Credentials',
       paragraphs: [
-        'You retain complete ownership and control of all credentials, notes, custom logos, and collections you store in LOK. LOK claims no ownership rights over your encrypted vault contents and cannot inspect or monetize plaintext records because decryption occurs exclusively on your device.',
+        'You retain complete ownership and control of all credentials, notes, custom logos, and collections you store in LOK. LOK claims no ownership rights over your encrypted vault contents and cannot inspect or monetize your saved items because decryption happens exclusively on your device.',
       ],
     },
     {
@@ -79,7 +79,7 @@ export const TERMS_DOCUMENT: LegalDocumentSpec = {
       number: '07',
       title: 'Vault Passphrase & Recovery Key Responsibility',
       paragraphs: [
-        'Your vault passphrase and Personal Recovery Key never cross the network in plaintext and are never stored by LOK or Supabase. LOK operates client-side key wrapping using PBKDF2-SHA256 for your passphrase and HKDF-SHA256 for your optional 256-bit Personal Recovery Key. You bear sole responsibility for memorizing your vault passphrase and storing your printed or downloaded Personal Recovery Kit safely offline.',
+        'Your vault passphrase and Personal Recovery Key never leave your device in readable form and are never stored by LOK or its cloud database. Your personal passphrase unlocks your vault on your device, and your optional Personal Recovery Key lets you restore access if you forget it. You bear sole responsibility for remembering your vault passphrase and storing your printed or saved Personal Recovery Kit safely offline.',
       ],
     },
     {
@@ -87,7 +87,7 @@ export const TERMS_DOCUMENT: LegalDocumentSpec = {
       number: '08',
       title: 'Encrypted Backups',
       paragraphs: [
-        'You may export encrypted .lok-backup.json archives from Settings using a backup passphrase. Maintaining offline backups is strongly advised before rotating passphrases, clearing browser data, or deleting accounts.',
+        'You may export encrypted backup files from Settings using a backup passphrase. Keeping offline backups is strongly advised before changing passphrases, clearing browser data, or deleting accounts.',
       ],
     },
     {
@@ -111,7 +111,7 @@ export const TERMS_DOCUMENT: LegalDocumentSpec = {
       number: '11',
       title: 'Third-Party Service Integrations',
       paragraphs: [
-        'LOK relies on Google OAuth and GitHub OAuth for authentication, Supabase for PostgreSQL encrypted record storage and auth sessions, Vercel for hosting and server-side email dispatch, and Gmail SMTP for transactional messages. Your use of third-party providers remains subject to their respective terms.',
+        'LOK relies on Google and GitHub for sign-in, Supabase for encrypted cloud storage and account sessions, Vercel for hosting and email notifications, and Gmail for security emails. Your use of third-party providers remains subject to their respective terms.',
         'Third-party brand names and logos shown inside credential lists act purely as visual identification helpers stored inside your encrypted vault and do not imply partnership or endorsement.',
       ],
     },
@@ -128,7 +128,7 @@ export const TERMS_DOCUMENT: LegalDocumentSpec = {
       number: '13',
       title: 'Changes to the Service',
       paragraphs: [
-        'Features, supported browsers, cryptographic parameters, and user interface flows may evolve over time to improve reliability and security. Breaking changes affecting encrypted backups or vault formats will preserve backwards-compatible decryption where feasible.',
+        'Features, supported browsers, security protections, and user interface flows may evolve over time to improve reliability and protection. Updates affecting encrypted backups or vault formats will preserve backwards-compatible decryption where feasible.',
       ],
     },
     {
@@ -153,7 +153,7 @@ export const TERMS_DOCUMENT: LegalDocumentSpec = {
       number: '16',
       title: 'Data Loss & Recovery Limitations',
       paragraphs: [
-        'Because plaintext credentials, passphrases, and Personal Recovery Keys are never transmitted to or stored on LOK servers, email verification codes (OTPs) alone cannot decrypt your vault. If you lose both your vault passphrase and your Personal Recovery Key without an exported encrypted .lok-backup.json archive, stored credentials cannot be restored by support or administrative access.',
+        'Because your saved items, passphrases, and Personal Recovery Keys are never sent to or stored unencrypted on LOK servers, email verification codes alone cannot unlock your vault. If you lose both your vault passphrase and your Personal Recovery Key without an exported encrypted backup file, stored items cannot be restored by support or administrative access.',
       ],
     },
     {
@@ -187,92 +187,92 @@ export const TERMS_DOCUMENT: LegalDocumentSpec = {
 
 export const PRIVACY_DOCUMENT: LegalDocumentSpec = {
   kicker: 'PRIVACY POLICY',
-  title: 'Transparent separation between ciphertext and metadata.',
+  title: 'Clear separation between your private vault and account details.',
   subtitle:
-    'LOK minimizes data exposure by encrypting vault contents in your browser while openly documenting the operational metadata required to run your account.',
+    'LOK protects your privacy by encrypting your vault on your device while openly explaining the basic account information needed to run your vault.',
   effectiveDate: LEGAL_EFFECTIVE_DATE,
   lastUpdated: LEGAL_UPDATED_DATE,
   sections: [
     {
       id: 'oauth-auth',
       number: '01',
-      title: 'Google and GitHub Authentication',
+      title: 'Google and GitHub Sign-In',
       paragraphs: [
-        'LOK authenticates users exclusively via Google OAuth and GitHub OAuth through Supabase Auth using Proof Key for Code Exchange (PKCE). Password-based account creation and unapproved third-party providers are not used.',
+        'LOK signs you in exclusively through your Google or GitHub account. Separate username-and-password sign-up is not used.',
       ],
     },
     {
       id: 'oauth-data',
       number: '02',
-      title: 'Information Received from OAuth Providers',
+      title: 'Information Received When You Sign In',
       paragraphs: [
-        'When you sign in, your chosen OAuth provider supplies an account identifier, email address, display name (where configured), and provider name. This operational identity links encrypted vault rows strictly to your authenticated user ID.',
+        'When you sign in, Google or GitHub provides an account identifier, email address, display name (if configured), and provider name. This links your encrypted vault records strictly to your signed-in account.',
       ],
     },
     {
       id: 'supabase-usage',
       number: '03',
-      title: 'Supabase Database Usage',
+      title: 'Cloud Database Storage',
       paragraphs: [
-        'Supabase hosts PostgreSQL tables storing your key-wrapping configuration (PBKDF2 salt, iteration count, wrapped Vault Encryption Key, wrap IV), encrypted vault items, encrypted custom collections, UI preferences, and optional non-sensitive security audit timestamps.',
-        'PostgreSQL Row Level Security (RLS) restricts database read and write access solely to rows matching auth.uid() = user_id.',
+        'LOK uses Supabase to store your encrypted vault entries, custom collections, locked key metadata, display preferences, and basic account security activity.',
+        'Database access rules restrict every read and write solely to your signed-in account.',
       ],
     },
     {
       id: 'vercel-hosting',
       number: '04',
-      title: 'Vercel Hosting',
+      title: 'Website Hosting',
       paragraphs: [
-        'The compiled web application, official static logo assets, strict Content Security Policy headers, and server-side email dispatch endpoint (/api/send-email) are hosted on Vercel. Standard HTTP request logs (such as IP address, timestamp, and user agent) may be processed temporarily by Vercel edge infrastructure.',
+        'The web application, security headers, and account notification emails are hosted on Vercel. Standard web request logs (such as IP address, timestamp, and browser type) may be processed temporarily by hosting infrastructure.',
       ],
     },
     {
       id: 'client-encryption',
       number: '05',
-      title: 'Client-Side Vault Encryption',
+      title: 'On-Device Vault Protection',
       paragraphs: [
-        'Your browser generates a random 256-bit Vault Encryption Key (VEK) and wraps it locally with a Key Encryption Key derived from your passphrase using 600,000 iterations of PBKDF2-HMAC-SHA256. Optionally, your Personal Recovery Key derives an independent wrapping key via HKDF-SHA256 inside browser memory so you can recover access locally without re-encrypting stored items. Every vault record (including encrypted per-entry password history) and collection is encrypted using AES-256-GCM with fresh 96-bit IVs and authenticated additional data.',
+        'Your passwords, card summaries, notes, password history, and collections are encrypted inside your browser on your device using a vault key protected by your personal passphrase—and optionally by your Personal Recovery Key—before anything is uploaded to cloud storage.',
       ],
     },
     {
       id: 'ciphertext-vs-metadata',
       number: '06',
-      title: 'Encrypted Credential Storage vs. Operational Metadata',
+      title: 'What Is Encrypted vs. What Account Metadata Is Stored',
       paragraphs: [
-        'LOK does not claim to collect zero data. Explicitly: your saved account titles, brand identifiers, usernames, passwords, password history entries, URLs, notes, and custom logos live inside encrypted AES-256-GCM ciphertext payloads that neither LOK nor Supabase can read.',
-        'However, Supabase and LOK process operational account metadata—specifically your user ID, OAuth email/profile metadata, TOTP authenticator enrollment status, active browser session summaries (browser family, operating system, device type, timestamps), non-sensitive security audit events, record IDs, revision numbers, creation/update timestamps, deletion flags, and UI preferences.',
+        'LOK does not claim to store zero data. Explicitly: your saved account titles, service icons, usernames, passwords, password history entries, website addresses, notes, and custom logos are encrypted on your device so neither LOK nor our hosting providers can read them.',
+        'To keep sync and account security working, LOK stores basic operational metadata—specifically your account ID, sign-in email and display name, two-factor setup status, active browser session summaries (browser name, device type, and activity times), security activity log entries, record timestamps, and display preferences.',
       ],
     },
     {
       id: 'browser-storage',
       number: '07',
-      title: 'Browser Storage & Authentication Sessions',
+      title: 'Browser Storage & Active Sessions',
       paragraphs: [
-        'Your browser stores Supabase OAuth PKCE verifiers and session tokens (`sb-*-auth-token`), theme preference (`lok-theme-preference`), and cookie consent state (`lok-cookie-consent-v1`). Your unwrapped Vault Encryption Key and decrypted secrets remain strictly in volatile JavaScript memory and clear automatically on sign-out, lock, cross-tab lock signal, or inactivity timeout.',
+        'Your browser stores your active sign-in session, light or dark appearance preference, and privacy consent choices. Your unlocked vault remains strictly in active browser memory and locks automatically when you lock your vault, sign out, or become inactive.',
       ],
     },
     {
       id: 'brand-recognition-privacy',
       number: '08',
-      title: 'Brand Recognition & Privacy-Preserving Breach Checks',
+      title: 'Service Icons & Private Exposed Password Checks',
       paragraphs: [
-        'Service recognition and file imports (Chrome, Edge, Firefox, Bitwarden, 1Password CSV/JSON) run 100% locally inside your browser. LOK never transmits credential titles, website domains, imported files, or stored URLs to third-party servers. Optional compromised-password scans use k-anonymity range queries against Have I Been Pwned (sending only the first 5 uppercase hex characters of a SHA-1 password hash, never the full hash or password).',
+        'Service icon matching and file imports (Chrome, Edge, Firefox, Bitwarden, 1Password) run directly inside your browser. LOK never sends your saved account titles, websites, or imported files to external servers. Optional exposed-password scans check for known breaches without ever transmitting your actual passwords.',
       ],
     },
     {
       id: 'email-smtp',
       number: '09',
-      title: 'Email Notifications, OTP Verification & Gmail SMTP',
+      title: 'Security Emails & Verification Codes',
       paragraphs: [
-        'When configured by the deployment operator, transactional emails (one-time welcome notices, 6-digit HMAC-protected recovery/deletion OTPs, security alerts, and new-device notices) are sent from lokvaultsafe@gmail.com over encrypted Gmail SMTP via Vercel server-side functions. OTP codes are stored strictly as short-lived HMAC-SHA256 digests with single-use consumption and rate limits. Email payloads never carry vault passphrases, Personal Recovery Keys, or decrypted vault entries.',
+        'Transactional emails (welcome notices, 6-digit verification codes for recovery or account deletion, security alerts, and new-device notices) are sent from lokvaultsafe@gmail.com. Verification codes expire quickly and are limited by rate and attempt safeguards. Emails never contain vault passphrases, Personal Recovery Keys, or saved vault entries.',
       ],
     },
     {
       id: 'processing-purposes',
       number: '10',
-      title: 'Data Processing Purposes',
+      title: 'Why We Process Operational Information',
       paragraphs: [
-        'Operational metadata is processed solely to authenticate your OAuth session and optional TOTP two-factor factor (AAL2), track and revoke active browser sessions, scope database Row Level Security, enforce optimistic revision conflict protection, and send transactional security notifications.',
+        'Operational metadata is processed solely to confirm your Google or GitHub sign-in, enforce optional two-factor authentication, display and sign out active browser sessions, prevent conflicting updates across devices, and send security notices.',
       ],
     },
     {
@@ -280,7 +280,7 @@ export const PRIVACY_DOCUMENT: LegalDocumentSpec = {
       number: '11',
       title: 'Data Retention, Vault Reset & Permanent Account Deletion',
       paragraphs: [
-        'Encrypted vault records and key metadata persist until you permanently delete individual entries, reset your encrypted vault, or trigger Permanent Account Deletion in Settings. Permanent Account Deletion verifies your identity via 6-digit email OTP and explicit confirmation phrase before deleting your cloud vault records, preferences, device sessions, security logs, and Supabase authentication account. Local encrypted .lok-backup.json exports or printed Recovery Kits saved offline remain under your control.',
+        'Encrypted vault records persist until you delete entries, reset your encrypted vault, or run Permanent Account Deletion in Settings. Permanent Account Deletion verifies your identity with a 6-digit email code and confirmation phrase before permanently erasing your cloud vault records, preferences, device sessions, security logs, and account record. Any encrypted backup files or printed Recovery Kits saved offline remain under your control.',
       ],
     },
     {
@@ -296,7 +296,7 @@ export const PRIVACY_DOCUMENT: LegalDocumentSpec = {
       number: '13',
       title: 'Third-Party Service Providers & International Processing',
       paragraphs: [
-        'Core subprocessors are Supabase (database and OAuth session brokering), Vercel (application hosting and serverless functions), Google (Google OAuth and Gmail SMTP relay), and GitHub (GitHub OAuth). Data may be processed in cloud regions operated by these infrastructure providers.',
+        'Core service providers are Supabase (encrypted cloud storage and sign-in sessions), Vercel (website hosting and server functions), Google (Google sign-in and email delivery), and GitHub (GitHub sign-in). Data may be processed in cloud regions operated by these providers.',
       ],
     },
     {
@@ -304,7 +304,7 @@ export const PRIVACY_DOCUMENT: LegalDocumentSpec = {
       number: '14',
       title: 'Security Measures & Limitations',
       paragraphs: [
-        'While LOK combines client-side cryptography, HTTP security headers (HSTS, CSP, frame-ancestors none), and Supabase RLS, no networked software can guarantee invulnerability against compromised user devices, malicious browser extensions, or zero-day defects. LOK has not completed an independent third-party security audit or formal compliance certification.',
+        'While LOK combines on-device encryption, strict browser security protections, and account access isolation, no software can guarantee immunity against infected devices, malicious browser extensions, or undiscovered bugs. LOK has not completed an independent third-party security audit or formal compliance certification.',
       ],
     },
     {
@@ -322,9 +322,9 @@ export const PRIVACY_DOCUMENT: LegalDocumentSpec = {
 
 export const DISCLAIMER_DOCUMENT: LegalDocumentSpec = {
   kicker: 'DISCLAIMER',
-  title: 'Honest boundaries on software & cryptography.',
+  title: 'Honest boundaries on software & privacy.',
   subtitle:
-    'Read these practical limitations before relying on LOK for mission-critical credentials and recovery secrets.',
+    'Read these practical limitations before relying on LOK for important logins and recovery details.',
   effectiveDate: LEGAL_EFFECTIVE_DATE,
   lastUpdated: LEGAL_UPDATED_DATE,
   sections: [
@@ -333,7 +333,7 @@ export const DISCLAIMER_DOCUMENT: LegalDocumentSpec = {
       number: '01',
       title: 'Credential Management Tool',
       paragraphs: [
-        'LOK is a personal password and secret management utility. It assists you in generating, organizing, and encrypting sensitive text locally inside your browser; it does not act as a legal custodian, financial advisor, or guaranteed disaster-recovery vault.',
+        'LOK is a personal password and secret management utility. It assists you in generating, organizing, and protecting sensitive information inside your browser; it does not act as a legal custodian, financial advisor, or guaranteed disaster-recovery vault.',
       ],
     },
     {
@@ -341,7 +341,7 @@ export const DISCLAIMER_DOCUMENT: LegalDocumentSpec = {
       number: '02',
       title: 'No Absolute Security Guarantee',
       paragraphs: [
-        'No software, cryptographic algorithm, browser sandbox, or cloud platform can guarantee absolute immunity against malware on your device, keyloggers, compromised browser extensions, phishing against your OAuth account, or undiscovered implementation bugs. LOK has not undergone a third-party certification audit.',
+        'No software, encryption method, browser sandbox, or cloud platform can guarantee absolute immunity against malware on your device, keyloggers, compromised browser extensions, phishing against your linked Google or GitHub account, or undiscovered bugs. LOK has not undergone a third-party certification audit.',
       ],
     },
     {
@@ -349,7 +349,7 @@ export const DISCLAIMER_DOCUMENT: LegalDocumentSpec = {
       number: '03',
       title: 'Importance of Encrypted Backups',
       paragraphs: [
-        'You should regularly export encrypted backups (.lok-backup.json) from Settings and store copies across trusted offline media. Cloud sync does not replace personal offline backups.',
+        'You should regularly export encrypted backup files from Settings and store copies safely offline. Cloud sync does not replace personal offline backups.',
       ],
     },
     {
@@ -357,7 +357,7 @@ export const DISCLAIMER_DOCUMENT: LegalDocumentSpec = {
       number: '04',
       title: 'Safeguarding Account, Passphrase & Recovery Keys',
       paragraphs: [
-        'You must protect your Google/GitHub login credentials, your vault passphrase, and any recovery keys or exported backups. Never disclose passphrases or OTPs in emails or support threads—LOK support will never ask for them.',
+        'You must protect your Google or GitHub login, your vault passphrase, and any recovery keys or exported backups. Never disclose passphrases or verification codes in emails or support threads—LOK support will never ask for them.',
       ],
     },
     {
@@ -365,7 +365,7 @@ export const DISCLAIMER_DOCUMENT: LegalDocumentSpec = {
       number: '05',
       title: 'Permanent Access Loss on Forgotten Credentials',
       paragraphs: [
-        'Because key derivation and AES-256-GCM sealing happen strictly client-side with zero escrowed secrets, email verification codes (OTPs) alone cannot recover your vault. Losing your vault passphrase, your Personal Recovery Key, and any exported .lok-backup.json backup passphrase permanently prevents decryption of stored records.',
+        'Because vault protection happens strictly on your device with no server-side copy of your passphrase, email verification codes alone cannot unlock your vault. Losing your vault passphrase, your Personal Recovery Key, and any exported encrypted backup permanently prevents unlocking stored records.',
       ],
     },
     {
@@ -399,9 +399,9 @@ export const DISCLAIMER_DOCUMENT: LegalDocumentSpec = {
 
 export const ACCEPTABLE_USE_DOCUMENT: LegalDocumentSpec = {
   kicker: 'ACCEPTABLE USE POLICY',
-  title: 'Responsible boundaries for LOK infrastructure.',
+  title: 'Responsible boundaries for using LOK.',
   subtitle:
-    'Rules governing lawful, safe, and respectful use of the LOK web application, Supabase backend, and email dispatch endpoints.',
+    'Rules governing lawful, safe, and respectful use of the LOK web application, cloud storage, and notification services.',
   effectiveDate: LEGAL_EFFECTIVE_DATE,
   lastUpdated: LEGAL_UPDATED_DATE,
   sections: [
@@ -418,7 +418,7 @@ export const ACCEPTABLE_USE_DOCUMENT: LegalDocumentSpec = {
       number: '02',
       title: 'No Unauthorized Account Access',
       paragraphs: [
-        'You must only connect Google or GitHub accounts you own or are expressly authorized to operate, and never attempt to hijack another person’s OAuth session or vault data.',
+        'You must only connect Google or GitHub accounts you own or are expressly authorized to operate, and never attempt to hijack another person’s account session or vault data.',
       ],
     },
     {
@@ -434,7 +434,7 @@ export const ACCEPTABLE_USE_DOCUMENT: LegalDocumentSpec = {
       number: '04',
       title: 'No Fraud or Impersonation',
       paragraphs: [
-        'Do not impersonate LOK maintainers, spoof transactional emails from lokvaultsafe@gmail.com, or misuse third-party brand logos inside deceptive workflows.',
+        'Do not impersonate LOK maintainers, spoof emails from lokvaultsafe@gmail.com, or misuse third-party brand logos inside deceptive workflows.',
       ],
     },
     {
@@ -442,7 +442,7 @@ export const ACCEPTABLE_USE_DOCUMENT: LegalDocumentSpec = {
       number: '05',
       title: 'No Malware or Malicious Payloads',
       paragraphs: [
-        'You must not upload malicious code, script-bearing SVG payloads, command-and-control secrets, or exploit kits into credential fields, notes, or custom logo uploads.',
+        'You must not upload malicious code, script-bearing payloads, command-and-control secrets, or exploit kits into credential fields, notes, or custom logo uploads.',
       ],
     },
     {
@@ -450,7 +450,7 @@ export const ACCEPTABLE_USE_DOCUMENT: LegalDocumentSpec = {
       number: '06',
       title: 'No Platform or Infrastructure Abuse',
       paragraphs: [
-        'Automated scraping, denial-of-service traffic, abusive bulk sync loops, or mass triggering of /api/send-email SMTP endpoints are strictly forbidden.',
+        'Automated scraping, denial-of-service traffic, abusive bulk sync loops, or mass triggering of email notification services are strictly forbidden.',
       ],
     },
     {
@@ -458,15 +458,15 @@ export const ACCEPTABLE_USE_DOCUMENT: LegalDocumentSpec = {
       number: '07',
       title: 'No Unauthorized Security Testing',
       paragraphs: [
-        'Do not run automated vulnerability scanners, brute-force attacks, or stress tests against LOK production endpoints, Supabase instances, or Gmail SMTP relays without explicit written authorization from lokvaultsafe@gmail.com.',
+        'Do not run automated vulnerability scanners, brute-force attacks, or stress tests against LOK production servers or email relays without explicit written authorization from lokvaultsafe@gmail.com.',
       ],
     },
     {
       id: 'bypassing-authz',
       number: '08',
-      title: 'No Bypassing Authorization or RLS Controls',
+      title: 'No Bypassing Account Protections',
       paragraphs: [
-        'Attempting to circumvent authentication gates, PKCE verification, Content Security Policy rules, or PostgreSQL Row Level Security user isolation constitutes a severe violation and may result in immediate account termination.',
+        'Attempting to circumvent sign-in verification, browser security policies, or database account isolation constitutes a severe violation and may result in immediate account termination.',
       ],
     },
     {

@@ -254,7 +254,7 @@ export const CredentialDetail: React.FC<CredentialDetailProps> = ({
                         setMenuOpen(false);
                         onMoveToTrash(item.id);
                       }}
-                      className="flex w-full items-center gap-2 px-3 py-2 text-left text-[#B94A48] hover:bg-[#B94A48]/8 cursor-pointer"
+                      className="flex w-full items-center gap-2 px-3 py-2 text-left text-[#B94A48] dark:text-[#F87171] hover:bg-[#B94A48]/8 dark:hover:bg-[#F87171]/12 cursor-pointer"
                     >
                       <Trash2 className="h-3.5 w-3.5" />
                       <span>Move to trash</span>
@@ -267,7 +267,7 @@ export const CredentialDetail: React.FC<CredentialDetailProps> = ({
                 <button
                   type="button"
                   onClick={() => onRestoreFromTrash(item.id)}
-                  className="inline-flex items-center gap-1.5 rounded-lg border border-[#171D30]/15 dark:border-white/16 px-3 py-1.5 text-xs font-medium hover:bg-[#F6F7FA] dark:hover:bg-white/8 cursor-pointer"
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-[#171D30]/15 dark:border-white/16 px-3 py-1.5 text-xs font-medium text-[#171D30] dark:text-[#F4F4F5] hover:bg-[#F6F7FA] dark:hover:bg-white/8 cursor-pointer"
                 >
                   <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
                   <span>Restore</span>
@@ -286,7 +286,7 @@ export const CredentialDetail: React.FC<CredentialDetailProps> = ({
         </div>
 
         {confirmDelete && (
-          <div className="border-l-2 border-[#B94A48] pl-4 py-2 flex flex-wrap items-center justify-between gap-3">
+          <div className="border-l-2 border-[#B94A48] dark:border-[#F87171] pl-4 py-2 flex flex-wrap items-center justify-between gap-3">
             <p className="text-xs text-[#171D30] dark:text-[#F4F4F5]">
               Permanently erase “{item.title}”? This cannot be undone.
             </p>
@@ -301,7 +301,7 @@ export const CredentialDetail: React.FC<CredentialDetailProps> = ({
               <button
                 type="button"
                 onClick={() => onPermanentDelete(item.id)}
-                className="font-medium text-[#B94A48] hover:underline cursor-pointer"
+                className="font-medium text-[#B94A48] dark:text-[#F87171] hover:underline cursor-pointer"
               >
                 Confirm erase
               </button>
@@ -395,9 +395,9 @@ export const CredentialDetail: React.FC<CredentialDetailProps> = ({
                 onChange={(e) => onMoveToCollection(item.id, e.target.value || null)}
                 className="bg-transparent text-xs font-medium text-[#304DA8] dark:text-[#8FA6FF] focus:outline-none cursor-pointer"
               >
-                <option value="">None</option>
+                <option value="" className="bg-white dark:bg-[#121214] text-[#171D30] dark:text-[#F4F4F5]">None</option>
                 {collections.map((c) => (
-                  <option key={c.id} value={c.id}>
+                  <option key={c.id} value={c.id} className="bg-white dark:bg-[#121214] text-[#171D30] dark:text-[#F4F4F5]">
                     {c.name}
                   </option>
                 ))}
@@ -469,7 +469,7 @@ export const CredentialDetail: React.FC<CredentialDetailProps> = ({
                               <button
                                 type="button"
                                 onClick={() => onDeleteHistoryEntry(item.id, entry.id)}
-                                className="text-[#B94A48] hover:underline cursor-pointer"
+                                className="text-[#B94A48] dark:text-[#F87171] hover:underline cursor-pointer"
                               >
                                 Remove
                               </button>

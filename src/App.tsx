@@ -10,34 +10,8 @@ import type {
   VaultConfigRecord,
   VaultItem,
 } from './types/vault';
-import { getSupabaseClient, isSupabaseConfigured } from './lib/supabase/client';
-import {
-  DEFAULT_USER_PREFERENCES,
-  deleteEncryptedItemPermanently,
-  fetchEncryptedCollections,
-  fetchEncryptedItems,
-  fetchSecurityEvents,
-  fetchUserPreferences,
-  fetchUserSessions,
-  fetchVaultConfig,
-  syncEncryptedItem,
-  upsertEncryptedCollection,
-} from './lib/supabase/vaultSync';
-import {
-  broadcastVaultSecurityEvent,
-  computeClientSessionKeyHash,
-  dispatchClientSecurityEmail,
-  isCurrentSessionRevoked,
-  registerOrTouchCurrentSession,
-  subscribeVaultSecurityBroadcast,
-} from './lib/supabase/sessionManager';
+import { hasStoredSupabaseSession, isSupabaseConfigured } from './lib/supabase/config';
 import type { SettingsFactorItem } from './components/vault/SettingsPage';
-import {
-  decryptVaultCollection,
-  decryptVaultItem,
-  encryptVaultCollection,
-  encryptVaultItem,
-} from './lib/crypto/vaultCrypto';
 import {
   readCookieConsent,
   saveCookieConsent,
@@ -55,7 +29,8 @@ import { useRouter } from './hooks/useRouter';
 import { LandingPage } from './components/landing/LandingPage';
 import { ErrorView, LokErrorBoundary } from './components/errors/ErrorPage';
 import { SeoHeadSync } from './components/seo/SeoHeadSync';
-import type { LegalPageKind } from './components/legal/LegalPages';
+import { LegalPageView, type LegalPageKind } from './components/legal/LegalPages';
+import { HelpPage } from './components/help/HelpPage';
 import {
   CookieNoticeBanner,
   CookiePreferencesModal,
@@ -79,28 +54,66 @@ const VaultUnlockPage = lazy(() =>
 const VaultDashboard = lazy(() =>
   import('./components/vault/VaultDashboard').then((m) => ({ default: m.VaultDashboard }))
 );
-const LegalPageView = lazy(() =>
-  import('./components/legal/LegalPages').then((m) => ({ default: m.LegalPageView }))
-);
-const HelpPage = lazy(() =>
-  import('./components/help/HelpPage').then((m) => ({ default: m.HelpPage }))
-);
 const BrandAuditPage = import.meta.env.DEV
   ? lazy(() =>
       import('./components/dev/BrandAuditPage').then((m) => ({ default: m.BrandAuditPage }))
     )
   : null;
 
-const RouteLoadingFallback = () => (
-  <div className="min-h-screen bg-[#F6F7FA] dark:bg-[#060606] flex items-center justify-center text-xs text-[#5E657A] dark:text-[#A1A1AA]">
-    Loading LOK...
-  </div>
-);
+const INITIAL_USER_PREFERENCES: UserPreferences = {
+  theme: 'light',
+  autoLockMinutes: 10,
+  revealDurationSeconds: 20,
+  clipboardClearSeconds: 30,
+  passwordHistoryEnabled: true,
+  passwordHistoryLimit: 5,
+  emailSecurityAlerts: true,
+  emailNewDeviceAlerts: true,
+};
+
+let clientRuntimePromise: Promise<typeof import('./lib/supabase/client')> | null = null;
+function loadClientRuntime() {
+  if (!clientRuntimePromise) {
+    clientRuntimePromise = import('./lib/supabase/client');
+  }
+  return clientRuntimePromise;
+}
+
+let syncRuntimePromise: Promise<
+  [
+    typeof import('./lib/supabase/vaultSync'),
+    typeof import('./lib/supabase/sessionManager'),
+    typeof import('./lib/crypto/vaultCrypto'),
+  ]
+> | null = null;
+function loadSyncRuntime() {
+  if (!syncRuntimePromise) {
+    syncRuntimePromise = Promise.all([
+      import('./lib/supabase/vaultSync'),
+      import('./lib/supabase/sessionManager'),
+      import('./lib/crypto/vaultCrypto'),
+    ]);
+  }
+  return syncRuntimePromise;
+}
 
 function LokApplicationShell() {
   const { pathname, search, navigate } = useRouter();
   const reduceMotion = useReducedMotion();
   const configured = isSupabaseConfigured();
+  const searchParams = new URLSearchParams(search);
+  const hasRootOAuthCallback =
+    pathname === '/' &&
+    (searchParams.has('code') || searchParams.has('error_description'));
+  const isPrivateOrAuthRoute =
+    pathname === '/auth' ||
+    pathname === '/auth/callback' ||
+    pathname === '/onboarding' ||
+    pathname === '/vault' ||
+    pathname === '/settings' ||
+    hasRootOAuthCallback;
+  const shouldInitAuth = configured && (isPrivateOrAuthRoute || hasStoredSupabaseSession());
+
   const tabIdRef = useRef<string>(
     typeof globalThis.crypto?.randomUUID === 'function'
       ? globalThis.crypto.randomUUID()
@@ -108,7 +121,7 @@ function LokApplicationShell() {
   );
 
   const [session, setSession] = useState<Session | null>(null);
-  const [authReady, setAuthReady] = useState<boolean>(!configured);
+  const [authReady, setAuthReady] = useState<boolean>(() => !shouldInitAuth);
   const [vaultConfig, setVaultConfig] = useState<VaultConfigRecord | null>(null);
   const [configLoaded, setConfigLoaded] = useState(false);
   const [configError, setConfigError] = useState(false);
@@ -135,7 +148,7 @@ function LokApplicationShell() {
   const [vek, setVek] = useState<CryptoKey | null>(null);
   const [items, setItems] = useState<VaultItem[]>([]);
   const [collections, setCollections] = useState<CustomCollection[]>([]);
-  const [preferences, setPreferences] = useState<UserPreferences>(DEFAULT_USER_PREFERENCES);
+  const [preferences, setPreferences] = useState<UserPreferences>(INITIAL_USER_PREFERENCES);
   const [syncStatus, setSyncStatus] = useState<SyncStatus>('idle');
 
   const sessionRef = useRef<Session | null>(null);
@@ -146,6 +159,7 @@ function LokApplicationShell() {
   const lastRevocationCheckAtRef = useRef<number>(0);
   const revocationCheckInFlightRef = useRef<Promise<void> | null>(null);
   const lastActivityAtRef = useRef<number | null>(null);
+  const authSubscriptionRef = useRef<{ unsubscribe: () => void } | null>(null);
 
   sessionRef.current = session;
   currentSessionKeyHashRef.current = currentSessionKeyHash;
@@ -171,52 +185,77 @@ function LokApplicationShell() {
     };
   }, []);
 
-  // Subscribe to Supabase Auth session without tearing down active UI on routine token refreshes
   useEffect(() => {
-    const supabase = getSupabaseClient();
-    if (!supabase) {
+    return () => {
+      authSubscriptionRef.current?.unsubscribe();
+      authSubscriptionRef.current = null;
+    };
+  }, []);
+
+  // Lazily initialize authentication runtime only for private/auth routes or returning signed-in visitors
+  useEffect(() => {
+    if (!shouldInitAuth) {
       setAuthReady(true);
       return;
     }
+    if (authSubscriptionRef.current) {
+      return;
+    }
 
-    supabase.auth.getSession().then(({ data }) => {
-      const nextSession = data.session ?? null;
-      sessionRef.current = nextSession;
-      setSession(nextSession);
-      setAuthReady(true);
-    });
+    let cancelled = false;
+    setAuthReady(false);
 
-    const {
-      data: { subscription },
-    } = supabase.auth.onAuthStateChange((_event, nextSession) => {
-      const transition = classifyAuthSessionTransition(
-        initializedUserIdRef.current,
-        nextSession
-      );
-      sessionRef.current = nextSession;
-      setSession(nextSession);
-
-      if (transition === 'signout') {
-        initializedUserIdRef.current = null;
-        clearMemoryVault();
-        clearSafeNavigationState();
-        setVaultConfig(null);
-        setConfigLoaded(false);
-        setConfigError(false);
-        setMfaChecked(false);
-        setMfaRequired(false);
-        setMfaFactors([]);
-        setSessions([]);
-        setCurrentSessionKeyHash('');
-        setSecurityEvents([]);
+    loadClientRuntime().then(({ getSupabaseClient }) => {
+      if (cancelled) return;
+      const supabase = getSupabaseClient();
+      if (!supabase) {
+        setAuthReady(true);
+        return;
       }
+
+      supabase.auth.getSession().then(({ data }) => {
+        if (cancelled) return;
+        const nextSession = data.session ?? null;
+        sessionRef.current = nextSession;
+        setSession(nextSession);
+        setAuthReady(true);
+      });
+
+      const {
+        data: { subscription },
+      } = supabase.auth.onAuthStateChange((_event, nextSession) => {
+        const transition = classifyAuthSessionTransition(
+          initializedUserIdRef.current,
+          nextSession
+        );
+        sessionRef.current = nextSession;
+        setSession(nextSession);
+
+        if (transition === 'signout') {
+          initializedUserIdRef.current = null;
+          clearMemoryVault();
+          clearSafeNavigationState();
+          setVaultConfig(null);
+          setConfigLoaded(false);
+          setConfigError(false);
+          setMfaChecked(false);
+          setMfaRequired(false);
+          setMfaFactors([]);
+          setSessions([]);
+          setCurrentSessionKeyHash('');
+          setSecurityEvents([]);
+        }
+      });
+
+      authSubscriptionRef.current = subscription;
     });
 
-    return () => subscription.unsubscribe();
-  }, [clearMemoryVault]);
+    return () => {
+      cancelled = true;
+    };
+  }, [shouldInitAuth, clearMemoryVault]);
 
   const handleSignOut = useCallback(async () => {
-    broadcastVaultSecurityEvent('signout', tabIdRef.current);
     initializedUserIdRef.current = null;
     clearMemoryVault();
     clearSafeNavigationState();
@@ -224,6 +263,11 @@ function LokApplicationShell() {
     setSessions([]);
     setSecurityEvents([]);
     setCurrentSessionKeyHash('');
+    const [{ getSupabaseClient }, [, { broadcastVaultSecurityEvent }]] = await Promise.all([
+      loadClientRuntime(),
+      loadSyncRuntime(),
+    ]);
+    broadcastVaultSecurityEvent('signout', tabIdRef.current);
     const supabase = getSupabaseClient();
     if (supabase) {
       await supabase.auth.signOut();
@@ -233,12 +277,25 @@ function LokApplicationShell() {
 
   const handleLockVault = useCallback(() => {
     clearMemoryVault();
-    broadcastVaultSecurityEvent('lock', tabIdRef.current);
+    void loadSyncRuntime().then(([, { broadcastVaultSecurityEvent }]) => {
+      broadcastVaultSecurityEvent('lock', tabIdRef.current);
+    });
   }, [clearMemoryVault]);
 
   const refreshSecurityAndMfa = useCallback(
     async (activeSession: Session, opts?: { silent?: boolean }): Promise<void> => {
       const silent = Boolean(opts?.silent);
+      const [
+        { getSupabaseClient },
+        [
+          { fetchSecurityEvents, fetchUserSessions },
+          {
+            computeClientSessionKeyHash,
+            dispatchClientSecurityEmail,
+            registerOrTouchCurrentSession,
+          },
+        ],
+      ] = await Promise.all([loadClientRuntime(), loadSyncRuntime()]);
       const supabase = getSupabaseClient();
       if (!supabase) {
         setMfaChecked(true);
@@ -299,22 +356,34 @@ function LokApplicationShell() {
 
   // Cross-tab lock and sign-out propagation
   useEffect(() => {
-    return subscribeVaultSecurityBroadcast(tabIdRef.current, (action) => {
-      clearMemoryVault();
-      if (action === 'signout') {
-        initializedUserIdRef.current = null;
-        clearSafeNavigationState();
-        setVaultConfig(null);
-        setSession(null);
-        navigate('/', true);
-      }
+    if (!sessionUserId) return;
+    let active = true;
+    let unsubscribe: (() => void) | undefined;
+    loadSyncRuntime().then(([, { subscribeVaultSecurityBroadcast }]) => {
+      if (!active) return;
+      unsubscribe = subscribeVaultSecurityBroadcast(tabIdRef.current, (action) => {
+        clearMemoryVault();
+        if (action === 'signout') {
+          initializedUserIdRef.current = null;
+          clearSafeNavigationState();
+          setVaultConfig(null);
+          setSession(null);
+          navigate('/', true);
+        }
+      });
     });
-  }, [clearMemoryVault, navigate]);
+    return () => {
+      active = false;
+      unsubscribe?.();
+    };
+  }, [sessionUserId, clearMemoryVault, navigate]);
 
   const loadConfigAndPrefs = useCallback(
     async (userId: string) => {
       setConfigLoaded(false);
       setConfigError(false);
+      const [{ fetchVaultConfig, fetchUserPreferences }, { isCurrentSessionRevoked }] =
+        await loadSyncRuntime();
       try {
         const [cfg, prefs] = await Promise.all([
           fetchVaultConfig(userId),
@@ -362,24 +431,26 @@ function LokApplicationShell() {
     setConfigError(false);
     setMfaChecked(false);
 
-    refreshSecurityAndMfa(activeSession, { silent: false }).then(() => {
-      if (!active) return;
-      Promise.all([
-        fetchVaultConfig(activeSession.user.id),
-        fetchUserPreferences(activeSession.user.id),
-      ])
-        .then(([cfg, prefs]) => {
-          if (!active) return;
-          setVaultConfig(cfg);
-          setPreferences(prefs);
-          setConfigLoaded(true);
-        })
-        .catch(() => {
-          if (!active) return;
-          setConfigError(true);
-          setConfigLoaded(true);
-        });
-    });
+    Promise.all([refreshSecurityAndMfa(activeSession, { silent: false }), loadSyncRuntime()]).then(
+      ([, [{ fetchVaultConfig, fetchUserPreferences }]]) => {
+        if (!active) return;
+        Promise.all([
+          fetchVaultConfig(activeSession.user.id),
+          fetchUserPreferences(activeSession.user.id),
+        ])
+          .then(([cfg, prefs]) => {
+            if (!active) return;
+            setVaultConfig(cfg);
+            setPreferences(prefs);
+            setConfigLoaded(true);
+          })
+          .catch(() => {
+            if (!active) return;
+            setConfigError(true);
+            setConfigLoaded(true);
+          });
+      }
+    );
 
     return () => {
       active = false;
@@ -402,6 +473,7 @@ function LokApplicationShell() {
 
       lastRevocationCheckAtRef.current = now;
       const run = (async () => {
+        const [, { isCurrentSessionRevoked }] = await loadSyncRuntime();
         const revoked = await isCurrentSessionRevoked(sessionUserId, currentSessionKeyHash);
         if (revoked) {
           await handleSignOut();
@@ -467,11 +539,16 @@ function LokApplicationShell() {
     };
   }, [pathname]);
 
-  // Load and decrypt items into memory when VEK is unlocked
+  // Load and decrypt items into memory when vault key is unlocked
   const loadAndDecryptVault = useCallback(
     async (activeKey: CryptoKey, userId: string) => {
       setSyncStatus('syncing');
       try {
+        const [
+          { fetchEncryptedCollections, fetchEncryptedItems },
+          ,
+          { decryptVaultCollection, decryptVaultItem },
+        ] = await loadSyncRuntime();
         const [encItems, encCollections] = await Promise.all([
           fetchEncryptedItems(userId),
           fetchEncryptedCollections(userId),
@@ -557,6 +634,7 @@ function LokApplicationShell() {
     const expectedRevision = existing ? existing.revision : 1;
 
     try {
+      const [{ syncEncryptedItem }, , { encryptVaultItem }] = await loadSyncRuntime();
       const encrypted = await encryptVaultItem(vek, session.user.id, item);
       const { revision, updatedAt } = await syncEncryptedItem(encrypted, expectedRevision);
       const finalized: VaultItem = { ...item, revision, updatedAt };
@@ -580,6 +658,7 @@ function LokApplicationShell() {
     if (!session) return;
     setSyncStatus('syncing');
     try {
+      const [{ deleteEncryptedItemPermanently }] = await loadSyncRuntime();
       await deleteEncryptedItemPermanently(session.user.id, itemId);
       setItems((prev) => prev.filter((i) => i.id !== itemId));
       setSyncStatus('synced');
@@ -599,6 +678,7 @@ function LokApplicationShell() {
       updatedAt: now,
       revision: 1,
     };
+    const [{ upsertEncryptedCollection }, , { encryptVaultCollection }] = await loadSyncRuntime();
     const encrypted = await encryptVaultCollection(vek, session.user.id, col);
     await upsertEncryptedCollection(encrypted);
     setCollections((prev) => [...prev, col]);
@@ -609,6 +689,11 @@ function LokApplicationShell() {
     importedCols: CustomCollection[]
   ) => {
     if (!session || !vek) return;
+    const [
+      { syncEncryptedItem, upsertEncryptedCollection },
+      ,
+      { encryptVaultCollection, encryptVaultItem },
+    ] = await loadSyncRuntime();
     for (const col of importedCols) {
       const encCol = await encryptVaultCollection(vek, session.user.id, col);
       await upsertEncryptedCollection(encCol);
@@ -632,13 +717,8 @@ function LokApplicationShell() {
       session?.user.email?.split('@')[0] ||
       'Vault Owner',
     email: session?.user.email,
-    providerLabel: (session?.user.app_metadata?.provider as string | undefined) || 'OAuth',
+    providerLabel: (session?.user.app_metadata?.provider as string | undefined) || 'Account',
   };
-
-  const searchParams = new URLSearchParams(search);
-  const hasRootOAuthCallback =
-    pathname === '/' &&
-    (searchParams.has('code') || searchParams.has('error_description'));
 
   const renderRouteContent = () => {
     if (import.meta.env.DEV && pathname === '/__dev/brand-audit' && BrandAuditPage) {
@@ -819,7 +899,7 @@ function LokApplicationShell() {
       if (!mfaChecked) {
         return (
           <div className="min-h-screen bg-[#DEE3FF] dark:bg-[#131620] flex items-center justify-center text-xs text-[#5E657A] dark:text-[#A1A1AA]">
-            Verifying authentication status...
+            Verifying your session...
           </div>
         );
       }
@@ -840,7 +920,7 @@ function LokApplicationShell() {
       if (!configLoaded) {
         return (
           <div className="min-h-screen bg-[#DEE3FF] dark:bg-[#131620] flex items-center justify-center text-xs text-[#5E657A] dark:text-[#A1A1AA]">
-            Loading encrypted vault configuration...
+            Preparing your vault...
           </div>
         );
       }
@@ -991,7 +1071,7 @@ function LokApplicationShell() {
           exit={reduceMotion ? undefined : { opacity: 0.96 }}
           transition={{ duration: 0.16, ease: 'easeOut' }}
         >
-          <Suspense fallback={<RouteLoadingFallback />}>{renderRouteContent()}</Suspense>
+          <Suspense fallback={null}>{renderRouteContent()}</Suspense>
         </motion.div>
       </AnimatePresence>
 

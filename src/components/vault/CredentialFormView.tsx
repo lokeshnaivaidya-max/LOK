@@ -449,8 +449,9 @@ export const CredentialFormView: React.FC<CredentialFormViewProps> = ({
   };
 
   const underlineField =
-    'w-full bg-transparent border-b border-[#171D30]/20 dark:border-white/20 pb-2 pt-1.5 text-sm text-[#171D30] dark:text-[#F4F4F5] placeholder:text-[#5E657A]/60 focus:border-[#304DA8] focus:outline-none transition-colors';
+    'w-full bg-transparent border-b border-[#171D30]/20 dark:border-white/20 pb-2 pt-1.5 text-sm text-[#171D30] dark:text-[#F4F4F5] placeholder:text-[#5E657A]/60 dark:placeholder:text-[#A1A1AA]/60 focus:border-[#304DA8] dark:focus:border-[#8FA6FF] focus:outline-none transition-colors';
   const labelClass = 'block text-[11px] font-medium text-[#5E657A] dark:text-[#A1A1AA]';
+  const optionClass = 'bg-white dark:bg-[#121214] text-[#171D30] dark:text-[#F4F4F5]';
 
   const headingText = initialItem
     ? `Edit ${initialItem.title}.`
@@ -466,7 +467,7 @@ export const CredentialFormView: React.FC<CredentialFormViewProps> = ({
           animate={{ opacity: 1, y: 0 }}
           exit={reduce ? undefined : { opacity: 0, y: -4 }}
           transition={{ duration: 0.16, ease: 'easeOut' }}
-          className="absolute left-0 right-0 top-full z-30 mt-1 rounded-lg border border-[#171D30]/14 bg-[#FFFFFF] dark:bg-[#121214] shadow-lg overflow-hidden"
+          className="absolute left-0 right-0 top-full z-30 mt-1 rounded-lg border border-[#171D30]/14 dark:border-white/16 bg-[#FFFFFF] dark:bg-[#121214] shadow-lg overflow-hidden"
         >
           {ambiguousQuery && (
             <div className="border-b border-[#171D30]/10 dark:border-white/12 bg-[#F6F7FA] dark:bg-[#060606] px-3 py-1.5 text-[10px] font-medium uppercase tracking-[0.1em] text-[#5E657A] dark:text-[#A1A1AA]">
@@ -488,7 +489,9 @@ export const CredentialFormView: React.FC<CredentialFormViewProps> = ({
                   }}
                   onMouseEnter={() => setHighlightedIdx(idx)}
                   className={`flex w-full items-center justify-between gap-3 px-3 py-2 text-left transition-colors cursor-pointer ${
-                    selected ? 'bg-[#DEE3FF]/65' : 'hover:bg-[#F6F7FA] dark:hover:bg-white/8'
+                    selected
+                      ? 'bg-[#DEE3FF]/65 dark:bg-[#1A2033]'
+                      : 'hover:bg-[#F6F7FA] dark:hover:bg-white/8'
                   }`}
                 >
                   <div className="flex items-center gap-2.5 min-w-0">
@@ -654,17 +657,17 @@ export const CredentialFormView: React.FC<CredentialFormViewProps> = ({
                     value={catalogFilter}
                     onChange={(e) => setCatalogFilter(e.target.value)}
                     placeholder="Filter verified services (Gemini, ChatGPT, SBI, HDFC, GitHub...)"
-                    className="flex-1 min-w-[200px] bg-transparent border-b border-[#171D30]/18 pb-1.5 text-xs text-[#171D30] dark:text-[#F4F4F5] placeholder:text-[#5E657A]/70 focus:border-[#304DA8] focus:outline-none"
+                    className="flex-1 min-w-[200px] bg-transparent border-b border-[#171D30]/18 dark:border-white/18 pb-1.5 text-xs text-[#171D30] dark:text-[#F4F4F5] placeholder:text-[#5E657A]/70 dark:placeholder:text-[#A1A1AA]/65 focus:border-[#304DA8] dark:focus:border-[#8FA6FF] focus:outline-none"
                   />
                   <select
                     aria-label="Filter by brand category"
                     value={catalogCategory}
                     onChange={(e) => setCatalogCategory(e.target.value as 'All' | BrandCategory)}
-                    className="bg-transparent border-b border-[#171D30]/18 pb-1.5 text-xs text-[#171D30] dark:text-[#F4F4F5] focus:outline-none cursor-pointer"
+                    className="bg-transparent border-b border-[#171D30]/18 dark:border-white/18 pb-1.5 text-xs text-[#171D30] dark:text-[#F4F4F5] focus:outline-none cursor-pointer"
                   >
-                    <option value="All">All categories ({BRAND_CATALOG.length})</option>
+                    <option value="All" className={optionClass}>All categories ({BRAND_CATALOG.length})</option>
                     {BRAND_CATEGORIES.map((cat) => (
-                      <option key={cat} value={cat}>
+                      <option key={cat} value={cat} className={optionClass}>
                         {cat}
                       </option>
                     ))}
@@ -725,7 +728,7 @@ export const CredentialFormView: React.FC<CredentialFormViewProps> = ({
                   onClick={() => selectTab(t.id)}
                   className={`pb-2.5 text-xs transition-colors -mb-px cursor-pointer ${
                     active
-                      ? 'border-b-2 border-[#18213B] font-medium text-[#171D30] dark:text-[#F4F4F5]'
+                      ? 'border-b-2 border-[#18213B] dark:border-[#8FA6FF] font-medium text-[#171D30] dark:text-[#F4F4F5]'
                       : 'text-[#5E657A] dark:text-[#A1A1AA] hover:text-[#171D30] dark:hover:text-[#F4F4F5]'
                   }`}
                 >
@@ -739,7 +742,7 @@ export const CredentialFormView: React.FC<CredentialFormViewProps> = ({
         {error && (
           <div
             role="alert"
-            className="border-l-2 border-[#B94A48] pl-3 py-1 text-xs text-[#B94A48]"
+            className="border-l-2 border-[#B94A48] dark:border-[#F87171] pl-3 py-1 text-xs text-[#B94A48] dark:text-[#F87171]"
           >
             {error}
           </div>
@@ -854,9 +857,9 @@ export const CredentialFormView: React.FC<CredentialFormViewProps> = ({
                     onChange={(e) => setAccountName(e.target.value)}
                     className={`${underlineField} cursor-pointer`}
                   >
-                    <option value="Development">Development</option>
-                    <option value="Staging">Staging</option>
-                    <option value="Production">Production</option>
+                    <option value="Development" className={optionClass}>Development</option>
+                    <option value="Staging" className={optionClass}>Staging</option>
+                    <option value="Production" className={optionClass}>Production</option>
                   </select>
                 </div>
               </div>
@@ -995,10 +998,10 @@ export const CredentialFormView: React.FC<CredentialFormViewProps> = ({
                   }
                   className={`${underlineField} cursor-pointer`}
                 >
-                  <option value="WPA3">WPA3</option>
-                  <option value="WPA2">WPA2</option>
-                  <option value="WEP">WEP</option>
-                  <option value="Open">Open</option>
+                  <option value="WPA3" className={optionClass}>WPA3</option>
+                  <option value="WPA2" className={optionClass}>WPA2</option>
+                  <option value="WEP" className={optionClass}>WEP</option>
+                  <option value="Open" className={optionClass}>Open</option>
                 </select>
               </div>
             </div>
@@ -1077,7 +1080,7 @@ export const CredentialFormView: React.FC<CredentialFormViewProps> = ({
                   className={`${underlineField} cursor-pointer`}
                 >
                   {CUSTOM_SUBTYPES.map((s) => (
-                    <option key={s.value} value={s.value}>
+                    <option key={s.value} value={s.value} className={optionClass}>
                       {s.label}
                     </option>
                   ))}
@@ -1156,9 +1159,9 @@ export const CredentialFormView: React.FC<CredentialFormViewProps> = ({
                   onChange={(e) => setCollectionId(e.target.value)}
                   className={`${underlineField} cursor-pointer`}
                 >
-                  <option value="">{CATEGORY_LABELS[category]}</option>
+                  <option value="" className={optionClass}>{CATEGORY_LABELS[category]}</option>
                   {collections.map((c) => (
-                    <option key={c.id} value={c.id}>
+                    <option key={c.id} value={c.id} className={optionClass}>
                       {c.name}
                     </option>
                   ))}
@@ -1171,7 +1174,7 @@ export const CredentialFormView: React.FC<CredentialFormViewProps> = ({
                   className={`${underlineField} cursor-pointer`}
                 >
                   {Object.entries(CATEGORY_LABELS).map(([id, label]) => (
-                    <option key={id} value={id}>
+                    <option key={id} value={id} className={optionClass}>
                       {label}
                     </option>
                   ))}
@@ -1242,7 +1245,7 @@ export const CredentialFormView: React.FC<CredentialFormViewProps> = ({
                       setCustomFields((prev) => prev.filter((_, i) => i !== idx))
                     }
                     aria-label="Remove custom field"
-                    className="col-span-1 pb-2 text-[#5E657A] dark:text-[#A1A1AA] hover:text-[#B94A48] cursor-pointer"
+                    className="col-span-1 pb-2 text-[#5E657A] dark:text-[#A1A1AA] hover:text-[#B94A48] dark:hover:text-[#F87171] cursor-pointer"
                   >
                     <Trash2 className="h-3.5 w-3.5" />
                   </button>

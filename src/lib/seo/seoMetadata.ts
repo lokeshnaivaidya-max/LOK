@@ -81,9 +81,9 @@ export const HELP_QA_ITEMS: readonly HelpQuestionAnswer[] = [
     number: '01',
     question: 'What is LOK?',
     answer:
-      'LOK is a browser-based personal zero-knowledge password manager and encrypted digital vault for storing website logins, developer API keys, Wi-Fi passwords, payment card summaries (without CVV security codes), private notes, and custom collections.',
+      'LOK is a personal encrypted password manager and digital vault built for modern web browsers. You can store website logins, developer API keys, Wi-Fi passwords, payment card summaries (without card security codes), private notes, and custom collections.',
     relatedLinks: [
-      { label: 'Security architecture', to: '/security' },
+      { label: 'Security & privacy', to: '/security' },
       { label: 'Home', to: '/' },
     ],
   },
@@ -92,7 +92,7 @@ export const HELP_QA_ITEMS: readonly HelpQuestionAnswer[] = [
     number: '02',
     question: 'What does LOK stand for?',
     answer:
-      'LOK stands for Lock. Organize. Keep. — representing client-side encryption before cloud storage, structured collections without clutter, and fast in-memory access to your credentials.',
+      'LOK stands for Lock. Organize. Keep. — representing on-device protection before cloud sync, calm organization without clutter, and fast local search for your saved accounts.',
     relatedLinks: [{ label: 'Home', to: '/' }],
   },
   {
@@ -100,34 +100,34 @@ export const HELP_QA_ITEMS: readonly HelpQuestionAnswer[] = [
     number: '03',
     question: 'What is a personal password manager?',
     answer:
-      'A personal password manager is a secure utility that generates strong unique passwords and stores your logins, API tokens, and private notes in an encrypted vault so you do not have to reuse passwords or keep plaintext lists.',
-    relatedLinks: [{ label: 'Security architecture', to: '/security' }],
+      'A personal password manager helps you create strong unique passwords and keep logins, API keys, and private notes in one encrypted vault so you never need to reuse passwords or keep plain text lists.',
+    relatedLinks: [{ label: 'Security & privacy', to: '/security' }],
   },
   {
     id: 'how-lok-stores-passwords',
     number: '04',
     question: 'How does LOK store passwords?',
     answer:
-      'LOK encrypts your credential fields—including titles, usernames, emails, URLs, passwords, API keys, and private notes—inside your browser before syncing ciphertext rows to Supabase PostgreSQL protected by Row Level Security. Payment card CVV security codes are never stored.',
+      'LOK encrypts your credential details—including titles, usernames, emails, websites, passwords, API keys, and private notes—on your device before syncing protected records to your private cloud account. Card security codes (CVVs) are never stored.',
     relatedLinks: [
       { label: 'Privacy Policy', to: '/privacy' },
-      { label: 'Security architecture', to: '/security' },
+      { label: 'Security & privacy', to: '/security' },
     ],
   },
   {
     id: 'how-lok-encryption-works',
     number: '05',
-    question: 'How does LOK encryption work?',
+    question: 'How does LOK protect my data?',
     answer:
-      'During vault setup, your browser generates a random 256-bit Vault Encryption Key (VEK) and wraps it locally with a key derived from your vault passphrase using 600,000 iterations of PBKDF2-HMAC-SHA256 and a random 128-bit salt. Each record is encrypted with AES-256-GCM, a fresh 96-bit IV, and authenticated additional data (AAD) bound to your user ID and record ID.',
-    relatedLinks: [{ label: 'Security architecture', to: '/security' }],
+      'Your passwords and private information are protected on your device before they are synchronized. Only your personal passphrase unlocks your vault, so neither LOK nor anyone else can read your saved entries.',
+    relatedLinks: [{ label: 'Security & privacy', to: '/security' }],
   },
   {
     id: 'store-api-keys-and-notes',
     number: '06',
     question: 'Can I store API keys and private notes?',
     answer:
-      'Yes. LOK includes dedicated encrypted categories for Developer credentials, API keys, Wi-Fi networks, Email accounts, Banking, Payment card summaries (excluding CVVs), Education, Social, Gaming, Personal records, Secure Notes, and user-created custom collections.',
+      'Yes. LOK includes dedicated encrypted categories for Developer accounts, API keys, Wi-Fi networks, Email accounts, Banking, Payment card summaries (excluding CVVs), Education, Social, Gaming, Personal records, Secure Notes, and your own custom collections.',
     relatedLinks: [{ label: 'Terms of Use', to: '/terms' }],
   },
   {
@@ -135,7 +135,7 @@ export const HELP_QA_ITEMS: readonly HelpQuestionAnswer[] = [
     number: '07',
     question: 'How do I create a LOK account?',
     answer:
-      'Sign in using Google OAuth or GitHub OAuth via PKCE on the sign-in page, then set a separate local Vault Passphrase during onboarding. LOK uses Google and GitHub OAuth only and does not use separate password-based account registration.',
+      'Sign in using Google or GitHub on the sign-in page, then set a separate personal Vault Passphrase during setup. LOK uses Google and GitHub sign-in rather than a separate account signup form.',
     relatedLinks: [{ label: 'Privacy Policy', to: '/privacy' }],
   },
   {
@@ -143,7 +143,7 @@ export const HELP_QA_ITEMS: readonly HelpQuestionAnswer[] = [
     number: '08',
     question: 'Can I access my vault from multiple devices?',
     answer:
-      'Yes. LOK runs in modern desktop and mobile web browsers. Sign in with the same Google or GitHub account on another device and enter your local Vault Passphrase to unwrap your key and decrypt your synced records, protected by optimistic revision conflict checks.',
+      'Yes. LOK works across modern desktop and mobile web browsers. Sign in with the same Google or GitHub account on another device and enter your personal Vault Passphrase to unlock your synced entries.',
     relatedLinks: [{ label: 'Terms of Use', to: '/terms' }],
   },
   {
@@ -151,10 +151,10 @@ export const HELP_QA_ITEMS: readonly HelpQuestionAnswer[] = [
     number: '09',
     question: 'What happens if I forget my vault passphrase?',
     answer:
-      'LOK cannot decrypt your vault or recover a forgotten passphrase for you. Instead, use "Forgot your passphrase?" on the unlock screen: sign in with Google or GitHub, verify a 6-digit email OTP (and TOTP two-factor code if enabled), and enter your 256-bit Personal Recovery Key to unwrap your Vault Encryption Key locally and set a new passphrase without losing saved entries. Email OTP alone never decrypts your vault; if both your passphrase and Personal Recovery Key are lost, only an exported encrypted .lok-backup.json archive or an explicit destructive Vault Reset is available.',
+      'LOK cannot decrypt your vault or recover a forgotten passphrase for you. Instead, select "Forgot your passphrase?" on the unlock screen: sign in with Google or GitHub, verify a 6-digit email code (plus your authenticator app code if turned on), and enter your Personal Recovery Key to set a new passphrase without losing saved entries. Email codes alone never unlock your vault; if both your passphrase and Personal Recovery Key are lost, only an exported encrypted backup file or starting fresh with a Vault Reset is available.',
     relatedLinks: [
       { label: 'Disclaimer', to: '/disclaimer' },
-      { label: 'Security architecture', to: '/security' },
+      { label: 'Security & privacy', to: '/security' },
     ],
   },
   {
@@ -162,7 +162,7 @@ export const HELP_QA_ITEMS: readonly HelpQuestionAnswer[] = [
     number: '10',
     question: 'How can I contact LOK support?',
     answer:
-      'Email lokvaultsafe@gmail.com or visit the Contact page for support inquiries, privacy requests, or private vulnerability reports. Never include passwords, API keys, OTPs, recovery keys, or your vault passphrase in support messages.',
+      'Email lokvaultsafe@gmail.com or visit the Contact page for support questions, privacy requests, or private security reports. Never include passwords, API keys, verification codes, recovery keys, or your vault passphrase in support messages.',
     relatedLinks: [{ label: 'Contact & Support', to: '/contact' }],
   },
   {
@@ -170,7 +170,7 @@ export const HELP_QA_ITEMS: readonly HelpQuestionAnswer[] = [
     number: '11',
     question: 'How can I delete my account and stored data?',
     answer:
-      'In Settings, you can reset your encrypted vault while keeping your OAuth login, or run Permanent Account Deletion (verified by 6-digit email OTP and confirmation phrase) to permanently remove your encrypted vault, device sessions, security logs, and user account record.',
+      'In Settings, you can reset your encrypted vault while keeping your sign-in account, or use Permanent Account Deletion (confirmed by a 6-digit email verification code and confirmation phrase) to permanently erase your encrypted vault, device sessions, security activity log, and user account.',
     relatedLinks: [
       { label: 'Privacy Policy', to: '/privacy' },
       { label: 'Contact & Support', to: '/contact' },
@@ -179,26 +179,26 @@ export const HELP_QA_ITEMS: readonly HelpQuestionAnswer[] = [
   {
     id: 'two-factor-authentication',
     number: '12',
-    question: 'Does LOK support two-factor authentication (TOTP MFA)?',
+    question: 'Does LOK support two-factor authentication?',
     answer:
-      'Yes. In Settings -> Security, enroll any standard TOTP authenticator app using a QR code generated completely offline inside your browser. When enabled, Supabase Auth and PostgreSQL RLS enforce AAL2 verification before unlocking vault configs, requesting recovery OTPs, or deleting your account.',
-    relatedLinks: [{ label: 'Security architecture', to: '/security' }],
+      'Yes. In Settings -> Security, you can connect any standard authenticator app using a QR code generated privately inside your browser. When turned on, your authenticator code is checked before unlocking your vault, recovering your passphrase, or deleting your account.',
+    relatedLinks: [{ label: 'Security & privacy', to: '/security' }],
   },
   {
     id: 'import-passwords',
     number: '13',
     question: 'Can I import passwords from Chrome, Edge, Firefox, Bitwarden, or 1Password?',
     answer:
-      'Yes. Open Import in the vault header or Settings -> Backups & import to preview and import CSV or Bitwarden JSON exports locally in your browser with duplicate detection and automatic local brand mapping. Remember to securely delete the unencrypted export file afterward.',
+      'Yes. Open Import inside your vault or go to Settings -> Backups & import to preview and import CSV or JSON exports directly in your browser with duplicate detection and automatic service icons. Remember to delete the unencrypted export file afterward.',
     relatedLinks: [{ label: 'Privacy Policy', to: '/privacy' }],
   },
   {
     id: 'breach-check-privacy',
     number: '14',
-    question: 'How does the compromised password check work privately?',
+    question: 'How does the exposed password check keep my passwords private?',
     answer:
-      'Inside Security Center, the optional Have I Been Pwned check computes SHA-1 hashes locally and sends only the first 5 hex characters (k-anonymity prefix) with response padding enabled. Plaintext passwords and full hashes never leave your browser.',
-    relatedLinks: [{ label: 'Security architecture', to: '/security' }],
+      'Inside Security Center, the optional exposed password check scans your passwords without ever sending your actual passwords or full identifiers over the internet.',
+    relatedLinks: [{ label: 'Security & privacy', to: '/security' }],
   },
 ];
 
@@ -225,13 +225,13 @@ const ROUTE_SEO_MAP: Record<AnySeoRoute, RouteSeoSpec> = {
   '/security': {
     route: '/security',
     indexable: true,
-    title: 'Security Architecture & Encryption — LOK',
+    title: 'Security & Privacy — LOK',
     description:
-      'Explore how LOK protects passwords, API keys, and private notes using client-side PBKDF2-SHA256 key wrapping, AES-256-GCM, and Supabase Row Level Security.',
+      'Your privacy comes first. Learn how LOK protects passwords, API keys, and private notes on your device before syncing across devices.',
     canonicalUrl: `${PRODUCTION_ORIGIN}/security`,
     robots: 'index, follow',
     ogType: 'article',
-    ogImageAlt: 'LOK Security Architecture — Client-side AES-256-GCM encryption',
+    ogImageAlt: 'LOK Security & Privacy — Protected on your device first',
     breadcrumbName: 'Security',
     changefreq: 'monthly',
     priority: '0.8',
@@ -242,11 +242,11 @@ const ROUTE_SEO_MAP: Record<AnySeoRoute, RouteSeoSpec> = {
     indexable: true,
     title: 'Help Center & Answers — LOK',
     description:
-      'Answers to common questions about LOK, client-side AES-256-GCM encryption, Google and GitHub sign-in, multi-device sync, backups, and vault recovery.',
+      'Answers to common questions about LOK, on-device protection, Google and GitHub sign-in, syncing across devices, backups, and vault recovery.',
     canonicalUrl: `${PRODUCTION_ORIGIN}/help`,
     robots: 'index, follow',
     ogType: 'website',
-    ogImageAlt: 'LOK Help Center — Answers about encryption, backups, and vault access',
+    ogImageAlt: 'LOK Help Center — Answers about privacy, backups, and vault access',
     breadcrumbName: 'Help Center',
     changefreq: 'monthly',
     priority: '0.8',
@@ -257,11 +257,11 @@ const ROUTE_SEO_MAP: Record<AnySeoRoute, RouteSeoSpec> = {
     indexable: true,
     title: 'Privacy Policy — LOK',
     description:
-      'Learn how LOK separates zero-knowledge encrypted vault payloads from operational account metadata across Google OAuth, GitHub OAuth, Supabase, and Vercel.',
+      'Learn how LOK separates your encrypted vault records from basic account information across Google, GitHub, Supabase, and Vercel.',
     canonicalUrl: `${PRODUCTION_ORIGIN}/privacy`,
     robots: 'index, follow',
     ogType: 'article',
-    ogImageAlt: 'LOK Privacy Policy — Ciphertext vs operational metadata',
+    ogImageAlt: 'LOK Privacy Policy — Protected vault vs account metadata',
     breadcrumbName: 'Privacy Policy',
     changefreq: 'monthly',
     priority: '0.7',
@@ -287,7 +287,7 @@ const ROUTE_SEO_MAP: Record<AnySeoRoute, RouteSeoSpec> = {
     indexable: true,
     title: 'Cookie Policy & Browser Storage — LOK',
     description:
-      'Inspect the exact browser storage keys LOK uses for OAuth PKCE sessions, theme state, and consent choices, with zero analytics or advertising cookies.',
+      'See how LOK uses essential browser storage for sign-in, appearance themes, and consent preferences, with zero analytics or advertising cookies.',
     canonicalUrl: `${PRODUCTION_ORIGIN}/cookies`,
     robots: 'index, follow',
     ogType: 'article',
@@ -300,7 +300,7 @@ const ROUTE_SEO_MAP: Record<AnySeoRoute, RouteSeoSpec> = {
   '/disclaimer': {
     route: '/disclaimer',
     indexable: true,
-    title: 'Disclaimer & Cryptography Boundaries — LOK',
+    title: 'Disclaimer & Vault Boundaries — LOK',
     description:
       'Understand practical software limitations, encrypted backup practices, non-affiliation notices, and permanent access loss risks for forgotten passphrases.',
     canonicalUrl: `${PRODUCTION_ORIGIN}/disclaimer`,
@@ -317,7 +317,7 @@ const ROUTE_SEO_MAP: Record<AnySeoRoute, RouteSeoSpec> = {
     indexable: true,
     title: 'Acceptable Use Policy — LOK',
     description:
-      'Guidelines for lawful, responsible use of the LOK web application, Supabase backend, and transactional email infrastructure.',
+      'Guidelines for lawful, responsible use of the LOK web application, cloud storage, and notification services.',
     canonicalUrl: `${PRODUCTION_ORIGIN}/acceptable-use`,
     robots: 'index, follow',
     ogType: 'article',
@@ -332,7 +332,7 @@ const ROUTE_SEO_MAP: Record<AnySeoRoute, RouteSeoSpec> = {
     indexable: true,
     title: 'Contact & Support — LOK',
     description:
-      'Contact the LOK support team at lokvaultsafe@gmail.com for product questions, privacy requests, or private security vulnerability disclosures.',
+      'Contact the LOK support team at lokvaultsafe@gmail.com for product questions, privacy requests, or private security disclosures.',
     canonicalUrl: `${PRODUCTION_ORIGIN}/contact`,
     robots: 'index, follow',
     ogType: 'website',
@@ -346,7 +346,7 @@ const ROUTE_SEO_MAP: Record<AnySeoRoute, RouteSeoSpec> = {
     route: '/auth',
     indexable: false,
     title: 'Sign In — LOK',
-    description: 'Sign in with Google or GitHub OAuth to access your personal encrypted LOK vault.',
+    description: 'Sign in with Google or GitHub to access your personal encrypted LOK vault.',
     canonicalUrl: null,
     robots: 'noindex, nofollow',
     ogType: 'website',
@@ -358,7 +358,7 @@ const ROUTE_SEO_MAP: Record<AnySeoRoute, RouteSeoSpec> = {
     route: '/auth/callback',
     indexable: false,
     title: 'Completing Sign-In — LOK',
-    description: 'Completing OAuth PKCE authentication verification for LOK.',
+    description: 'Completing sign-in verification for LOK.',
     canonicalUrl: null,
     robots: 'noindex, nofollow',
     ogType: 'website',
@@ -498,18 +498,18 @@ export function buildStructuredDataGraph(route: AnySeoRoute): Record<string, unk
     url: `${PRODUCTION_ORIGIN}/`,
     applicationCategory: 'SecurityApplication',
     operatingSystem: 'Web browser',
-    browserRequirements: 'Modern web browser supporting Web Crypto API (AES-256-GCM and PBKDF2)',
+    browserRequirements: 'Modern web browser with Web Crypto support',
     description:
-      'Personal zero-knowledge password manager and digital vault for passwords, API keys, Wi-Fi secrets, card summaries, and private notes encrypted inside your browser.',
+      'Personal encrypted password manager and digital vault for passwords, API keys, Wi-Fi passwords, card summaries, and private notes protected on your device.',
     screenshot: OG_IMAGE_URL,
     featureList: [
-      'Client-side AES-256-GCM encryption before cloud storage',
-      'PBKDF2-HMAC-SHA256 600,000-iteration local key wrapping and 256-bit Personal Recovery Kits',
-      'Google and GitHub OAuth sign-in via PKCE plus AAL2 TOTP two-factor authentication',
-      'In-memory local smart search (Cmd/Ctrl+K) and encrypted per-credential password history',
-      'Cryptographic password and passphrase generator',
-      'Password health center with optional k-anonymity breach range checks',
-      'Client-side CSV/JSON password import and encrypted .lok-backup.json export',
+      'On-device encryption before cloud synchronization',
+      'Personal vault passphrase and offline Personal Recovery Kits',
+      'Google and GitHub sign-in with optional authenticator app two-factor protection',
+      'Fast local search (Cmd/Ctrl+K) and encrypted password history',
+      'Strong password and passphrase generator',
+      'Password health center with private exposed password checks',
+      'Private browser CSV/JSON import and encrypted offline backups',
     ],
     publisher: { '@id': `${PRODUCTION_ORIGIN}/#organization` },
   };

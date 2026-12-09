@@ -73,7 +73,7 @@ export const SecurityCenterView: React.FC<SecurityCenterViewProps> = ({
         setBreachError(
           err instanceof Error
             ? err.message
-            : 'Unable to complete Have I Been Pwned range check.'
+            : 'Unable to complete exposed password check.'
         );
       }
     } finally {
@@ -147,12 +147,11 @@ export const SecurityCenterView: React.FC<SecurityCenterViewProps> = ({
           <div className="flex flex-wrap items-start justify-between gap-4">
             <div className="space-y-1 max-w-lg">
               <h2 className="text-xs font-medium uppercase tracking-[0.12em] text-[#304DA8] dark:text-[#8FA6FF]">
-                Exposed password check (k-anonymity)
+                Exposed password check
               </h2>
               <p className="text-xs leading-relaxed text-[#5E657A] dark:text-[#A1A1AA]">
-                Checks whether stored passwords appear in known public Have I Been Pwned datasets by
-                sending only the first 5 characters of a local SHA-1 hash with padding—never your
-                full password, titles, URLs, or email address.
+                Checks whether stored passwords appear in known public data breaches—without ever
+                sharing your actual passwords, titles, websites, or email address.
               </p>
             </div>
 
@@ -187,19 +186,19 @@ export const SecurityCenterView: React.FC<SecurityCenterViewProps> = ({
               className="h-4 w-4 accent-[#304DA8]"
             />
             <span>
-              Allow querying 5-character SHA-1 hash prefixes against api.pwnedpasswords.com
+              Allow checking safely for passwords exposed in known data breaches
             </span>
           </label>
 
           {scanning && (
             <div className="flex items-center gap-2 text-xs text-[#304DA8] dark:text-[#8FA6FF]">
               <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
-              <span>Comparing padded SHA-1 suffix ranges locally...</span>
+              <span>Checking against known breach lists...</span>
             </div>
           )}
 
           {breachError && (
-            <div className="border-l-2 border-[#B94A48] pl-3 py-1 text-xs text-[#B94A48]">
+            <div className="border-l-2 border-[#B94A48] dark:border-[#F87171] pl-3 py-1 text-xs text-[#B94A48] dark:text-[#F87171]">
               {breachError}
             </div>
           )}
@@ -211,7 +210,7 @@ export const SecurityCenterView: React.FC<SecurityCenterViewProps> = ({
                   <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
                   <span>
                     None of your {breachSummary.uniqueSecretsChecked} unique checked passwords
-                    appeared in known HIBP password datasets.
+                    appeared in known data breach lists.
                   </span>
                 </div>
               ) : (
@@ -224,10 +223,10 @@ export const SecurityCenterView: React.FC<SecurityCenterViewProps> = ({
                         className="flex items-center justify-between gap-3 py-3 text-xs"
                       >
                         <div className="flex items-center gap-2.5 min-w-0">
-                          <ShieldAlert className="h-4 w-4 text-[#B94A48] shrink-0" />
+                          <ShieldAlert className="h-4 w-4 text-[#B94A48] dark:text-[#F87171] shrink-0" />
                           <div className="min-w-0">
                             <div className="font-medium text-[#171D30] dark:text-[#F4F4F5] truncate">{hit.title}</div>
-                            <div className="text-[#B94A48]">
+                            <div className="text-[#B94A48] dark:text-[#F87171]">
                               This password appeared {hit.count.toLocaleString()} times in known
                               breach datasets (this does not necessarily mean this specific account
                               was hacked).
@@ -280,7 +279,7 @@ export const SecurityCenterView: React.FC<SecurityCenterViewProps> = ({
                         {item.title}
                       </div>
                       <div className="text-xs text-[#5E657A] dark:text-[#A1A1AA] truncate">
-                        {reason} · ~{entropyBits} bits
+                        {reason}
                       </div>
                     </div>
                   </div>
@@ -394,8 +393,8 @@ export const SecurityCenterView: React.FC<SecurityCenterViewProps> = ({
             <span className="font-mono text-[#171D30] dark:text-[#F4F4F5]">{revealDurationSeconds} sec</span>
           </div>
           <div className="flex items-center justify-between py-3">
-            <span className="text-[#5E657A] dark:text-[#A1A1AA]">Local encryption</span>
-            <span className="font-mono text-[#171D30] dark:text-[#F4F4F5]">AES-256-GCM · PBKDF2-SHA256</span>
+            <span className="text-[#5E657A] dark:text-[#A1A1AA]">Vault protection</span>
+            <span className="text-[#171D30] dark:text-[#F4F4F5]">Protected on this device</span>
           </div>
         </section>
       </div>
