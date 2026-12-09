@@ -17,8 +17,8 @@ import {
 import { LokBrandLogo, PublicBrandMark } from '../branding/LokBrandMark';
 import { ThemeToggle } from '../ThemeToggle';
 import { MagneticButton, MaskedHeadline } from '../motion/MotionPrimitives';
-import { EditorialFooter } from './EditorialFooter';
 import { EncryptionShowcase } from './EncryptionShowcase';
+import { HiddenFooterScene } from './HiddenFooterScene';
 import {
   HeroSketchbookSVG,
   MagnifyingGlassSVG,
@@ -714,101 +714,105 @@ export const LandingPage: React.FC<LandingPageProps> = ({
           </div>
         </section>
 
-        {/* Deep Midnight Simple Three-Step Access Band (#18213B) */}
-        <section id="privacy" className="bg-[#18213B] dark:bg-[#0B0C10] py-16 sm:py-22 text-[#F6F7FA]">
-          <div className="mx-auto max-w-6xl px-6 lg:px-8">
-            <div className="grid grid-cols-1 items-center gap-12 lg:grid-cols-12">
-              <div className="lg:col-span-6 space-y-6 sketch-reveal">
-                <p className="text-[11px] font-medium tracking-[0.16em] uppercase text-[#DEE3FF]/65">
-                  SIMPLE ACCESS
-                </p>
+      </main>
 
-                <h2 className="font-serif text-[2.9rem] leading-[0.98] sm:text-[3.9rem] tracking-[-0.02em] text-[#F6F7FA]">
-                  Your vault.
-                  <br />
-                  Your key.
-                </h2>
+      {/* Two-Layer Sticky Scroll Scene: Existing #privacy Foreground Uncovering Stationary Footer */}
+      <HiddenFooterScene
+        onNavigate={onNavigate}
+        onOpenCookiePreferences={onOpenCookiePreferences}
+        isAuthenticated={isAuthenticated}
+        foreground={
+          <section
+            id="privacy"
+            className="h-full w-full flex items-center bg-[#18213B] dark:bg-[#0B0C10] py-10 sm:py-16 text-[#F6F7FA]"
+          >
+            <div className="mx-auto w-full max-w-6xl px-6 lg:px-8">
+              <div className="grid grid-cols-1 items-center gap-8 sm:gap-12 lg:grid-cols-12">
+                <div className="lg:col-span-6 space-y-4 sm:space-y-6 sketch-reveal">
+                  <p className="text-[11px] font-medium tracking-[0.16em] uppercase text-[#DEE3FF]/65">
+                    SIMPLE ACCESS
+                  </p>
 
-                <p className="max-w-md text-[15px] leading-relaxed text-[#DEE3FF]/78">
-                  Sign in with Google or GitHub, then unlock your personal vault with a passphrase
-                  that only you know.
-                </p>
+                  <h2 className="font-serif text-[2.6rem] leading-[0.98] sm:text-[3.9rem] tracking-[-0.02em] text-[#F6F7FA]">
+                    Your vault.
+                    <br />
+                    Your key.
+                  </h2>
 
-                <div className="flex flex-wrap items-center gap-5">
-                  <MagneticButton
-                    type="button"
-                    onClick={() => onNavigate(openVaultTarget)}
-                    className="inline-flex items-center gap-2 rounded-lg bg-[#F6F7FA] px-5 py-2.5 text-xs font-medium text-[#171D30] hover:bg-[#DEE3FF] transition-colors cursor-pointer"
-                  >
-                    <span>Open your vault</span>
-                    <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
-                  </MagneticButton>
+                  <p className="max-w-md text-[14px] sm:text-[15px] leading-relaxed text-[#DEE3FF]/78">
+                    Sign in with Google or GitHub, then unlock your personal vault with a passphrase
+                    that only you know.
+                  </p>
 
-                  <a
-                    href="/security"
-                    onClick={(e) => handleSpaLink(e, '/security')}
-                    className="inline-flex items-center gap-1.5 text-[13px] font-medium text-[#DEE3FF] hover:text-[#E77A48] transition-colors cursor-pointer"
-                  >
-                    <span>Learn about security</span>
-                    <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
-                  </a>
+                  <div className="flex flex-wrap items-center gap-5">
+                    <MagneticButton
+                      type="button"
+                      onClick={() => onNavigate(openVaultTarget)}
+                      className="inline-flex items-center gap-2 rounded-lg bg-[#F6F7FA] px-5 py-2.5 text-xs font-medium text-[#171D30] hover:bg-[#DEE3FF] transition-colors cursor-pointer"
+                    >
+                      <span>Open your vault</span>
+                      <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
+                    </MagneticButton>
+
+                    <a
+                      href="/security"
+                      onClick={(e) => handleSpaLink(e, '/security')}
+                      className="inline-flex items-center gap-1.5 text-[13px] font-medium text-[#DEE3FF] hover:text-[#E77A48] transition-colors cursor-pointer"
+                    >
+                      <span>Learn about security</span>
+                      <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+                    </a>
+                  </div>
                 </div>
-              </div>
 
-              <div className="lg:col-span-6 sketch-reveal">
-                <div className="relative pl-12 space-y-9 max-w-md lg:ml-auto">
-                  <div
-                    className="absolute left-4 top-3 bottom-3 w-px border-l border-dashed border-[#DEE3FF]/30"
-                    aria-hidden="true"
-                  />
+                <div className="lg:col-span-6 sketch-reveal">
+                  <div className="relative pl-12 space-y-6 sm:space-y-9 max-w-md lg:ml-auto">
+                    <div
+                      className="absolute left-4 top-3 bottom-3 w-px border-l border-dashed border-[#DEE3FF]/30"
+                      aria-hidden="true"
+                    />
 
-                  <div className="relative flex items-start gap-4">
-                    <span className="absolute -left-12 flex h-8 w-8 items-center justify-center rounded-full bg-[#DEE3FF] dark:bg-[#131620] text-xs font-semibold text-[#171D30] dark:text-[#F4F4F5]">
-                      01
-                    </span>
-                    <div>
-                      <h3 className="text-base font-medium text-[#F6F7FA]">Sign in</h3>
-                      <p className="mt-0.5 text-sm text-[#DEE3FF]/75">
-                        Continue securely with Google or GitHub.
-                      </p>
+                    <div className="relative flex items-start gap-4">
+                      <span className="absolute -left-12 flex h-8 w-8 items-center justify-center rounded-full bg-[#DEE3FF] dark:bg-[#131620] text-xs font-semibold text-[#171D30] dark:text-[#F4F4F5]">
+                        01
+                      </span>
+                      <div>
+                        <h3 className="text-base font-medium text-[#F6F7FA]">Sign in</h3>
+                        <p className="mt-0.5 text-sm text-[#DEE3FF]/75">
+                          Continue securely with Google or GitHub.
+                        </p>
+                      </div>
                     </div>
-                  </div>
 
-                  <div className="relative flex items-start gap-4">
-                    <span className="absolute -left-12 flex h-8 w-8 items-center justify-center rounded-full bg-[#E77A48] text-xs font-semibold text-[#171D30]">
-                      02
-                    </span>
-                    <div>
-                      <h3 className="text-base font-medium text-[#F6F7FA]">Unlock your vault</h3>
-                      <p className="mt-0.5 text-sm text-[#DEE3FF]/75">
-                        Your personal passphrase keeps your vault protected.
-                      </p>
+                    <div className="relative flex items-start gap-4">
+                      <span className="absolute -left-12 flex h-8 w-8 items-center justify-center rounded-full bg-[#E77A48] text-xs font-semibold text-[#171D30]">
+                        02
+                      </span>
+                      <div>
+                        <h3 className="text-base font-medium text-[#F6F7FA]">Unlock your vault</h3>
+                        <p className="mt-0.5 text-sm text-[#DEE3FF]/75">
+                          Your personal passphrase keeps your vault protected.
+                        </p>
+                      </div>
                     </div>
-                  </div>
 
-                  <div className="relative flex items-start gap-4">
-                    <span className="absolute -left-12 flex h-8 w-8 items-center justify-center rounded-full bg-[#304DA8] text-xs font-semibold text-[#FFFFFF]">
-                      03
-                    </span>
-                    <div>
-                      <h3 className="text-base font-medium text-[#F6F7FA]">Access anywhere</h3>
-                      <p className="mt-0.5 text-sm text-[#DEE3FF]/75">
-                        Your encrypted information stays synchronized across your devices.
-                      </p>
+                    <div className="relative flex items-start gap-4">
+                      <span className="absolute -left-12 flex h-8 w-8 items-center justify-center rounded-full bg-[#304DA8] text-xs font-semibold text-[#FFFFFF]">
+                        03
+                      </span>
+                      <div>
+                        <h3 className="text-base font-medium text-[#F6F7FA]">Access anywhere</h3>
+                        <p className="mt-0.5 text-sm text-[#DEE3FF]/75">
+                          Your encrypted information stays synchronized across your devices.
+                        </p>
+                      </div>
                     </div>
                   </div>
                 </div>
               </div>
             </div>
-          </div>
-        </section>
-      </main>
-
-      {/* Cinematic Paper-White Editorial Footer with Giant Pure-Black LOK */}
-      <EditorialFooter
-        onNavigate={onNavigate}
-        onOpenCookiePreferences={onOpenCookiePreferences}
-        isAuthenticated={isAuthenticated}
+          </section>
+        }
       />
     </div>
   );
