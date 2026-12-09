@@ -275,13 +275,13 @@ export const VaultUnlockPage: React.FC<VaultUnlockPageProps> = ({
   };
 
   return (
-    <div className="min-h-screen bg-[#DEE3FF] text-[#171D30] flex flex-col">
+    <div className="min-h-screen bg-[#DEE3FF] dark:bg-[#131620] text-[#171D30] dark:text-[#F4F4F5] flex flex-col">
       <header className="mx-auto flex w-full max-w-6xl items-center justify-between px-6 py-5 lg:px-8">
         <LokBrandLogo size="sm" surface="light" />
         <button
           type="button"
           onClick={onSignOut}
-          className="inline-flex items-center gap-1 text-xs font-medium text-[#5E657A] hover:text-[#171D30] transition-colors cursor-pointer"
+          className="inline-flex items-center gap-1 text-xs font-medium text-[#5E657A] dark:text-[#A1A1AA] hover:text-[#171D30] dark:hover:text-[#F4F4F5] transition-colors cursor-pointer"
         >
           <span>Sign out</span>
           <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
@@ -309,7 +309,7 @@ export const VaultUnlockPage: React.FC<VaultUnlockPageProps> = ({
                   setError(null);
                   setInfoMsg(null);
                 }}
-                className="inline-flex items-center gap-1.5 text-xs text-[#5E657A] hover:text-[#171D30] cursor-pointer"
+                className="inline-flex items-center gap-1.5 text-xs text-[#5E657A] dark:text-[#A1A1AA] hover:text-[#171D30] dark:hover:text-[#F4F4F5] cursor-pointer"
               >
                 <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
                 <span>Back to vault unlock</span>
@@ -319,18 +319,18 @@ export const VaultUnlockPage: React.FC<VaultUnlockPageProps> = ({
             {mode === 'unlock' && (
               <>
                 <div className="space-y-2">
-                  <p className="text-[11px] font-medium tracking-[0.16em] uppercase text-[#304DA8]">
+                  <p className="text-[11px] font-medium tracking-[0.16em] uppercase text-[#304DA8] dark:text-[#8FA6FF]">
                     WELCOME BACK
                   </p>
-                  <h1 className="font-serif text-5xl leading-[0.96] text-[#171D30]">
+                  <h1 className="font-serif text-5xl leading-[0.96] text-[#171D30] dark:text-[#F4F4F5]">
                     Unlock
                     <br />
                     your vault.
                   </h1>
-                  <p className="pt-1 text-sm text-[#5E657A]">
+                  <p className="pt-1 text-sm text-[#5E657A] dark:text-[#A1A1AA]">
                     Enter your vault passphrase to continue.
                   </p>
-                  <p className="text-xs text-[#5E657A]">
+                  <p className="text-xs text-[#5E657A] dark:text-[#A1A1AA]">
                     {userName}
                     {userEmail ? ` · ${userEmail}` : ''}
                   </p>
@@ -349,7 +349,7 @@ export const VaultUnlockPage: React.FC<VaultUnlockPageProps> = ({
                   <div>
                     <label
                       htmlFor="unlock-passphrase"
-                      className="block text-[11px] font-medium text-[#304DA8]"
+                      className="block text-[11px] font-medium text-[#304DA8] dark:text-[#8FA6FF]"
                     >
                       Vault passphrase
                     </label>
@@ -361,12 +361,12 @@ export const VaultUnlockPage: React.FC<VaultUnlockPageProps> = ({
                         value={passphrase}
                         onChange={(e) => setPassphrase(e.target.value)}
                         autoFocus
-                        className="w-full bg-transparent font-mono text-base text-[#171D30] placeholder:text-[#5E657A]/60 focus:outline-none"
+                        className="w-full bg-transparent font-mono text-base text-[#171D30] dark:text-[#F4F4F5] placeholder:text-[#5E657A]/60 focus:outline-none"
                       />
                       <button
                         type="button"
                         onClick={() => setShowPassphrase((v) => !v)}
-                        className="shrink-0 text-xs font-medium text-[#304DA8] hover:text-[#18213B] cursor-pointer"
+                        className="shrink-0 text-xs font-medium text-[#304DA8] dark:text-[#8FA6FF] hover:text-[#18213B] dark:hover:text-[#F4F4F5] cursor-pointer"
                       >
                         {showPassphrase ? 'Hide' : 'Show'}
                       </button>
@@ -376,7 +376,7 @@ export const VaultUnlockPage: React.FC<VaultUnlockPageProps> = ({
                   <button
                     type="submit"
                     disabled={unlocking}
-                    className="flex w-full items-center justify-center gap-2 rounded-lg bg-[#18213B] px-5 py-3 text-xs font-medium text-[#F6F7FA] hover:bg-[#304DA8] transition-colors disabled:opacity-60 cursor-pointer"
+                    className="flex w-full items-center justify-center gap-2 rounded-lg bg-[#18213B] dark:bg-[#F4F4F5] px-5 py-3 text-xs font-medium text-[#F6F7FA] dark:text-[#060606] hover:bg-[#304DA8] dark:hover:bg-[#DEE3FF] transition-colors disabled:opacity-60 cursor-pointer"
                   >
                     {unlocking ? (
                       <>
@@ -399,7 +399,7 @@ export const VaultUnlockPage: React.FC<VaultUnlockPageProps> = ({
                       setError(null);
                       setMode('forgot_otp');
                     }}
-                    className="font-medium text-[#304DA8] hover:underline cursor-pointer"
+                    className="font-medium text-[#304DA8] dark:text-[#8FA6FF] hover:underline cursor-pointer"
                   >
                     Forgot your passphrase?
                   </button>
@@ -409,7 +409,7 @@ export const VaultUnlockPage: React.FC<VaultUnlockPageProps> = ({
                       setError(null);
                       setMode('reset_vault');
                     }}
-                    className="text-[#5E657A] hover:text-[#B94A48] cursor-pointer"
+                    className="text-[#5E657A] dark:text-[#A1A1AA] hover:text-[#B94A48] cursor-pointer"
                   >
                     Reset vault
                   </button>
@@ -420,13 +420,13 @@ export const VaultUnlockPage: React.FC<VaultUnlockPageProps> = ({
             {mode === 'forgot_otp' && (
               <div className="space-y-5">
                 <div className="space-y-2">
-                  <p className="text-[11px] font-medium tracking-[0.16em] uppercase text-[#304DA8]">
+                  <p className="text-[11px] font-medium tracking-[0.16em] uppercase text-[#304DA8] dark:text-[#8FA6FF]">
                     PASSPHRASE RECOVERY · STEP 1 OF 2
                   </p>
-                  <h1 className="font-serif text-4xl leading-[0.98] text-[#171D30]">
+                  <h1 className="font-serif text-4xl leading-[0.98] text-[#171D30] dark:text-[#F4F4F5]">
                     Verify your email first.
                   </h1>
-                  <p className="text-xs leading-relaxed text-[#5E657A]">
+                  <p className="text-xs leading-relaxed text-[#5E657A] dark:text-[#A1A1AA]">
                     {hasRecoveryKey
                       ? 'We verify your account email with a 6-digit code before letting you unwrap your vault locally using your Personal Recovery Key. Email verification alone never decrypts your vault.'
                       : 'This vault does not have a Personal Recovery Key enrolled. Because LOK encrypts everything locally without storing your passphrase, email OTP alone cannot decrypt this vault.'}
@@ -443,16 +443,16 @@ export const VaultUnlockPage: React.FC<VaultUnlockPageProps> = ({
                 )}
 
                 {infoMsg && (
-                  <div className="flex items-start gap-2 border-l-2 border-[#304DA8] pl-3 py-1 text-xs text-[#171D30]">
-                    <CheckCircle2 className="h-4 w-4 text-[#304DA8] shrink-0 mt-0.5" />
+                  <div className="flex items-start gap-2 border-l-2 border-[#304DA8] pl-3 py-1 text-xs text-[#171D30] dark:text-[#F4F4F5]">
+                    <CheckCircle2 className="h-4 w-4 text-[#304DA8] dark:text-[#8FA6FF] shrink-0 mt-0.5" />
                     <span>{infoMsg}</span>
                   </div>
                 )}
 
                 {!hasRecoveryKey ? (
-                  <div className="space-y-4 border-t border-[#171D30]/12 pt-4 text-xs leading-relaxed text-[#5E657A]">
+                  <div className="space-y-4 border-t border-[#171D30]/12 dark:border-white/14 pt-4 text-xs leading-relaxed text-[#5E657A] dark:text-[#A1A1AA]">
                     <p>
-                      <strong className="text-[#171D30]">Available options:</strong>
+                      <strong className="text-[#171D30] dark:text-[#F4F4F5]">Available options:</strong>
                     </p>
                     <ul className="list-disc pl-4 space-y-1.5">
                       <li>
@@ -460,7 +460,7 @@ export const VaultUnlockPage: React.FC<VaultUnlockPageProps> = ({
                       </li>
                       <li>
                         If you exported an encrypted{' '}
-                        <span className="font-mono text-[#171D30]">.lok-backup.json</span> archive,
+                        <span className="font-mono text-[#171D30] dark:text-[#F4F4F5]">.lok-backup.json</span> archive,
                         you can reset your cloud vault and import the backup inside Settings.
                       </li>
                     </ul>
@@ -475,10 +475,10 @@ export const VaultUnlockPage: React.FC<VaultUnlockPageProps> = ({
                   </div>
                 ) : (
                   <>
-                    <div className="flex items-center justify-between gap-4 border-t border-b border-[#171D30]/12 py-3 text-xs">
+                    <div className="flex items-center justify-between gap-4 border-t border-b border-[#171D30]/12 dark:border-white/14 py-3 text-xs">
                       <div className="min-w-0">
-                        <div className="text-[#5E657A]">Verified account email</div>
-                        <div className="font-mono text-[#171D30] truncate">
+                        <div className="text-[#5E657A] dark:text-[#A1A1AA]">Verified account email</div>
+                        <div className="font-mono text-[#171D30] dark:text-[#F4F4F5] truncate">
                           {userEmail || 'Authenticated OAuth account'}
                         </div>
                       </div>
@@ -486,7 +486,7 @@ export const VaultUnlockPage: React.FC<VaultUnlockPageProps> = ({
                         type="button"
                         disabled={sendingOtp || cooldownSec > 0}
                         onClick={handleRequestRecoveryOtp}
-                        className="inline-flex items-center gap-1.5 rounded-lg bg-[#18213B] px-3.5 py-2 text-xs font-medium text-[#F6F7FA] hover:bg-[#304DA8] disabled:opacity-50 cursor-pointer shrink-0"
+                        className="inline-flex items-center gap-1.5 rounded-lg bg-[#18213B] dark:bg-[#F4F4F5] px-3.5 py-2 text-xs font-medium text-[#F6F7FA] dark:text-[#060606] hover:bg-[#304DA8] dark:hover:bg-[#DEE3FF] disabled:opacity-50 cursor-pointer shrink-0"
                       >
                         <Mail className="h-3.5 w-3.5" aria-hidden="true" />
                         <span>
@@ -505,7 +505,7 @@ export const VaultUnlockPage: React.FC<VaultUnlockPageProps> = ({
                       <div>
                         <label
                           htmlFor="recovery-otp-code"
-                          className="block text-[11px] font-medium text-[#304DA8]"
+                          className="block text-[11px] font-medium text-[#304DA8] dark:text-[#8FA6FF]"
                         >
                           6-digit email verification code
                         </label>
@@ -518,14 +518,14 @@ export const VaultUnlockPage: React.FC<VaultUnlockPageProps> = ({
                           value={otpCode}
                           onChange={(e) => setOtpCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
                           placeholder="000000"
-                          className="mt-1.5 w-full bg-transparent border-b-2 border-[#304DA8]/65 pb-2 font-mono text-xl tracking-[0.25em] text-[#171D30] focus:border-[#18213B] focus:outline-none"
+                          className="mt-1.5 w-full bg-transparent border-b-2 border-[#304DA8]/65 pb-2 font-mono text-xl tracking-[0.25em] text-[#171D30] dark:text-[#F4F4F5] focus:border-[#18213B] focus:outline-none"
                         />
                       </div>
 
                       <button
                         type="submit"
                         disabled={verifyingOtp || !challengeId || otpCode.length !== 6}
-                        className="flex w-full items-center justify-center gap-2 rounded-lg bg-[#18213B] px-5 py-3 text-xs font-medium text-[#F6F7FA] hover:bg-[#304DA8] transition-colors disabled:opacity-50 cursor-pointer"
+                        className="flex w-full items-center justify-center gap-2 rounded-lg bg-[#18213B] dark:bg-[#F4F4F5] px-5 py-3 text-xs font-medium text-[#F6F7FA] dark:text-[#060606] hover:bg-[#304DA8] dark:hover:bg-[#DEE3FF] transition-colors disabled:opacity-50 cursor-pointer"
                       >
                         {verifyingOtp ? (
                           <>
@@ -548,13 +548,13 @@ export const VaultUnlockPage: React.FC<VaultUnlockPageProps> = ({
             {mode === 'forgot_key' && (
               <form onSubmit={handleCompleteRecovery} className="space-y-5">
                 <div className="space-y-2">
-                  <p className="text-[11px] font-medium tracking-[0.16em] uppercase text-[#304DA8]">
+                  <p className="text-[11px] font-medium tracking-[0.16em] uppercase text-[#304DA8] dark:text-[#8FA6FF]">
                     PASSPHRASE RECOVERY · STEP 2 OF 2
                   </p>
-                  <h1 className="font-serif text-4xl leading-[0.98] text-[#171D30]">
+                  <h1 className="font-serif text-4xl leading-[0.98] text-[#171D30] dark:text-[#F4F4F5]">
                     Unwrap with your Recovery Key.
                   </h1>
-                  <p className="text-xs leading-relaxed text-[#5E657A]">
+                  <p className="text-xs leading-relaxed text-[#5E657A] dark:text-[#A1A1AA]">
                     All existing encrypted credentials and collections will be preserved intact.
                     {config.recoveryKeyFingerprint
                       ? ` Key fingerprint: ${config.recoveryKeyFingerprint}`
@@ -574,12 +574,12 @@ export const VaultUnlockPage: React.FC<VaultUnlockPageProps> = ({
                 <div>
                   <label
                     htmlFor="recovery-key-input"
-                    className="block text-[11px] font-medium text-[#304DA8]"
+                    className="block text-[11px] font-medium text-[#304DA8] dark:text-[#8FA6FF]"
                   >
                     Personal Recovery Key (LOK-XXXX-...)
                   </label>
                   <div className="mt-1 flex items-center gap-2 border-b-2 border-[#304DA8]/65 pb-2 focus-within:border-[#18213B]">
-                    <KeyRound className="h-3.5 w-3.5 text-[#304DA8] shrink-0" aria-hidden="true" />
+                    <KeyRound className="h-3.5 w-3.5 text-[#304DA8] dark:text-[#8FA6FF] shrink-0" aria-hidden="true" />
                     <input
                       id="recovery-key-input"
                       type="text"
@@ -587,7 +587,7 @@ export const VaultUnlockPage: React.FC<VaultUnlockPageProps> = ({
                       value={recoveryKeyInput}
                       onChange={(e) => setRecoveryKeyInput(e.target.value)}
                       placeholder="LOK-...."
-                      className="w-full bg-transparent font-mono text-xs text-[#171D30] focus:outline-none"
+                      className="w-full bg-transparent font-mono text-xs text-[#171D30] dark:text-[#F4F4F5] focus:outline-none"
                     />
                   </div>
                 </div>
@@ -595,7 +595,7 @@ export const VaultUnlockPage: React.FC<VaultUnlockPageProps> = ({
                 <div>
                   <label
                     htmlFor="recovery-new-passphrase"
-                    className="block text-[11px] font-medium text-[#304DA8]"
+                    className="block text-[11px] font-medium text-[#304DA8] dark:text-[#8FA6FF]"
                   >
                     New vault passphrase (min 10 characters)
                   </label>
@@ -606,10 +606,10 @@ export const VaultUnlockPage: React.FC<VaultUnlockPageProps> = ({
                     minLength={10}
                     value={newPassphrase}
                     onChange={(e) => setNewPassphrase(e.target.value)}
-                    className="mt-1 w-full bg-transparent border-b border-[#171D30]/25 pb-2 font-mono text-sm text-[#171D30] focus:border-[#304DA8] focus:outline-none"
+                    className="mt-1 w-full bg-transparent border-b border-[#171D30]/25 dark:border-white/25 pb-2 font-mono text-sm text-[#171D30] dark:text-[#F4F4F5] focus:border-[#304DA8] focus:outline-none"
                   />
                   {newPassphrase && (
-                    <div className="mt-1.5 flex justify-between text-[11px] text-[#5E657A]">
+                    <div className="mt-1.5 flex justify-between text-[11px] text-[#5E657A] dark:text-[#A1A1AA]">
                       <span>{newStrength.label}</span>
                       <span className="font-mono">~{newStrength.entropyBits} bits</span>
                     </div>
@@ -619,7 +619,7 @@ export const VaultUnlockPage: React.FC<VaultUnlockPageProps> = ({
                 <div>
                   <label
                     htmlFor="recovery-confirm-passphrase"
-                    className="block text-[11px] font-medium text-[#304DA8]"
+                    className="block text-[11px] font-medium text-[#304DA8] dark:text-[#8FA6FF]"
                   >
                     Confirm new vault passphrase
                   </label>
@@ -629,14 +629,14 @@ export const VaultUnlockPage: React.FC<VaultUnlockPageProps> = ({
                     required
                     value={confirmNewPassphrase}
                     onChange={(e) => setConfirmNewPassphrase(e.target.value)}
-                    className="mt-1 w-full bg-transparent border-b border-[#171D30]/25 pb-2 font-mono text-sm text-[#171D30] focus:border-[#304DA8] focus:outline-none"
+                    className="mt-1 w-full bg-transparent border-b border-[#171D30]/25 dark:border-white/25 pb-2 font-mono text-sm text-[#171D30] dark:text-[#F4F4F5] focus:border-[#304DA8] focus:outline-none"
                   />
                 </div>
 
                 <button
                   type="submit"
                   disabled={recovering}
-                  className="flex w-full items-center justify-center gap-2 rounded-lg bg-[#18213B] px-5 py-3 text-xs font-medium text-[#F6F7FA] hover:bg-[#304DA8] transition-colors disabled:opacity-55 cursor-pointer"
+                  className="flex w-full items-center justify-center gap-2 rounded-lg bg-[#18213B] dark:bg-[#F4F4F5] px-5 py-3 text-xs font-medium text-[#F6F7FA] dark:text-[#060606] hover:bg-[#304DA8] dark:hover:bg-[#DEE3FF] transition-colors disabled:opacity-55 cursor-pointer"
                 >
                   {recovering ? (
                     <>
@@ -660,10 +660,10 @@ export const VaultUnlockPage: React.FC<VaultUnlockPageProps> = ({
                     <AlertTriangle className="h-3.5 w-3.5" aria-hidden="true" />
                     <span>DESTRUCTIVE VAULT RESET</span>
                   </div>
-                  <h1 className="font-serif text-4xl leading-[0.98] text-[#171D30]">
+                  <h1 className="font-serif text-4xl leading-[0.98] text-[#171D30] dark:text-[#F4F4F5]">
                     Reset your encrypted vault.
                   </h1>
-                  <p className="text-xs leading-relaxed text-[#5E657A]">
+                  <p className="text-xs leading-relaxed text-[#5E657A] dark:text-[#A1A1AA]">
                     Resetting permanently deletes all encrypted items, custom collections, and
                     wrapping keys currently synced to your vault while keeping your Google/GitHub
                     login intact so you can start fresh or import an encrypted backup.
@@ -679,7 +679,7 @@ export const VaultUnlockPage: React.FC<VaultUnlockPageProps> = ({
                   </div>
                 )}
 
-                <label className="flex items-start gap-2.5 text-xs leading-relaxed text-[#171D30] cursor-pointer">
+                <label className="flex items-start gap-2.5 text-xs leading-relaxed text-[#171D30] dark:text-[#F4F4F5] cursor-pointer">
                   <input
                     type="checkbox"
                     checked={resetAck}
@@ -706,7 +706,7 @@ export const VaultUnlockPage: React.FC<VaultUnlockPageProps> = ({
                     value={resetPhrase}
                     onChange={(e) => setResetPhrase(e.target.value)}
                     placeholder="RESET MY VAULT"
-                    className="mt-1 w-full bg-transparent border-b-2 border-[#B94A48]/60 pb-2 font-mono text-sm text-[#171D30] focus:border-[#B94A48] focus:outline-none"
+                    className="mt-1 w-full bg-transparent border-b-2 border-[#B94A48]/60 pb-2 font-mono text-sm text-[#171D30] dark:text-[#F4F4F5] focus:border-[#B94A48] focus:outline-none"
                   />
                 </div>
 

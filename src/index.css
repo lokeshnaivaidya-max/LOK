@@ -8,6 +8,7 @@
 @import "@fontsource/geist-mono/400.css";
 @import "@fontsource/geist-mono/500.css";
 @import "tailwindcss";
+
 @custom-variant dark (&:where(.dark, .dark *));
 
 @theme {
@@ -35,20 +36,34 @@
   --lok-ink: #171D30;
   --lok-muted: #5E657A;
   --lok-border: rgba(23, 29, 48, 0.1);
+
+  --board: #F6F7FA;
+  --card: #FFFFFF;
+  --ink: #171D30;
+  --fill-slab: #FFFFFF;
+  --fill-on: #171D30;
+  --pane-edge: rgba(23, 29, 48, 0.16);
   color-scheme: light;
 }
 
 .dark {
-  --lok-paper: #12182B;
-  --lok-surface: #18213B;
-  --lok-periwinkle: #222D4F;
-  --lok-peach: #2D2631;
-  --lok-navy: #EEF1FC;
+  --lok-paper: #060606;
+  --lok-surface: #121214;
+  --lok-periwinkle: #161A26;
+  --lok-peach: #1C1512;
+  --lok-navy: #F4F4F5;
   --lok-cobalt: #8FA6FF;
   --lok-orange: #E77A48;
-  --lok-ink: #F2F4FB;
-  --lok-muted: #9BA5C4;
-  --lok-border: rgba(238, 241, 252, 0.14);
+  --lok-ink: #F4F4F5;
+  --lok-muted: #A1A1AA;
+  --lok-border: rgba(255, 255, 255, 0.14);
+
+  --board: #060606;
+  --card: #121214;
+  --ink: #F4F4F5;
+  --fill-slab: #121214;
+  --fill-on: #F4F4F5;
+  --pane-edge: rgba(255, 255, 255, 0.18);
   color-scheme: dark;
 }
 
@@ -59,12 +74,14 @@ html {
   font-family: var(--font-sans);
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
+  transition: background-color 420ms ease, color 420ms ease;
 }
 
 body {
   background-color: var(--lok-paper);
   color: var(--lok-ink);
   overflow-x: hidden;
+  transition: background-color 420ms ease, color 420ms ease;
 }
 
 .tabular-nums {
@@ -87,7 +104,7 @@ body {
 }
 
 .dark .lok-range {
-  background: rgba(238, 241, 252, 0.25);
+  background: rgba(255, 255, 255, 0.22);
 }
 
 .lok-range::-webkit-slider-thumb {
@@ -112,10 +129,86 @@ body {
   cursor: pointer;
 }
 
+/* ── stroke rules ─────────────────────────────────────────── */
+[data-stroke="on"] .liq-sw {
+  box-shadow: 0 0 0 1px var(--pane-edge);
+}
+
+[data-stroke="on"] .nod-card {
+  box-shadow: 0 0 0 1px var(--pane-edge);
+  border-radius: var(--nod-r, 20px);
+}
+
+/* ════ liquid ════════════════════════════════════════════════
+   1 · liquid toggle
+*/
+.liq-well {
+  width: 240px;
+  height: 130px;
+  display: grid;
+  place-items: center;
+}
+
+.liq-well--compact {
+  width: auto;
+  height: auto;
+  display: inline-grid;
+  place-items: center;
+}
+
+.liq-sw {
+  position: relative;
+  width: 92px;
+  height: 46px;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: var(--fill-slab, var(--card));
+  cursor: pointer;
+  touch-action: none;
+  transition: background 420ms ease;
+}
+
+.liq-sw:focus-visible {
+  outline: 2px solid var(--lok-cobalt);
+  outline-offset: 3px;
+}
+
+.liq-sw[data-on="true"] {
+  background: var(--fill-on, var(--ink));
+}
+
+.liq-sw-blobs {
+  position: absolute;
+  inset: 0;
+}
+
+.liq-thumb {
+  position: absolute;
+  left: 0;
+  top: 50%;
+  width: var(--liq-thumb, 36px);
+  height: var(--liq-thumb, 36px);
+  margin-top: calc(var(--liq-thumb, 36px) / -2);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--fill-on, var(--ink)) 19%, var(--fill-slab, var(--card)));
+  transition: background 420ms ease;
+}
+
+.liq-sw[data-on="true"] .liq-thumb {
+  background: var(--fill-slab, var(--board));
+}
+
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;
   }
+
+  .liq-thumb,
+  .liq-sw {
+    transition-duration: 160ms;
+  }
+
   *,
   *::before,
   *::after {

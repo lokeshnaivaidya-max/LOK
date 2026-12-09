@@ -85,7 +85,7 @@ const BrandAuditPage = import.meta.env.DEV
   : null;
 
 const RouteLoadingFallback = () => (
-  <div className="min-h-screen bg-[#F6F7FA] flex items-center justify-center text-xs text-[#5E657A]">
+  <div className="min-h-screen bg-[#F6F7FA] dark:bg-[#060606] flex items-center justify-center text-xs text-[#5E657A] dark:text-[#A1A1AA]">
     Loading LOK...
   </div>
 );
@@ -550,7 +550,7 @@ function LokApplicationShell() {
       if (session) {
         if (!mfaChecked || !configLoaded) {
           return (
-            <div className="min-h-screen bg-[#DEE3FF] flex items-center justify-center text-xs text-[#5E657A]">
+            <div className="min-h-screen bg-[#DEE3FF] dark:bg-[#131620] flex items-center justify-center text-xs text-[#5E657A] dark:text-[#A1A1AA]">
               Checking security session...
             </div>
           );
@@ -653,7 +653,7 @@ function LokApplicationShell() {
     if (pathname === '/vault' || pathname === '/settings') {
       if (!authReady) {
         return (
-          <div className="min-h-screen bg-[#F6F7FA] flex items-center justify-center text-xs text-[#5E657A]">
+          <div className="min-h-screen bg-[#F6F7FA] dark:bg-[#060606] flex items-center justify-center text-xs text-[#5E657A] dark:text-[#A1A1AA]">
             Checking session...
           </div>
         );
@@ -663,7 +663,7 @@ function LokApplicationShell() {
       }
       if (!mfaChecked) {
         return (
-          <div className="min-h-screen bg-[#DEE3FF] flex items-center justify-center text-xs text-[#5E657A]">
+          <div className="min-h-screen bg-[#DEE3FF] dark:bg-[#131620] flex items-center justify-center text-xs text-[#5E657A] dark:text-[#A1A1AA]">
             Verifying authentication status...
           </div>
         );
@@ -684,7 +684,7 @@ function LokApplicationShell() {
       }
       if (!configLoaded) {
         return (
-          <div className="min-h-screen bg-[#DEE3FF] flex items-center justify-center text-xs text-[#5E657A]">
+          <div className="min-h-screen bg-[#DEE3FF] dark:bg-[#131620] flex items-center justify-center text-xs text-[#5E657A] dark:text-[#A1A1AA]">
             Loading encrypted vault configuration...
           </div>
         );
@@ -859,6 +859,25 @@ export default function App() {
   return (
     <LokErrorBoundary>
       <ThemeProvider>
+        <svg width="0" height="0" style={{ position: 'absolute' }} aria-hidden="true">
+          <defs>
+            <filter
+              id="liq-goo"
+              x="-50%"
+              y="-50%"
+              width="200%"
+              height="200%"
+              colorInterpolationFilters="sRGB"
+            >
+              <feGaussianBlur in="SourceGraphic" stdDeviation={7} result="smear" />
+              <feColorMatrix
+                in="smear"
+                type="matrix"
+                values="1 0 0 0 0 0 1 0 0 0 0 0 1 0 0 0 0 0 20 -10"
+              />
+            </filter>
+          </defs>
+        </svg>
         <LokApplicationShell />
       </ThemeProvider>
     </LokErrorBoundary>

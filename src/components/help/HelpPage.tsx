@@ -26,7 +26,7 @@ export const HelpPage: React.FC<HelpPageProps> = ({
   };
 
   return (
-    <div className="min-h-screen bg-[#F6F7FA] text-[#171D30] flex flex-col">
+    <div className="min-h-screen bg-[#F6F7FA] dark:bg-[#060606] text-[#171D30] dark:text-[#F4F4F5] flex flex-col">
       <header className="mx-auto flex w-full max-w-6xl items-center justify-between px-6 pt-7 pb-4 lg:px-8">
         <div className="flex items-center gap-5">
           <a
@@ -40,7 +40,7 @@ export const HelpPage: React.FC<HelpPageProps> = ({
           <a
             href="/"
             onClick={(e) => handleLink(e, '/')}
-            className="inline-flex items-center gap-1.5 text-xs text-[#5E657A] hover:text-[#171D30] transition-colors cursor-pointer"
+            className="inline-flex items-center gap-1.5 text-xs text-[#5E657A] dark:text-[#A1A1AA] hover:text-[#171D30] dark:hover:text-[#F4F4F5] transition-colors cursor-pointer"
           >
             <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
             <span>Back to LOK</span>
@@ -50,7 +50,7 @@ export const HelpPage: React.FC<HelpPageProps> = ({
         <a
           href={isAuthenticated ? '/vault' : '/auth'}
           onClick={(e) => handleLink(e, isAuthenticated ? '/vault' : '/auth')}
-          className="inline-flex items-center gap-1.5 text-xs font-medium text-[#304DA8] hover:text-[#18213B] transition-colors cursor-pointer"
+          className="inline-flex items-center gap-1.5 text-xs font-medium text-[#304DA8] dark:text-[#8FA6FF] hover:text-[#18213B] dark:hover:text-[#F4F4F5] transition-colors cursor-pointer"
         >
           <span>{isAuthenticated ? 'Open vault' : 'Sign in'}</span>
           <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
@@ -65,15 +65,15 @@ export const HelpPage: React.FC<HelpPageProps> = ({
         >
           <div className="grid grid-cols-1 gap-12 lg:grid-cols-12">
             <div className="lg:col-span-8 space-y-10">
-              <header className="space-y-4 border-b border-[#171D30]/12 pb-8">
-                <p className="text-[11px] font-medium tracking-[0.16em] uppercase text-[#304DA8]">
+              <header className="space-y-4 border-b border-[#171D30]/12 dark:border-white/14 pb-8">
+                <p className="text-[11px] font-medium tracking-[0.16em] uppercase text-[#304DA8] dark:text-[#8FA6FF]">
                   HELP CENTER &amp; ANSWERS
                 </p>
                 <h1 className="font-serif text-4xl sm:text-5xl leading-[0.98] tracking-[-0.02em]">
                   Clear answers on how LOK works.
                 </h1>
                 <OrangeUnderlineSVG className="w-36" />
-                <p className="text-[15px] leading-relaxed text-[#5E657A]">
+                <p className="text-[15px] leading-relaxed text-[#5E657A] dark:text-[#A1A1AA]">
                   Factual documentation covering zero-knowledge browser encryption, Google and
                   GitHub sign-in, multi-device sync, encrypted backups, and passphrase recovery
                   limits for LOK — Lock. Organize. Keep.
@@ -83,9 +83,9 @@ export const HelpPage: React.FC<HelpPageProps> = ({
               {/* Mobile Contents */}
               <nav
                 aria-label="Help topics"
-                className="lg:hidden border-b border-[#171D30]/10 pb-6 space-y-2.5"
+                className="lg:hidden border-b border-[#171D30]/10 dark:border-white/12 pb-6 space-y-2.5"
               >
-                <p className="text-[11px] font-semibold tracking-[0.12em] uppercase text-[#5E657A]">
+                <p className="text-[11px] font-semibold tracking-[0.12em] uppercase text-[#5E657A] dark:text-[#A1A1AA]">
                   Questions
                 </p>
                 <ol className="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-1.5 text-xs">
@@ -93,9 +93,9 @@ export const HelpPage: React.FC<HelpPageProps> = ({
                     <li key={item.id}>
                       <a
                         href={`#${item.id}`}
-                        className="text-left text-[#171D30]/80 hover:text-[#304DA8]"
+                        className="text-left text-[#171D30]/80 dark:text-[#D4D4D8] hover:text-[#304DA8] dark:hover:text-[#8FA6FF]"
                       >
-                        <span className="font-mono text-[11px] text-[#5E657A] mr-1.5">
+                        <span className="font-mono text-[11px] text-[#5E657A] dark:text-[#A1A1AA] mr-1.5">
                           {item.number}.
                         </span>
                         {item.question}
@@ -106,14 +106,14 @@ export const HelpPage: React.FC<HelpPageProps> = ({
               </nav>
 
               {/* Concise Direct Answers */}
-              <section aria-label="Frequently asked questions" className="divide-y divide-[#171D30]/10">
+              <section aria-label="Frequently asked questions" className="divide-y divide-[#171D30]/10 dark:divide-white/12">
                 {HELP_QA_ITEMS.map((item) => (
                   <div key={item.id} id={item.id} className="py-7 first:pt-2 space-y-3 scroll-mt-8">
                     <div className="flex items-baseline gap-3">
-                      <span className="font-mono text-xs text-[#304DA8] shrink-0">
+                      <span className="font-mono text-xs text-[#304DA8] dark:text-[#8FA6FF] shrink-0">
                         {item.number}
                       </span>
-                      <h2 className="font-serif text-2xl sm:text-[1.75rem] leading-snug text-[#171D30]">
+                      <h2 className="font-serif text-2xl sm:text-[1.75rem] leading-snug text-[#171D30] dark:text-[#F4F4F5]">
                         {item.question}
                       </h2>
                     </div>
@@ -127,7 +127,7 @@ export const HelpPage: React.FC<HelpPageProps> = ({
                             key={link.to}
                             href={link.to}
                             onClick={(e) => handleLink(e, link.to)}
-                            className="text-[#304DA8] hover:underline"
+                            className="text-[#304DA8] dark:text-[#8FA6FF] hover:underline"
                           >
                             {link.label}
                           </a>
@@ -138,13 +138,13 @@ export const HelpPage: React.FC<HelpPageProps> = ({
                 ))}
               </section>
 
-              <div className="border-t border-[#171D30]/15 pt-6 flex flex-wrap items-center justify-between gap-4 text-xs">
-                <div className="text-[#5E657A]">
+              <div className="border-t border-[#171D30]/15 dark:border-white/16 pt-6 flex flex-wrap items-center justify-between gap-4 text-xs">
+                <div className="text-[#5E657A] dark:text-[#A1A1AA]">
                   Still need help? Reach out directly without sending passwords or passphrases.
                 </div>
                 <a
                   href={`mailto:${OFFICIAL_EMAIL}?subject=LOK%20Help%20Inquiry`}
-                  className="inline-flex items-center gap-2 rounded-lg bg-[#18213B] px-4 py-2 font-medium text-[#F6F7FA] hover:bg-[#304DA8] transition-colors"
+                  className="inline-flex items-center gap-2 rounded-lg bg-[#18213B] dark:bg-[#F4F4F5] px-4 py-2 font-medium text-[#F6F7FA] dark:text-[#060606] hover:bg-[#304DA8] dark:hover:bg-[#DEE3FF] transition-colors"
                 >
                   <Mail className="h-3.5 w-3.5" aria-hidden="true" />
                   <span>{OFFICIAL_EMAIL}</span>
@@ -153,8 +153,8 @@ export const HelpPage: React.FC<HelpPageProps> = ({
             </div>
 
             <aside className="hidden lg:block lg:col-span-4">
-              <div className="sticky top-10 border-t border-[#171D30]/12 pt-5 space-y-5">
-                <p className="text-[11px] font-semibold tracking-[0.14em] uppercase text-[#5E657A]">
+              <div className="sticky top-10 border-t border-[#171D30]/12 dark:border-white/14 pt-5 space-y-5">
+                <p className="text-[11px] font-semibold tracking-[0.14em] uppercase text-[#5E657A] dark:text-[#A1A1AA]">
                   Questions
                 </p>
                 <nav aria-label="Help sections" className="space-y-1.5">
@@ -162,7 +162,7 @@ export const HelpPage: React.FC<HelpPageProps> = ({
                     <a
                       key={item.id}
                       href={`#${item.id}`}
-                      className="flex w-full items-baseline gap-2.5 py-1 text-left text-xs text-[#5E657A] hover:text-[#304DA8] transition-colors"
+                      className="flex w-full items-baseline gap-2.5 py-1 text-left text-xs text-[#5E657A] dark:text-[#A1A1AA] hover:text-[#304DA8] dark:hover:text-[#8FA6FF] transition-colors"
                     >
                       <span className="font-mono text-[10px] shrink-0">{item.number}</span>
                       <span className="truncate">{item.question}</span>
@@ -170,9 +170,9 @@ export const HelpPage: React.FC<HelpPageProps> = ({
                   ))}
                 </nav>
 
-                <div className="border-t border-[#171D30]/10 pt-4 space-y-1.5 text-xs text-[#5E657A]">
+                <div className="border-t border-[#171D30]/10 dark:border-white/12 pt-4 space-y-1.5 text-xs text-[#5E657A] dark:text-[#A1A1AA]">
                   <div>Documentation &amp; policies</div>
-                  <div className="flex flex-col items-start gap-1 text-[#304DA8]">
+                  <div className="flex flex-col items-start gap-1 text-[#304DA8] dark:text-[#8FA6FF]">
                     <a
                       href="/security"
                       onClick={(e) => handleLink(e, '/security')}

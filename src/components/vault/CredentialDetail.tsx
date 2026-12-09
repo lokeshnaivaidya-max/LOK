@@ -75,12 +75,12 @@ export const CredentialDetail: React.FC<CredentialDetailProps> = ({
 
   if (!item) {
     return (
-      <div className="flex h-full items-center justify-center p-8 text-center bg-[#FFFFFF]">
+      <div className="flex h-full items-center justify-center p-8 text-center bg-[#FFFFFF] dark:bg-[#121214]">
         <div className="max-w-xs space-y-2">
-          <p className="font-serif text-3xl text-[#171D30]">Select an item.</p>
-          <p className="text-xs leading-relaxed text-[#5E657A]">
+          <p className="font-serif text-3xl text-[#171D30] dark:text-[#F4F4F5]">Select an item.</p>
+          <p className="text-xs leading-relaxed text-[#5E657A] dark:text-[#A1A1AA]">
             Pick any entry from the list or press{' '}
-            <span className="font-mono text-[#171D30]">⌘K</span> to search your vault.
+            <span className="font-mono text-[#171D30] dark:text-[#F4F4F5]">⌘K</span> to search your vault.
           </p>
         </div>
       </div>
@@ -116,11 +116,11 @@ export const CredentialDetail: React.FC<CredentialDetailProps> = ({
     return (
       <div
         key={key}
-        className="flex items-end justify-between gap-4 border-b border-[#171D30]/10 py-4"
+        className="flex items-end justify-between gap-4 border-b border-[#171D30]/10 dark:border-white/12 py-4"
       >
         <div className="min-w-0 flex-1">
-          <div className="text-[11px] font-medium text-[#5E657A]">{label}</div>
-          <div className="mt-1 break-all text-sm text-[#171D30]">
+          <div className="text-[11px] font-medium text-[#5E657A] dark:text-[#A1A1AA]">{label}</div>
+          <div className="mt-1 break-all text-sm text-[#171D30] dark:text-[#F4F4F5]">
             {sensitive ? (
               opts?.maskedOverride && !revealed ? (
                 <span className="font-mono">{opts.maskedOverride}</span>
@@ -133,7 +133,7 @@ export const CredentialDetail: React.FC<CredentialDetailProps> = ({
           </div>
         </div>
 
-        <div className="flex shrink-0 items-center gap-2 text-xs font-medium text-[#304DA8]">
+        <div className="flex shrink-0 items-center gap-2 text-xs font-medium text-[#304DA8] dark:text-[#8FA6FF]">
           {sensitive && (
             <>
               <button
@@ -143,7 +143,7 @@ export const CredentialDetail: React.FC<CredentialDetailProps> = ({
               >
                 {revealed ? 'Hide' : 'Show'}
               </button>
-              <span className="text-[#5E657A]" aria-hidden="true">
+              <span className="text-[#5E657A] dark:text-[#A1A1AA]" aria-hidden="true">
                 ·
               </span>
             </>
@@ -161,13 +161,13 @@ export const CredentialDetail: React.FC<CredentialDetailProps> = ({
   };
 
   return (
-    <div className="h-full overflow-y-auto bg-[#FFFFFF] px-6 py-7 sm:px-10">
+    <div className="h-full overflow-y-auto bg-[#FFFFFF] dark:bg-[#121214] px-6 py-7 sm:px-10">
       <div className="mx-auto max-w-xl space-y-6">
         {onBackMobile && (
           <button
             type="button"
             onClick={onBackMobile}
-            className="inline-flex items-center gap-1.5 text-xs font-medium text-[#5E657A] hover:text-[#171D30] md:hidden cursor-pointer"
+            className="inline-flex items-center gap-1.5 text-xs font-medium text-[#5E657A] dark:text-[#A1A1AA] hover:text-[#171D30] dark:hover:text-[#F4F4F5] md:hidden cursor-pointer"
           >
             <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
             <span>Back to list</span>
@@ -186,10 +186,10 @@ export const CredentialDetail: React.FC<CredentialDetailProps> = ({
               size="lg"
             />
             <div className="min-w-0">
-              <h2 className="font-serif text-3xl sm:text-[2.1rem] leading-tight text-[#171D30] truncate">
+              <h2 className="font-serif text-3xl sm:text-[2.1rem] leading-tight text-[#171D30] dark:text-[#F4F4F5] truncate">
                 {item.title}
               </h2>
-              <div className="mt-0.5 text-xs text-[#5E657A]">
+              <div className="mt-0.5 text-xs text-[#5E657A] dark:text-[#A1A1AA]">
                 {activeCollectionName || CATEGORY_LABELS[item.category]} /{' '}
                 {item.type === 'developer'
                   ? item.category === 'api_keys'
@@ -209,7 +209,7 @@ export const CredentialDetail: React.FC<CredentialDetailProps> = ({
                   type="button"
                   onClick={() => onToggleFavorite(item)}
                   aria-label={item.favorite ? 'Remove from favorites' : 'Add to favorites'}
-                  className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-[#5E657A] hover:bg-[#F6F7FA] hover:text-[#171D30] cursor-pointer"
+                  className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-[#5E657A] dark:text-[#A1A1AA] hover:bg-[#F6F7FA] dark:hover:bg-white/8 hover:text-[#171D30] dark:hover:text-[#F4F4F5] cursor-pointer"
                 >
                   <Star
                     className={`h-4 w-4 ${
@@ -221,7 +221,7 @@ export const CredentialDetail: React.FC<CredentialDetailProps> = ({
                 <button
                   type="button"
                   onClick={() => onEdit(item)}
-                  className="inline-flex items-center gap-1.5 rounded-lg border border-[#171D30]/12 px-3 py-1.5 text-xs font-medium text-[#171D30] hover:bg-[#F6F7FA] transition-colors cursor-pointer"
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-[#171D30]/12 dark:border-white/14 px-3 py-1.5 text-xs font-medium text-[#171D30] dark:text-[#F4F4F5] hover:bg-[#F6F7FA] dark:hover:bg-white/8 transition-colors cursor-pointer"
                 >
                   <Edit3 className="h-3.5 w-3.5" aria-hidden="true" />
                   <span>Edit</span>
@@ -230,22 +230,22 @@ export const CredentialDetail: React.FC<CredentialDetailProps> = ({
                   type="button"
                   onClick={() => setMenuOpen((v) => !v)}
                   aria-label="More item actions"
-                  className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-[#5E657A] hover:bg-[#F6F7FA] hover:text-[#171D30] cursor-pointer"
+                  className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-[#5E657A] dark:text-[#A1A1AA] hover:bg-[#F6F7FA] dark:hover:bg-white/8 hover:text-[#171D30] dark:hover:text-[#F4F4F5] cursor-pointer"
                 >
                   <MoreHorizontal className="h-4 w-4" aria-hidden="true" />
                 </button>
 
                 {menuOpen && (
-                  <div className="absolute right-0 top-10 z-20 w-44 rounded-lg border border-[#171D30]/12 bg-[#FFFFFF] py-1 shadow-md text-xs">
+                  <div className="absolute right-0 top-10 z-20 w-44 rounded-lg border border-[#171D30]/12 dark:border-white/14 bg-[#FFFFFF] dark:bg-[#121214] py-1 shadow-md text-xs">
                     <button
                       type="button"
                       onClick={() => {
                         setMenuOpen(false);
                         onDuplicate(item);
                       }}
-                      className="flex w-full items-center gap-2 px-3 py-2 text-left text-[#171D30] hover:bg-[#F6F7FA] cursor-pointer"
+                      className="flex w-full items-center gap-2 px-3 py-2 text-left text-[#171D30] dark:text-[#F4F4F5] hover:bg-[#F6F7FA] dark:hover:bg-white/8 cursor-pointer"
                     >
-                      <CopyPlus className="h-3.5 w-3.5 text-[#5E657A]" />
+                      <CopyPlus className="h-3.5 w-3.5 text-[#5E657A] dark:text-[#A1A1AA]" />
                       <span>Duplicate</span>
                     </button>
                     <button
@@ -267,7 +267,7 @@ export const CredentialDetail: React.FC<CredentialDetailProps> = ({
                 <button
                   type="button"
                   onClick={() => onRestoreFromTrash(item.id)}
-                  className="inline-flex items-center gap-1.5 rounded-lg border border-[#171D30]/15 px-3 py-1.5 text-xs font-medium hover:bg-[#F6F7FA] cursor-pointer"
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-[#171D30]/15 dark:border-white/16 px-3 py-1.5 text-xs font-medium hover:bg-[#F6F7FA] dark:hover:bg-white/8 cursor-pointer"
                 >
                   <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
                   <span>Restore</span>
@@ -287,14 +287,14 @@ export const CredentialDetail: React.FC<CredentialDetailProps> = ({
 
         {confirmDelete && (
           <div className="border-l-2 border-[#B94A48] pl-4 py-2 flex flex-wrap items-center justify-between gap-3">
-            <p className="text-xs text-[#171D30]">
+            <p className="text-xs text-[#171D30] dark:text-[#F4F4F5]">
               Permanently erase “{item.title}”? This cannot be undone.
             </p>
             <div className="flex items-center gap-3 text-xs">
               <button
                 type="button"
                 onClick={() => setConfirmDelete(false)}
-                className="text-[#5E657A] hover:text-[#171D30] cursor-pointer"
+                className="text-[#5E657A] dark:text-[#A1A1AA] hover:text-[#171D30] dark:hover:text-[#F4F4F5] cursor-pointer"
               >
                 Cancel
               </button>
@@ -310,7 +310,7 @@ export const CredentialDetail: React.FC<CredentialDetailProps> = ({
         )}
 
         {/* Open Underline Fields (Zero boxes) */}
-        <div className="border-t border-[#171D30]/10">
+        <div className="border-t border-[#171D30]/10 dark:border-white/12">
           {renderField('username', 'Username', item.username, { mono: true })}
           {renderField('email', 'Email', item.email, { mono: true })}
           {renderField('password', 'Password', item.password, { sensitive: true })}
@@ -346,10 +346,10 @@ export const CredentialDetail: React.FC<CredentialDetailProps> = ({
           {renderField('address', 'Address', item.address)}
 
           {safeUrl && (
-            <div className="flex items-end justify-between gap-4 border-b border-[#171D30]/10 py-4">
+            <div className="flex items-end justify-between gap-4 border-b border-[#171D30]/10 dark:border-white/12 py-4">
               <div className="min-w-0">
-                <div className="text-[11px] font-medium text-[#5E657A]">Website</div>
-                <div className="mt-1 text-sm text-[#171D30] break-all">
+                <div className="text-[11px] font-medium text-[#5E657A] dark:text-[#A1A1AA]">Website</div>
+                <div className="mt-1 text-sm text-[#171D30] dark:text-[#F4F4F5] break-all">
                   {safeUrl.replace(/^https?:\/\//, '').replace(/\/$/, '')}
                 </div>
               </div>
@@ -357,7 +357,7 @@ export const CredentialDetail: React.FC<CredentialDetailProps> = ({
                 href={safeUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center gap-1 text-xs font-medium text-[#304DA8] hover:underline shrink-0"
+                className="inline-flex items-center gap-1 text-xs font-medium text-[#304DA8] dark:text-[#8FA6FF] hover:underline shrink-0"
               >
                 <span>Open</span>
                 <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
@@ -373,19 +373,19 @@ export const CredentialDetail: React.FC<CredentialDetailProps> = ({
           )}
 
           {item.notes && (
-            <div className="border-b border-[#171D30]/10 py-4">
-              <div className="text-[11px] font-medium text-[#5E657A]">Notes</div>
-              <p className="mt-1 whitespace-pre-wrap text-sm leading-relaxed text-[#171D30]">
+            <div className="border-b border-[#171D30]/10 dark:border-white/12 py-4">
+              <div className="text-[11px] font-medium text-[#5E657A] dark:text-[#A1A1AA]">Notes</div>
+              <p className="mt-1 whitespace-pre-wrap text-sm leading-relaxed text-[#171D30] dark:text-[#F4F4F5]">
                 {item.notes}
               </p>
             </div>
           )}
 
           {collections.length > 0 && (
-            <div className="flex items-center justify-between gap-4 border-b border-[#171D30]/10 py-4">
+            <div className="flex items-center justify-between gap-4 border-b border-[#171D30]/10 dark:border-white/12 py-4">
               <label
                 htmlFor="detail-collection-select"
-                className="text-[11px] font-medium text-[#5E657A]"
+                className="text-[11px] font-medium text-[#5E657A] dark:text-[#A1A1AA]"
               >
                 Collection
               </label>
@@ -393,7 +393,7 @@ export const CredentialDetail: React.FC<CredentialDetailProps> = ({
                 id="detail-collection-select"
                 value={item.collectionId ?? ''}
                 onChange={(e) => onMoveToCollection(item.id, e.target.value || null)}
-                className="bg-transparent text-xs font-medium text-[#304DA8] focus:outline-none cursor-pointer"
+                className="bg-transparent text-xs font-medium text-[#304DA8] dark:text-[#8FA6FF] focus:outline-none cursor-pointer"
               >
                 <option value="">None</option>
                 {collections.map((c) => (
@@ -406,11 +406,11 @@ export const CredentialDetail: React.FC<CredentialDetailProps> = ({
           )}
 
           {item.passwordHistory && item.passwordHistory.length > 0 && (
-            <div className="border-b border-[#171D30]/10 py-4 space-y-3">
+            <div className="border-b border-[#171D30]/10 dark:border-white/12 py-4 space-y-3">
               <button
                 type="button"
                 onClick={() => setHistoryExpanded((v) => !v)}
-                className="flex w-full items-center justify-between text-left text-xs font-medium text-[#304DA8] hover:underline cursor-pointer"
+                className="flex w-full items-center justify-between text-left text-xs font-medium text-[#304DA8] dark:text-[#8FA6FF] hover:underline cursor-pointer"
               >
                 <span className="inline-flex items-center gap-1.5">
                   <History className="h-3.5 w-3.5" aria-hidden="true" />
@@ -424,7 +424,7 @@ export const CredentialDetail: React.FC<CredentialDetailProps> = ({
               </button>
 
               {historyExpanded && (
-                <div className="divide-y divide-[#171D30]/8 border-t border-[#171D30]/8 pt-1">
+                <div className="divide-y divide-[#171D30]/8 dark:divide-white/10 border-t border-[#171D30]/8 dark:border-white/10 pt-1">
                   {item.passwordHistory.map((entry) => {
                     const key = `hist_${entry.id}`;
                     const revealed = Boolean(revealedKeys[key]);
@@ -434,14 +434,14 @@ export const CredentialDetail: React.FC<CredentialDetailProps> = ({
                         className="flex items-center justify-between gap-4 py-2.5"
                       >
                         <div className="min-w-0 flex-1">
-                          <div className="text-[10px] font-mono text-[#5E657A]">
+                          <div className="text-[10px] font-mono text-[#5E657A] dark:text-[#A1A1AA]">
                             Replaced {new Date(entry.changedAt).toLocaleString()}
                           </div>
-                          <div className="mt-0.5 break-all text-xs text-[#171D30]">
+                          <div className="mt-0.5 break-all text-xs text-[#171D30] dark:text-[#F4F4F5]">
                             <RevealCipherText value={entry.password} revealed={revealed} />
                           </div>
                         </div>
-                        <div className="flex shrink-0 items-center gap-2 text-[11px] font-medium text-[#304DA8]">
+                        <div className="flex shrink-0 items-center gap-2 text-[11px] font-medium text-[#304DA8] dark:text-[#8FA6FF]">
                           <button
                             type="button"
                             onClick={() => toggleReveal(key)}
@@ -449,7 +449,7 @@ export const CredentialDetail: React.FC<CredentialDetailProps> = ({
                           >
                             {revealed ? 'Hide' : 'Show'}
                           </button>
-                          <span className="text-[#5E657A]" aria-hidden="true">
+                          <span className="text-[#5E657A] dark:text-[#A1A1AA]" aria-hidden="true">
                             ·
                           </span>
                           <button
@@ -463,7 +463,7 @@ export const CredentialDetail: React.FC<CredentialDetailProps> = ({
                           </button>
                           {onDeleteHistoryEntry && (
                             <>
-                              <span className="text-[#5E657A]" aria-hidden="true">
+                              <span className="text-[#5E657A] dark:text-[#A1A1AA]" aria-hidden="true">
                                 ·
                               </span>
                               <button
@@ -486,7 +486,7 @@ export const CredentialDetail: React.FC<CredentialDetailProps> = ({
         </div>
 
         {/* Footer metadata */}
-        <div className="flex flex-wrap items-center justify-between gap-2 pt-1 text-[11px] text-[#5E657A]">
+        <div className="flex flex-wrap items-center justify-between gap-2 pt-1 text-[11px] text-[#5E657A] dark:text-[#A1A1AA]">
           <span>
             Updated {new Date(item.updatedAt).toLocaleDateString()}
             {strength ? ` · ${strength.label}` : ''}

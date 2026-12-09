@@ -46,7 +46,7 @@ export const LokBrandLogo: React.FC<LokBrandLogoProps> = ({
   const containerClass =
     surface === 'dark'
       ? 'bg-white rounded-lg p-0.5 ring-1 ring-white/25'
-      : 'bg-white rounded-lg p-0.5 border border-[#171D30]/8';
+      : 'bg-white rounded-lg p-0.5 border border-[#171D30]/8 dark:border-transparent dark:ring-1 dark:ring-white/25';
 
   return (
     <span className={`inline-flex items-center shrink-0 select-none ${containerClass} ${className}`}>

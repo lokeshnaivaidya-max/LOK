@@ -84,13 +84,13 @@ export const MfaChallengePage: React.FC<MfaChallengePageProps> = ({
   };
 
   return (
-    <div className="min-h-screen bg-[#DEE3FF] text-[#171D30] flex flex-col">
+    <div className="min-h-screen bg-[#DEE3FF] dark:bg-[#131620] text-[#171D30] dark:text-[#F4F4F5] flex flex-col">
       <header className="mx-auto flex w-full max-w-6xl items-center justify-between px-6 py-5 lg:px-8">
         <LokBrandLogo size="sm" surface="light" />
         <button
           type="button"
           onClick={onSignOut}
-          className="inline-flex items-center gap-1 text-xs font-medium text-[#5E657A] hover:text-[#171D30] transition-colors cursor-pointer"
+          className="inline-flex items-center gap-1 text-xs font-medium text-[#5E657A] dark:text-[#A1A1AA] hover:text-[#171D30] dark:hover:text-[#F4F4F5] transition-colors cursor-pointer"
         >
           <span>Sign out</span>
           <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
@@ -110,18 +110,18 @@ export const MfaChallengePage: React.FC<MfaChallengePageProps> = ({
             className="lg:col-span-6 mx-auto w-full max-w-md space-y-6"
           >
             <div className="space-y-2">
-              <div className="inline-flex items-center gap-1.5 text-[11px] font-medium tracking-[0.16em] uppercase text-[#304DA8]">
+              <div className="inline-flex items-center gap-1.5 text-[11px] font-medium tracking-[0.16em] uppercase text-[#304DA8] dark:text-[#8FA6FF]">
                 <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
                 <span>TWO-FACTOR AUTHENTICATION</span>
               </div>
-              <h1 className="font-serif text-4xl sm:text-5xl leading-[0.98] text-[#171D30]">
+              <h1 className="font-serif text-4xl sm:text-5xl leading-[0.98] text-[#171D30] dark:text-[#F4F4F5]">
                 Verify your authenticator.
               </h1>
-              <p className="text-xs text-[#5E657A]">
+              <p className="text-xs text-[#5E657A] dark:text-[#A1A1AA]">
                 {userName}
                 {userEmail ? ` · ${userEmail}` : ''}
               </p>
-              <p className="text-sm leading-relaxed text-[#5E657A]">
+              <p className="text-sm leading-relaxed text-[#5E657A] dark:text-[#A1A1AA]">
                 Enter the 6-digit code from your authenticator app (AAL2) before unlocking your
                 encrypted vault.
               </p>
@@ -141,7 +141,7 @@ export const MfaChallengePage: React.FC<MfaChallengePageProps> = ({
                 <div>
                   <label
                     htmlFor="mfa-factor-select"
-                    className="block text-[11px] font-medium text-[#304DA8]"
+                    className="block text-[11px] font-medium text-[#304DA8] dark:text-[#8FA6FF]"
                   >
                     Authenticator device
                   </label>
@@ -149,7 +149,7 @@ export const MfaChallengePage: React.FC<MfaChallengePageProps> = ({
                     id="mfa-factor-select"
                     value={selectedFactorId}
                     onChange={(e) => setSelectedFactorId(e.target.value)}
-                    className="mt-1.5 w-full bg-transparent border-b border-[#171D30]/25 pb-2 text-xs text-[#171D30] focus:border-[#304DA8] focus:outline-none cursor-pointer"
+                    className="mt-1.5 w-full bg-transparent border-b border-[#171D30]/25 dark:border-white/25 pb-2 text-xs text-[#171D30] dark:text-[#F4F4F5] focus:border-[#304DA8] focus:outline-none cursor-pointer"
                   >
                     {factors.map((f, idx) => (
                       <option key={f.id} value={f.id}>
@@ -163,7 +163,7 @@ export const MfaChallengePage: React.FC<MfaChallengePageProps> = ({
               <div>
                 <label
                   htmlFor="mfa-totp-code"
-                  className="block text-[11px] font-medium text-[#304DA8]"
+                  className="block text-[11px] font-medium text-[#304DA8] dark:text-[#8FA6FF]"
                 >
                   6-digit authenticator code
                 </label>
@@ -179,7 +179,7 @@ export const MfaChallengePage: React.FC<MfaChallengePageProps> = ({
                     onChange={(e) => setCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
                     placeholder="000000"
                     autoFocus
-                    className="w-full bg-transparent font-mono text-2xl tracking-[0.28em] text-[#171D30] placeholder:text-[#5E657A]/40 focus:outline-none"
+                    className="w-full bg-transparent font-mono text-2xl tracking-[0.28em] text-[#171D30] dark:text-[#F4F4F5] placeholder:text-[#5E657A]/40 focus:outline-none"
                   />
                 </div>
               </div>
@@ -187,7 +187,7 @@ export const MfaChallengePage: React.FC<MfaChallengePageProps> = ({
               <button
                 type="submit"
                 disabled={verifying || code.length !== 6}
-                className="flex w-full items-center justify-center gap-2 rounded-lg bg-[#18213B] px-5 py-3 text-xs font-medium text-[#F6F7FA] hover:bg-[#304DA8] transition-colors disabled:opacity-55 cursor-pointer"
+                className="flex w-full items-center justify-center gap-2 rounded-lg bg-[#18213B] dark:bg-[#F4F4F5] px-5 py-3 text-xs font-medium text-[#F6F7FA] dark:text-[#060606] hover:bg-[#304DA8] dark:hover:bg-[#DEE3FF] transition-colors disabled:opacity-55 cursor-pointer"
               >
                 {verifying ? (
                   <>

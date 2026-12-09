@@ -9,6 +9,7 @@ import {
   isSupabaseConfigured,
 } from '../../lib/supabase/client';
 import { LokBrandLogo } from '../branding/LokLogo';
+import { ThemeToggle } from '../Liquid';
 import { HeroSketchbookSVG, OrangeUnderlineSVG } from '../landing/SketchIllustrations';
 
 interface AuthPageProps {
@@ -86,9 +87,9 @@ export const AuthPage: React.FC<AuthPageProps> = ({ onNavigate }) => {
   ];
 
   return (
-    <div className="min-h-screen bg-[#F6F7FA] text-[#171D30] flex flex-col">
+    <div className="min-h-screen bg-[#F6F7FA] dark:bg-[#060606] text-[#171D30] dark:text-[#F4F4F5] flex flex-col">
       {/* Minimal split-page header */}
-      <header className="relative z-10 flex w-full items-center justify-between px-6 py-4 lg:px-10 bg-transparent lg:bg-gradient-to-r lg:from-[#DEE3FF] lg:from-50% lg:to-[#F6F7FA] lg:to-50%">
+      <header className="relative z-10 flex w-full items-center justify-between px-6 py-4 lg:px-10 bg-transparent lg:bg-gradient-to-r lg:from-[#DEE3FF] lg:dark:from-[#131620] lg:from-50% lg:to-[#F6F7FA] lg:dark:to-[#060606] lg:to-50%">
         <a
           href="/"
           onClick={(e) => {
@@ -101,27 +102,30 @@ export const AuthPage: React.FC<AuthPageProps> = ({ onNavigate }) => {
         >
           <LokBrandLogo size="sm" surface="light" />
         </a>
-        <a
-          href="/"
-          onClick={(e) => {
-            if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
-            e.preventDefault();
-            onNavigate('/');
-          }}
-          className="inline-flex items-center gap-1.5 text-xs font-medium text-[#5E657A] hover:text-[#171D30] transition-colors cursor-pointer"
-        >
-          <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
-          <span>Back to LOK</span>
-        </a>
+        <div className="flex items-center gap-4 shrink-0">
+          <ThemeToggle compact />
+          <a
+            href="/"
+            onClick={(e) => {
+              if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
+              e.preventDefault();
+              onNavigate('/');
+            }}
+            className="inline-flex items-center gap-1.5 text-xs font-medium text-[#5E657A] dark:text-[#A1A1AA] hover:text-[#171D30] dark:hover:text-[#F4F4F5] transition-colors cursor-pointer"
+          >
+            <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
+            <span>Back to LOK</span>
+          </a>
+        </div>
       </header>
 
       {/* Split Editorial Auth Body */}
       <main className="flex-1 grid grid-cols-1 lg:grid-cols-2">
         {/* Left: Periwinkle Sketchbook Showcase */}
-        <div className="bg-[#DEE3FF] px-6 py-7 lg:px-14 lg:py-12 flex flex-col justify-center">
+        <div className="bg-[#DEE3FF] dark:bg-[#131620] px-6 py-7 lg:px-14 lg:py-12 flex flex-col justify-center">
           <div className="mx-auto w-full max-w-md space-y-4 lg:space-y-8">
             <div>
-              <h2 className="font-serif text-4xl sm:text-5xl lg:text-6xl leading-[0.95] text-[#171D30]">
+              <h2 className="font-serif text-4xl sm:text-5xl lg:text-6xl leading-[0.95] text-[#171D30] dark:text-[#F4F4F5]">
                 Make it
                 <br />
                 <span className="relative inline-block">
@@ -136,7 +140,7 @@ export const AuthPage: React.FC<AuthPageProps> = ({ onNavigate }) => {
         </div>
 
         {/* Right: Open Hairline OAuth Column */}
-        <div className="bg-[#F6F7FA] px-6 py-7 lg:px-16 lg:py-12 flex flex-col justify-center">
+        <div className="bg-[#F6F7FA] dark:bg-[#060606] px-6 py-7 lg:px-16 lg:py-12 flex flex-col justify-center">
           <motion.div
             initial={{ opacity: 0, y: 10 }}
             animate={{ opacity: 1, y: 0 }}
@@ -144,10 +148,10 @@ export const AuthPage: React.FC<AuthPageProps> = ({ onNavigate }) => {
             className="mx-auto w-full max-w-md space-y-5 lg:space-y-8"
           >
             <div className="space-y-2">
-              <h1 className="font-serif text-4xl sm:text-[2.6rem] leading-tight text-[#171D30]">
+              <h1 className="font-serif text-4xl sm:text-[2.6rem] leading-tight text-[#171D30] dark:text-[#F4F4F5]">
                 Welcome to LOK.
               </h1>
-              <p className="text-sm text-[#5E657A]">
+              <p className="text-sm text-[#5E657A] dark:text-[#A1A1AA]">
                 Sign in to open your personal vault.
               </p>
             </div>
@@ -161,7 +165,7 @@ export const AuthPage: React.FC<AuthPageProps> = ({ onNavigate }) => {
               </div>
             )}
 
-            <div className="divide-y divide-[#171D30]/12 border-t border-b border-[#171D30]/12">
+            <div className="divide-y divide-[#171D30]/12 border-t border-b border-[#171D30]/12 dark:border-white/14">
               {providers.map((p) => {
                 const isLoading = loadingProvider === p.id;
                 return (
@@ -170,18 +174,18 @@ export const AuthPage: React.FC<AuthPageProps> = ({ onNavigate }) => {
                     type="button"
                     disabled={!configured || loadingProvider !== null}
                     onClick={() => handleOAuth(p.id)}
-                    className="flex w-full items-center justify-between py-4 px-1 text-left text-sm font-medium text-[#171D30] hover:text-[#304DA8] disabled:opacity-45 disabled:cursor-not-allowed transition-colors cursor-pointer group"
+                    className="flex w-full items-center justify-between py-4 px-1 text-left text-sm font-medium text-[#171D30] dark:text-[#F4F4F5] hover:text-[#304DA8] dark:hover:text-[#8FA6FF] disabled:opacity-45 disabled:cursor-not-allowed transition-colors cursor-pointer group"
                   >
                     <span className="inline-flex items-center gap-3.5">
                       {isLoading ? (
-                        <Loader2 className="h-4 w-4 animate-spin text-[#304DA8]" aria-hidden="true" />
+                        <Loader2 className="h-4 w-4 animate-spin text-[#304DA8] dark:text-[#8FA6FF]" aria-hidden="true" />
                       ) : (
                         p.icon
                       )}
                       <span>{isLoading ? 'Redirecting...' : p.label}</span>
                     </span>
                     <ArrowRight
-                      className="h-4 w-4 text-[#5E657A] group-hover:text-[#304DA8] transition-colors"
+                      className="h-4 w-4 text-[#5E657A] dark:text-[#A1A1AA] group-hover:text-[#304DA8] transition-colors"
                       aria-hidden="true"
                     />
                   </button>
@@ -192,14 +196,14 @@ export const AuthPage: React.FC<AuthPageProps> = ({ onNavigate }) => {
             {!configured && (
               <div role="alert" className="border-l-2 border-[#304DA8] pl-3.5 py-1 space-y-2">
                 <div className="flex items-start gap-2">
-                  <AlertCircle className="h-4 w-4 shrink-0 mt-0.5 text-[#304DA8]" />
+                  <AlertCircle className="h-4 w-4 shrink-0 mt-0.5 text-[#304DA8] dark:text-[#8FA6FF]" />
                   <div className="text-xs space-y-1">
-                    <div className="font-medium text-[#171D30]">
+                    <div className="font-medium text-[#171D30] dark:text-[#F4F4F5]">
                       Supabase environment configuration required
                     </div>
-                    <p className="text-[#5E657A] leading-relaxed">
+                    <p className="text-[#5E657A] dark:text-[#A1A1AA] leading-relaxed">
                       OAuth sign-in requires{' '}
-                      <span className="font-mono text-[#171D30]">{missingVars.join(', ')}</span>.
+                      <span className="font-mono text-[#171D30] dark:text-[#F4F4F5]">{missingVars.join(', ')}</span>.
                     </p>
                   </div>
                 </div>
@@ -208,7 +212,7 @@ export const AuthPage: React.FC<AuthPageProps> = ({ onNavigate }) => {
                   type="button"
                   onClick={() => setShowSetupGuide((v) => !v)}
                   aria-expanded={showSetupGuide}
-                  className="inline-flex items-center gap-1 text-[11px] font-medium text-[#304DA8] hover:underline cursor-pointer"
+                  className="inline-flex items-center gap-1 text-[11px] font-medium text-[#304DA8] dark:text-[#8FA6FF] hover:underline cursor-pointer"
                 >
                   <span>Setup details</span>
                   <ChevronDown
@@ -217,14 +221,14 @@ export const AuthPage: React.FC<AuthPageProps> = ({ onNavigate }) => {
                 </button>
 
                 {showSetupGuide && (
-                  <div className="pt-1 space-y-1.5 text-[11px] leading-relaxed text-[#5E657A]">
+                  <div className="pt-1 space-y-1.5 text-[11px] leading-relaxed text-[#5E657A] dark:text-[#A1A1AA]">
                     <p>
                       Run{' '}
-                      <span className="font-mono text-[#171D30]">
+                      <span className="font-mono text-[#171D30] dark:text-[#F4F4F5]">
                         supabase/migrations/20260101000001_lok_initial_schema.sql
                       </span>
                       , enable Google and GitHub OAuth with callback{' '}
-                      <span className="font-mono text-[#171D30] break-all">
+                      <span className="font-mono text-[#171D30] dark:text-[#F4F4F5] break-all">
                         {siteUrl}/auth/callback
                       </span>
                       , and configure your <span className="font-mono">NEXT_PUBLIC_*</span> vars.
@@ -234,7 +238,7 @@ export const AuthPage: React.FC<AuthPageProps> = ({ onNavigate }) => {
               </div>
             )}
 
-            <div className="pt-2 flex flex-wrap items-center gap-6 text-xs text-[#5E657A]">
+            <div className="pt-2 flex flex-wrap items-center gap-6 text-xs text-[#5E657A] dark:text-[#A1A1AA]">
               {[
                 { to: '/terms', label: 'Terms of use' },
                 { to: '/privacy', label: 'Privacy policy' },
@@ -249,7 +253,7 @@ export const AuthPage: React.FC<AuthPageProps> = ({ onNavigate }) => {
                     e.preventDefault();
                     onNavigate(item.to);
                   }}
-                  className="hover:text-[#171D30] transition-colors cursor-pointer"
+                  className="hover:text-[#171D30] dark:hover:text-[#F4F4F5] transition-colors cursor-pointer"
                 >
                   {item.label}
                 </a>

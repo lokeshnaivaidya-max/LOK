@@ -87,26 +87,26 @@ export const RecoveryKitSheet: React.FC<RecoveryKitSheetProps> = ({
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between border-b border-[#171D30]/12 pb-4">
+      <div className="flex items-center justify-between border-b border-[#171D30]/12 dark:border-white/14 pb-4">
         <LokBrandLogo size="sm" surface="light" />
-        <span className="text-[10px] font-medium tracking-[0.16em] uppercase text-[#304DA8]">
+        <span className="text-[10px] font-medium tracking-[0.16em] uppercase text-[#304DA8] dark:text-[#8FA6FF]">
           PERSONAL RECOVERY KIT
         </span>
       </div>
 
       <div className="space-y-2">
-        <h2 className="font-serif text-3xl sm:text-4xl leading-tight text-[#171D30]">
+        <h2 className="font-serif text-3xl sm:text-4xl leading-tight text-[#171D30] dark:text-[#F4F4F5]">
           Save your Personal Recovery Key.
         </h2>
-        <p className="text-xs leading-relaxed text-[#5E657A]">
+        <p className="text-xs leading-relaxed text-[#5E657A] dark:text-[#A1A1AA]">
           Shown once right now—never stored on LOK servers or browser storage. If you forget your
           vault passphrase, this key lets you unwrap your existing vault locally without losing your
           entries.
         </p>
       </div>
 
-      <div className="rounded-xl bg-[#FFFFFF] border border-[#171D30]/12 p-4 space-y-3">
-        <div className="flex items-center justify-between text-[11px] text-[#5E657A]">
+      <div className="rounded-xl bg-[#FFFFFF] dark:bg-[#121214] border border-[#171D30]/12 dark:border-white/14 p-4 space-y-3">
+        <div className="flex items-center justify-between text-[11px] text-[#5E657A] dark:text-[#A1A1AA]">
           <span>256-bit Recovery Key</span>
           <span className="font-mono">Fingerprint {fingerprint}</span>
         </div>
@@ -116,11 +116,11 @@ export const RecoveryKitSheet: React.FC<RecoveryKitSheetProps> = ({
         >
           {recoveryKey}
         </div>
-        <div className="flex flex-wrap items-center gap-4 pt-1 border-t border-[#171D30]/10 text-xs">
+        <div className="flex flex-wrap items-center gap-4 pt-1 border-t border-[#171D30]/10 dark:border-white/12 text-xs">
           <button
             type="button"
             onClick={handleCopy}
-            className="inline-flex items-center gap-1.5 font-medium text-[#304DA8] hover:underline cursor-pointer"
+            className="inline-flex items-center gap-1.5 font-medium text-[#304DA8] dark:text-[#8FA6FF] hover:underline cursor-pointer"
           >
             {copied ? (
               <>
@@ -138,7 +138,7 @@ export const RecoveryKitSheet: React.FC<RecoveryKitSheetProps> = ({
           <button
             type="button"
             onClick={handleDownloadHtml}
-            className="inline-flex items-center gap-1.5 font-medium text-[#304DA8] hover:underline cursor-pointer"
+            className="inline-flex items-center gap-1.5 font-medium text-[#304DA8] dark:text-[#8FA6FF] hover:underline cursor-pointer"
           >
             <Download className="h-3.5 w-3.5" aria-hidden="true" />
             <span>{downloaded ? 'Kit downloaded' : 'Download Recovery Kit'}</span>
@@ -147,7 +147,7 @@ export const RecoveryKitSheet: React.FC<RecoveryKitSheetProps> = ({
           <button
             type="button"
             onClick={handlePrint}
-            className="inline-flex items-center gap-1.5 font-medium text-[#5E657A] hover:text-[#171D30] cursor-pointer"
+            className="inline-flex items-center gap-1.5 font-medium text-[#5E657A] dark:text-[#A1A1AA] hover:text-[#171D30] dark:hover:text-[#F4F4F5] cursor-pointer"
           >
             <Printer className="h-3.5 w-3.5" aria-hidden="true" />
             <span>Print</span>
@@ -155,13 +155,13 @@ export const RecoveryKitSheet: React.FC<RecoveryKitSheetProps> = ({
         </div>
       </div>
 
-      <div className="rounded-lg bg-[#FCE0CC]/70 px-4 py-3 text-xs leading-relaxed text-[#171D30]">
+      <div className="rounded-lg bg-[#FCE0CC]/70 px-4 py-3 text-xs leading-relaxed text-[#171D30] dark:text-[#F4F4F5]">
         Store your downloaded Recovery Kit offline (such as a physical printout or encrypted USB
         drive). Anyone with both your Google/GitHub sign-in and this key can reset your vault
         passphrase.
       </div>
 
-      <label className="flex items-start gap-2.5 text-xs leading-relaxed text-[#5E657A] cursor-pointer">
+      <label className="flex items-start gap-2.5 text-xs leading-relaxed text-[#5E657A] dark:text-[#A1A1AA] cursor-pointer">
         <input
           type="checkbox"
           checked={acknowledgedOffline}
@@ -177,7 +177,7 @@ export const RecoveryKitSheet: React.FC<RecoveryKitSheetProps> = ({
         type="button"
         disabled={!acknowledgedOffline}
         onClick={onConfirmDone}
-        className="flex w-full items-center justify-center gap-2 rounded-lg bg-[#18213B] px-5 py-3 text-xs font-medium text-[#F6F7FA] hover:bg-[#304DA8] transition-colors disabled:opacity-45 cursor-pointer"
+        className="flex w-full items-center justify-center gap-2 rounded-lg bg-[#18213B] dark:bg-[#F4F4F5] px-5 py-3 text-xs font-medium text-[#F6F7FA] dark:text-[#060606] hover:bg-[#304DA8] dark:hover:bg-[#DEE3FF] transition-colors disabled:opacity-45 cursor-pointer"
       >
         <span>{confirmButtonLabel}</span>
       </button>

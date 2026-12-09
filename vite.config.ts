@@ -53,9 +53,13 @@ export default defineConfig(() => {
       },
     },
     resolve: {
+      dedupe: ['react', 'react-dom'],
       alias: {
         '@': path.resolve(rootDir, '.'),
       },
+    },
+    optimizeDeps: {
+      include: ['react', 'react-dom', 'react-dom/client', 'motion/react', 'lucide-react', 'gsap'],
     },
     server: {
       hmr: process.env.DISABLE_HMR !== 'true',

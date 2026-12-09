@@ -51,6 +51,7 @@ import {
   saveUserPreferences,
 } from '../../lib/supabase/vaultSync';
 import { useTheme } from '../../hooks/useTheme';
+import { Toggle } from '../Liquid';
 import { RecoveryKitSheet } from './RecoveryKitModal';
 
 export type SettingsTab = 'profile' | 'appearance' | 'security' | 'sessions' | 'backups';
@@ -112,7 +113,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
   onAccountDeleted,
   onSignOut,
 }) => {
-  const { preference: themePref, setPreference: setThemePref } = useTheme();
+  const { preference: themePref, resolvedTheme, setPreference: setThemePref } = useTheme();
   const [activeTab, setActiveTab] = useState<SettingsTab>(initialTab);
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
@@ -712,24 +713,24 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
   };
 
   const underlineInput =
-    'w-full bg-transparent border-b border-[#171D30]/20 pb-2 pt-1 font-mono text-xs text-[#171D30] focus:border-[#304DA8] focus:outline-none';
+    'w-full bg-transparent border-b border-[#171D30]/20 dark:border-white/20 pb-2 pt-1 font-mono text-xs text-[#171D30] dark:text-[#F4F4F5] focus:border-[#304DA8] focus:outline-none';
 
   const DeviceIcon = ({ type }: { type: string }) => {
-    if (type === 'Mobile') return <Smartphone className="h-4 w-4 text-[#304DA8]" />;
-    if (type === 'Tablet') return <Tablet className="h-4 w-4 text-[#304DA8]" />;
-    return <Laptop className="h-4 w-4 text-[#304DA8]" />;
+    if (type === 'Mobile') return <Smartphone className="h-4 w-4 text-[#304DA8] dark:text-[#8FA6FF]" />;
+    if (type === 'Tablet') return <Tablet className="h-4 w-4 text-[#304DA8] dark:text-[#8FA6FF]" />;
+    return <Laptop className="h-4 w-4 text-[#304DA8] dark:text-[#8FA6FF]" />;
   };
 
   return (
-    <div className="h-full overflow-y-auto bg-[#FFFFFF] px-6 py-8 sm:px-12">
+    <div className="h-full overflow-y-auto bg-[#FFFFFF] dark:bg-[#121214] px-6 py-8 sm:px-12">
       <div className="mx-auto max-w-2xl space-y-7">
         {/* Heading + Horizontal Tabs */}
         <div className="space-y-4">
-          <h1 className="font-serif text-4xl sm:text-[2.7rem] leading-tight text-[#171D30]">
+          <h1 className="font-serif text-4xl sm:text-[2.7rem] leading-tight text-[#171D30] dark:text-[#F4F4F5]">
             Settings
           </h1>
 
-          <div className="flex flex-wrap items-center gap-6 border-b border-[#171D30]/12">
+          <div className="flex flex-wrap items-center gap-6 border-b border-[#171D30]/12 dark:border-white/14">
             {(
               [
                 { id: 'profile', label: 'Profile' },
@@ -750,8 +751,8 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                   }}
                   className={`pb-2.5 text-xs -mb-px transition-colors cursor-pointer ${
                     active
-                      ? 'border-b-2 border-[#18213B] font-medium text-[#171D30]'
-                      : 'text-[#5E657A] hover:text-[#171D30]'
+                      ? 'border-b-2 border-[#18213B] font-medium text-[#171D30] dark:text-[#F4F4F5]'
+                      : 'text-[#5E657A] dark:text-[#A1A1AA] hover:text-[#171D30] dark:hover:text-[#F4F4F5]'
                   }`}
                 >
                   {tab.label}
@@ -762,8 +763,8 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
         </div>
 
         {statusMessage && (
-          <div className="flex items-center gap-2 border-l-2 border-[#304DA8] pl-3 py-1 text-xs text-[#171D30]">
-            <CheckCircle2 className="h-3.5 w-3.5 text-[#304DA8] shrink-0" aria-hidden="true" />
+          <div className="flex items-center gap-2 border-l-2 border-[#304DA8] pl-3 py-1 text-xs text-[#171D30] dark:text-[#F4F4F5]">
+            <CheckCircle2 className="h-3.5 w-3.5 text-[#304DA8] dark:text-[#8FA6FF] shrink-0" aria-hidden="true" />
             <span>{statusMessage}</span>
           </div>
         )}
@@ -776,11 +777,11 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
 
         {/* Security Tab */}
         {activeTab === 'security' && (
-          <div className="divide-y divide-[#171D30]/10">
+          <div className="divide-y divide-[#171D30]/10 dark:divide-white/12">
             <div className="flex items-center justify-between gap-4 py-5">
               <div>
-                <div className="text-sm font-medium text-[#171D30]">Auto-lock</div>
-                <div className="mt-0.5 text-xs text-[#5E657A]">
+                <div className="text-sm font-medium text-[#171D30] dark:text-[#F4F4F5]">Auto-lock</div>
+                <div className="mt-0.5 text-xs text-[#5E657A] dark:text-[#A1A1AA]">
                   After {preferences.autoLockMinutes} minutes of inactivity
                 </div>
               </div>
@@ -793,7 +794,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                     autoLockMinutes: Number(e.target.value),
                   })
                 }
-                className="bg-transparent text-xs font-medium text-[#304DA8] focus:outline-none cursor-pointer"
+                className="bg-transparent text-xs font-medium text-[#304DA8] dark:text-[#8FA6FF] focus:outline-none cursor-pointer"
               >
                 {[1, 5, 10, 15, 30, 60].map((m) => (
                   <option key={m} value={m}>
@@ -805,8 +806,8 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
 
             <div className="flex items-center justify-between gap-4 py-5">
               <div>
-                <div className="text-sm font-medium text-[#171D30]">Password reveal</div>
-                <div className="mt-0.5 text-xs text-[#5E657A]">
+                <div className="text-sm font-medium text-[#171D30] dark:text-[#F4F4F5]">Password reveal</div>
+                <div className="mt-0.5 text-xs text-[#5E657A] dark:text-[#A1A1AA]">
                   Hide sensitive fields automatically
                 </div>
               </div>
@@ -819,7 +820,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                     revealDurationSeconds: Number(e.target.value),
                   })
                 }
-                className="bg-transparent text-xs font-medium text-[#304DA8] focus:outline-none cursor-pointer"
+                className="bg-transparent text-xs font-medium text-[#304DA8] dark:text-[#8FA6FF] focus:outline-none cursor-pointer"
               >
                 {[10, 20, 30, 60].map((s) => (
                   <option key={s} value={s}>
@@ -831,8 +832,8 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
 
             <div className="flex items-center justify-between gap-4 py-5">
               <div>
-                <div className="text-sm font-medium text-[#171D30]">Clipboard clear</div>
-                <div className="mt-0.5 text-xs text-[#5E657A]">
+                <div className="text-sm font-medium text-[#171D30] dark:text-[#F4F4F5]">Clipboard clear</div>
+                <div className="mt-0.5 text-xs text-[#5E657A] dark:text-[#A1A1AA]">
                   Attempt browser clipboard clear when focused
                 </div>
               </div>
@@ -845,7 +846,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                     clipboardClearSeconds: Number(e.target.value),
                   })
                 }
-                className="bg-transparent text-xs font-medium text-[#304DA8] focus:outline-none cursor-pointer"
+                className="bg-transparent text-xs font-medium text-[#304DA8] dark:text-[#8FA6FF] focus:outline-none cursor-pointer"
               >
                 {[10, 20, 30, 60].map((s) => (
                   <option key={s} value={s}>
@@ -858,15 +859,15 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
             {/* Password History Retention */}
             <div className="flex flex-wrap items-center justify-between gap-4 py-5">
               <div>
-                <div className="text-sm font-medium text-[#171D30]">
+                <div className="text-sm font-medium text-[#171D30] dark:text-[#F4F4F5]">
                   Encrypted password history
                 </div>
-                <div className="mt-0.5 text-xs text-[#5E657A]">
+                <div className="mt-0.5 text-xs text-[#5E657A] dark:text-[#A1A1AA]">
                   Save replaced passwords inside each entry’s encrypted payload
                 </div>
               </div>
               <div className="flex items-center gap-4">
-                <label className="inline-flex items-center gap-1.5 text-xs text-[#171D30] cursor-pointer">
+                <label className="inline-flex items-center gap-1.5 text-xs text-[#171D30] dark:text-[#F4F4F5] cursor-pointer">
                   <input
                     type="checkbox"
                     checked={preferences.passwordHistoryEnabled}
@@ -890,7 +891,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                         passwordHistoryLimit: Number(e.target.value),
                       })
                     }
-                    className="bg-transparent text-xs font-medium text-[#304DA8] focus:outline-none cursor-pointer"
+                    className="bg-transparent text-xs font-medium text-[#304DA8] dark:text-[#8FA6FF] focus:outline-none cursor-pointer"
                   >
                     {[1, 3, 5, 10, 25].map((n) => (
                       <option key={n} value={n}>
@@ -905,12 +906,12 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
             {/* Security Email Preferences */}
             <div className="py-5 space-y-3">
               <div>
-                <div className="text-sm font-medium text-[#171D30]">Security email alerts</div>
-                <div className="mt-0.5 text-xs text-[#5E657A]">
+                <div className="text-sm font-medium text-[#171D30] dark:text-[#F4F4F5]">Security email alerts</div>
+                <div className="mt-0.5 text-xs text-[#5E657A] dark:text-[#A1A1AA]">
                   Verification OTPs are always sent regardless of optional alert settings
                 </div>
               </div>
-              <div className="flex flex-wrap gap-6 text-xs text-[#171D30]">
+              <div className="flex flex-wrap gap-6 text-xs text-[#171D30] dark:text-[#F4F4F5]">
                 <label className="inline-flex items-center gap-2 cursor-pointer">
                   <input
                     type="checkbox"
@@ -946,15 +947,15 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
             <div className="py-5 space-y-4">
               <div className="flex items-center justify-between gap-4">
                 <div>
-                  <div className="text-sm font-medium text-[#171D30]">Vault passphrase</div>
-                  <div className="mt-0.5 text-xs text-[#5E657A]">
+                  <div className="text-sm font-medium text-[#171D30] dark:text-[#F4F4F5]">Vault passphrase</div>
+                  <div className="mt-0.5 text-xs text-[#5E657A] dark:text-[#A1A1AA]">
                     Change your encryption passphrase without re-encrypting stored items
                   </div>
                 </div>
                 <button
                   type="button"
                   onClick={() => setShowRotateForm((v) => !v)}
-                  className="inline-flex items-center gap-1 text-xs font-medium text-[#304DA8] hover:underline cursor-pointer"
+                  className="inline-flex items-center gap-1 text-xs font-medium text-[#304DA8] dark:text-[#8FA6FF] hover:underline cursor-pointer"
                 >
                   <span>{showRotateForm ? 'Close' : 'Change'}</span>
                   <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
@@ -994,7 +995,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                     <button
                       type="submit"
                       disabled={rotating}
-                      className="rounded-lg bg-[#18213B] px-4 py-2 text-xs font-medium text-[#F6F7FA] hover:bg-[#304DA8] transition-colors cursor-pointer"
+                      className="rounded-lg bg-[#18213B] dark:bg-[#F4F4F5] px-4 py-2 text-xs font-medium text-[#F6F7FA] dark:text-[#060606] hover:bg-[#304DA8] dark:hover:bg-[#DEE3FF] transition-colors cursor-pointer"
                     >
                       {rotating ? 'Re-wrapping vault key...' : 'Rotate passphrase'}
                     </button>
@@ -1007,15 +1008,15 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
             <div className="py-5 space-y-4">
               <div className="flex flex-wrap items-start justify-between gap-4">
                 <div>
-                  <div className="inline-flex items-center gap-1.5 text-sm font-medium text-[#171D30]">
-                    <KeyRound className="h-3.5 w-3.5 text-[#304DA8]" aria-hidden="true" />
+                  <div className="inline-flex items-center gap-1.5 text-sm font-medium text-[#171D30] dark:text-[#F4F4F5]">
+                    <KeyRound className="h-3.5 w-3.5 text-[#304DA8] dark:text-[#8FA6FF]" aria-hidden="true" />
                     <span>Personal Recovery Kit</span>
                   </div>
-                  <div className="mt-0.5 text-xs text-[#5E657A]">
+                  <div className="mt-0.5 text-xs text-[#5E657A] dark:text-[#A1A1AA]">
                     {hasRecoveryKey ? (
                       <>
                         Enrolled · Fingerprint{' '}
-                        <span className="font-mono text-[#171D30]">
+                        <span className="font-mono text-[#171D30] dark:text-[#F4F4F5]">
                           {config.recoveryKeyFingerprint}
                         </span>
                       </>
@@ -1032,7 +1033,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                         m === 'create_or_rotate' ? 'none' : 'create_or_rotate'
                       )
                     }
-                    className="text-[#304DA8] hover:underline cursor-pointer"
+                    className="text-[#304DA8] dark:text-[#8FA6FF] hover:underline cursor-pointer"
                   >
                     {hasRecoveryKey ? 'Regenerate key' : 'Create recovery kit'}
                   </button>
@@ -1053,9 +1054,9 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
               {recoveryPanelMode === 'create_or_rotate' && (
                 <form
                   onSubmit={handleCreateOrRotateRecoveryKey}
-                  className="rounded-lg bg-[#F6F7FA] p-4 space-y-3"
+                  className="rounded-lg bg-[#F6F7FA] dark:bg-[#060606] p-4 space-y-3"
                 >
-                  <p className="text-xs text-[#5E657A] leading-relaxed">
+                  <p className="text-xs text-[#5E657A] dark:text-[#A1A1AA] leading-relaxed">
                     {hasRecoveryKey
                       ? 'Regenerating creates a brand-new 256-bit Personal Recovery Key and invalidates any previously printed sheets.'
                       : 'Enter your current vault passphrase to wrap a fresh 256-bit Personal Recovery Key locally.'}
@@ -1074,7 +1075,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                     <button
                       type="submit"
                       disabled={recoveryBusy}
-                      className="rounded-lg bg-[#18213B] px-4 py-2 text-xs font-medium text-[#F6F7FA] hover:bg-[#304DA8] disabled:opacity-50 cursor-pointer"
+                      className="rounded-lg bg-[#18213B] dark:bg-[#F4F4F5] px-4 py-2 text-xs font-medium text-[#F6F7FA] dark:text-[#060606] hover:bg-[#304DA8] dark:hover:bg-[#DEE3FF] disabled:opacity-50 cursor-pointer"
                     >
                       {recoveryBusy
                         ? 'Deriving key...'
@@ -1091,7 +1092,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                   onSubmit={handleRevokeRecoveryKey}
                   className="rounded-lg bg-[#FCE0CC]/55 p-4 space-y-3"
                 >
-                  <p className="text-xs text-[#171D30] leading-relaxed">
+                  <p className="text-xs text-[#171D30] dark:text-[#F4F4F5] leading-relaxed">
                     Revoking clears recovery wrapping metadata from Supabase. Without a Recovery
                     Key, forgetting your vault passphrase makes stored data unrecoverable.
                   </p>
@@ -1139,11 +1140,11 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
             <div className="py-5 space-y-4">
               <div className="flex flex-wrap items-start justify-between gap-4">
                 <div>
-                  <div className="inline-flex items-center gap-1.5 text-sm font-medium text-[#171D30]">
-                    <ShieldCheck className="h-3.5 w-3.5 text-[#304DA8]" aria-hidden="true" />
+                  <div className="inline-flex items-center gap-1.5 text-sm font-medium text-[#171D30] dark:text-[#F4F4F5]">
+                    <ShieldCheck className="h-3.5 w-3.5 text-[#304DA8] dark:text-[#8FA6FF]" aria-hidden="true" />
                     <span>Two-factor authentication (TOTP)</span>
                   </div>
-                  <div className="mt-0.5 text-xs text-[#5E657A]">
+                  <div className="mt-0.5 text-xs text-[#5E657A] dark:text-[#A1A1AA]">
                     {mfaFactors.length > 0
                       ? `${mfaFactors.length} authenticator ${mfaFactors.length === 1 ? 'app' : 'apps'} protecting vault access`
                       : 'Add a TOTP authenticator app for AAL2 database and session enforcement'}
@@ -1154,7 +1155,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                     type="button"
                     disabled={mfaBusy}
                     onClick={handleStartMfaEnroll}
-                    className="rounded-lg border border-[#171D30]/15 px-3 py-1.5 text-xs font-medium text-[#304DA8] hover:bg-[#F6F7FA] cursor-pointer"
+                    className="rounded-lg border border-[#171D30]/15 dark:border-white/16 px-3 py-1.5 text-xs font-medium text-[#304DA8] dark:text-[#8FA6FF] hover:bg-[#F6F7FA] dark:hover:bg-white/8 cursor-pointer"
                   >
                     Add authenticator app
                   </button>
@@ -1163,7 +1164,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
 
               {!mfaEnrolling && mfaFactors.length === 0 && (
                 <div className="flex flex-wrap items-center gap-3 text-xs">
-                  <label htmlFor="mfa-device-label" className="text-[#5E657A]">
+                  <label htmlFor="mfa-device-label" className="text-[#5E657A] dark:text-[#A1A1AA]">
                     Device label:
                   </label>
                   <input
@@ -1171,7 +1172,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                     type="text"
                     value={mfaFriendlyName}
                     onChange={(e) => setMfaFriendlyName(e.target.value)}
-                    className="w-48 bg-transparent border-b border-[#171D30]/20 pb-1 text-xs text-[#171D30] focus:border-[#304DA8] focus:outline-none"
+                    className="w-48 bg-transparent border-b border-[#171D30]/20 dark:border-white/20 pb-1 text-xs text-[#171D30] dark:text-[#F4F4F5] focus:border-[#304DA8] focus:outline-none"
                   />
                 </div>
               )}
@@ -1179,7 +1180,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
               {mfaEnrolling && (
                 <form
                   onSubmit={handleVerifyMfaEnroll}
-                  className="rounded-lg bg-[#F6F7FA] p-5 space-y-4"
+                  className="rounded-lg bg-[#F6F7FA] dark:bg-[#060606] p-5 space-y-4"
                 >
                   <div className="flex flex-col sm:flex-row items-start gap-5">
                     <img
@@ -1187,27 +1188,27 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                       alt="Scan TOTP QR code with authenticator app"
                       width={168}
                       height={168}
-                      className="rounded-md bg-white p-2 border border-[#171D30]/12 shrink-0"
+                      className="rounded-md bg-white dark:bg-[#121214] p-2 border border-[#171D30]/12 dark:border-white/14 shrink-0"
                     />
                     <div className="space-y-3 min-w-0 flex-1">
-                      <p className="text-xs font-medium text-[#171D30]">
+                      <p className="text-xs font-medium text-[#171D30] dark:text-[#F4F4F5]">
                         Scan locally with Google Authenticator, 1Password, Authy, or Ente Auth
                       </p>
-                      <p className="text-[11px] text-[#5E657A] leading-relaxed">
+                      <p className="text-[11px] text-[#5E657A] dark:text-[#A1A1AA] leading-relaxed">
                         This QR code was generated inside your browser memory and never sent to any
                         external QR service.
                       </p>
                       <div>
-                        <div className="text-[10px] uppercase tracking-wider text-[#5E657A]">
+                        <div className="text-[10px] uppercase tracking-wider text-[#5E657A] dark:text-[#A1A1AA]">
                           Manual setup key
                         </div>
-                        <div className="mt-1 font-mono text-xs break-all text-[#171D30]">
+                        <div className="mt-1 font-mono text-xs break-all text-[#171D30] dark:text-[#F4F4F5]">
                           {mfaEnrolling.secret}
                         </div>
                       </div>
                       <div className="flex flex-wrap items-end gap-3 pt-1">
                         <div className="w-40">
-                          <label htmlFor="mfa-verify-code" className="block text-[11px] text-[#304DA8]">
+                          <label htmlFor="mfa-verify-code" className="block text-[11px] text-[#304DA8] dark:text-[#8FA6FF]">
                             6-digit code
                           </label>
                           <input
@@ -1221,20 +1222,20 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                               setMfaVerifyCode(e.target.value.replace(/\D/g, '').slice(0, 6))
                             }
                             placeholder="000000"
-                            className="mt-1 w-full bg-transparent border-b-2 border-[#304DA8] pb-1 font-mono text-base tracking-[0.2em] text-[#171D30] focus:outline-none"
+                            className="mt-1 w-full bg-transparent border-b-2 border-[#304DA8] pb-1 font-mono text-base tracking-[0.2em] text-[#171D30] dark:text-[#F4F4F5] focus:outline-none"
                           />
                         </div>
                         <button
                           type="submit"
                           disabled={mfaBusy}
-                          className="rounded-lg bg-[#18213B] px-4 py-2 text-xs font-medium text-white hover:bg-[#304DA8] cursor-pointer"
+                          className="rounded-lg bg-[#18213B] dark:bg-[#F4F4F5] px-4 py-2 text-xs font-medium text-white dark:text-[#060606] hover:bg-[#304DA8] dark:hover:bg-[#DEE3FF] cursor-pointer"
                         >
                           {mfaBusy ? 'Verifying...' : 'Verify & enable'}
                         </button>
                         <button
                           type="button"
                           onClick={handleCancelMfaEnroll}
-                          className="text-xs text-[#5E657A] hover:text-[#171D30] cursor-pointer"
+                          className="text-xs text-[#5E657A] dark:text-[#A1A1AA] hover:text-[#171D30] dark:hover:text-[#F4F4F5] cursor-pointer"
                         >
                           Cancel
                         </button>
@@ -1245,16 +1246,16 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
               )}
 
               {mfaFactors.length > 0 && (
-                <div className="divide-y divide-[#171D30]/8 border-t border-[#171D30]/8">
+                <div className="divide-y divide-[#171D30]/8 dark:divide-white/10 border-t border-[#171D30]/8 dark:border-white/10">
                   {mfaFactors.map((factor) => (
                     <div key={factor.id} className="py-3 space-y-2.5">
                       <div className="flex items-center justify-between gap-4">
                         <div className="min-w-0">
-                          <div className="text-xs font-medium text-[#171D30]">
+                          <div className="text-xs font-medium text-[#171D30] dark:text-[#F4F4F5]">
                             {factor.friendlyName || 'TOTP Authenticator'}
                           </div>
                           {factor.createdAt && (
-                            <div className="text-[11px] font-mono text-[#5E657A]">
+                            <div className="text-[11px] font-mono text-[#5E657A] dark:text-[#A1A1AA]">
                               Added {new Date(factor.createdAt).toLocaleDateString()}
                             </div>
                           )}
@@ -1286,7 +1287,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                             onChange={(e) =>
                               setUnenrollCode(e.target.value.replace(/\D/g, '').slice(0, 6))
                             }
-                            className="w-48 bg-transparent border-b border-[#B94A48]/60 pb-1 font-mono text-xs text-[#171D30] focus:outline-none"
+                            className="w-48 bg-transparent border-b border-[#B94A48]/60 pb-1 font-mono text-xs text-[#171D30] dark:text-[#F4F4F5] focus:outline-none"
                           />
                           <button
                             type="submit"
@@ -1299,7 +1300,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                       )}
                     </div>
                   ))}
-                  <p className="pt-2.5 text-[11px] leading-relaxed text-[#5E657A]">
+                  <p className="pt-2.5 text-[11px] leading-relaxed text-[#5E657A] dark:text-[#A1A1AA]">
                     Tip: Enroll a second backup authenticator device above so a lost phone never
                     locks you out of your account.
                   </p>
@@ -1313,7 +1314,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                 <div className="flex items-center justify-between gap-4">
                   <div>
                     <div className="text-sm font-medium text-[#B94A48]">Reset encrypted vault</div>
-                    <div className="mt-0.5 text-xs text-[#5E657A]">
+                    <div className="mt-0.5 text-xs text-[#5E657A] dark:text-[#A1A1AA]">
                       Erase all encrypted credentials and collections while keeping your OAuth login
                     </div>
                   </div>
@@ -1348,14 +1349,14 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                 )}
               </div>
 
-              <div className="border-t border-[#171D30]/10 pt-5 space-y-3">
+              <div className="border-t border-[#171D30]/10 dark:border-white/12 pt-5 space-y-3">
                 <div className="flex items-center justify-between gap-4">
                   <div>
                     <div className="inline-flex items-center gap-1.5 text-sm font-medium text-[#B94A48]">
                       <ShieldAlert className="h-3.5 w-3.5" aria-hidden="true" />
                       <span>Delete account permanently</span>
                     </div>
-                    <div className="mt-0.5 text-xs text-[#5E657A]">
+                    <div className="mt-0.5 text-xs text-[#5E657A] dark:text-[#A1A1AA]">
                       Permanently deletes your LOK user account, vault records, preferences,
                       sessions, and authentication record after email verification.
                     </div>
@@ -1371,7 +1372,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
 
                 {showAccountDelete && (
                   <div className="rounded-lg bg-[#FCE0CC]/55 p-4 space-y-4">
-                    <div className="flex items-start gap-2 text-xs text-[#171D30] leading-relaxed">
+                    <div className="flex items-start gap-2 text-xs text-[#171D30] dark:text-[#F4F4F5] leading-relaxed">
                       <AlertTriangle className="h-4 w-4 text-[#B94A48] shrink-0 mt-0.5" />
                       <span>
                         Permanent deletion erases all cloud records immediately. Any encrypted
@@ -1383,14 +1384,14 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                     {!acctDeleteAuthToken ? (
                       <div className="space-y-3">
                         <div className="flex flex-wrap items-center justify-between gap-3">
-                          <span className="text-xs text-[#5E657A]">
+                          <span className="text-xs text-[#5E657A] dark:text-[#A1A1AA]">
                             Step 1: Verify your email with a 6-digit security code.
                           </span>
                           <button
                             type="button"
                             disabled={acctDeleteBusy}
                             onClick={handleRequestAccountDeleteOtp}
-                            className="inline-flex items-center gap-1.5 rounded-lg bg-[#18213B] px-3.5 py-2 text-xs font-medium text-white hover:bg-[#304DA8] cursor-pointer"
+                            className="inline-flex items-center gap-1.5 rounded-lg bg-[#18213B] dark:bg-[#F4F4F5] px-3.5 py-2 text-xs font-medium text-white dark:text-[#060606] hover:bg-[#304DA8] dark:hover:bg-[#DEE3FF] cursor-pointer"
                           >
                             <Mail className="h-3.5 w-3.5" aria-hidden="true" />
                             <span>{acctDeleteChallengeId ? 'Resend OTP' : 'Send 6-digit code'}</span>
@@ -1412,7 +1413,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                               onChange={(e) =>
                                 setAcctDeleteOtp(e.target.value.replace(/\D/g, '').slice(0, 6))
                               }
-                              className="w-48 bg-transparent border-b border-[#B94A48]/60 pb-1 font-mono text-xs text-[#171D30] focus:outline-none"
+                              className="w-48 bg-transparent border-b border-[#B94A48]/60 pb-1 font-mono text-xs text-[#171D30] dark:text-[#F4F4F5] focus:outline-none"
                             />
                             <button
                               type="submit"
@@ -1426,7 +1427,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                       </div>
                     ) : (
                       <form onSubmit={handlePermanentAccountDelete} className="space-y-3">
-                        <p className="text-xs font-medium text-[#171D30]">
+                        <p className="text-xs font-medium text-[#171D30] dark:text-[#F4F4F5]">
                           Step 2: Type <span className="font-mono">DELETE MY ACCOUNT</span> to
                           permanently erase your account.
                         </p>
@@ -1474,11 +1475,11 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
             <div className="space-y-4">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div>
-                  <h2 className="text-base font-medium text-[#171D30] flex items-center gap-2">
-                    <MonitorSmartphone className="h-4 w-4 text-[#304DA8]" aria-hidden="true" />
+                  <h2 className="text-base font-medium text-[#171D30] dark:text-[#F4F4F5] flex items-center gap-2">
+                    <MonitorSmartphone className="h-4 w-4 text-[#304DA8] dark:text-[#8FA6FF]" aria-hidden="true" />
                     <span>Signed-in devices &amp; browser sessions</span>
                   </h2>
-                  <p className="mt-0.5 text-xs text-[#5E657A]">
+                  <p className="mt-0.5 text-xs text-[#5E657A] dark:text-[#A1A1AA]">
                     Revoking sessions clears server refresh tokens and prompts immediate sign-out on
                     active browser tabs.
                   </p>
@@ -1488,7 +1489,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                     type="button"
                     disabled={revokingSessions}
                     onClick={handleRevokeOtherSessions}
-                    className="rounded-lg border border-[#171D30]/15 px-3 py-1.5 font-medium text-[#171D30] hover:bg-[#F6F7FA] cursor-pointer"
+                    className="rounded-lg border border-[#171D30]/15 dark:border-white/16 px-3 py-1.5 font-medium text-[#171D30] dark:text-[#F4F4F5] hover:bg-[#F6F7FA] dark:hover:bg-white/8 cursor-pointer"
                   >
                     Sign out other sessions
                   </button>
@@ -1503,9 +1504,9 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                 </div>
               </div>
 
-              <div className="divide-y divide-[#171D30]/10 border-t border-b border-[#171D30]/10">
+              <div className="divide-y divide-[#171D30]/10 dark:divide-white/12 border-t border-b border-[#171D30]/10 dark:border-white/12">
                 {sessions.length === 0 ? (
-                  <div className="py-5 text-xs text-[#5E657A]">
+                  <div className="py-5 text-xs text-[#5E657A] dark:text-[#A1A1AA]">
                     No device sessions recorded yet.
                   </div>
                 ) : (
@@ -1522,21 +1523,21 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                           <DeviceIcon type={sess.deviceType} />
                           <div className="min-w-0">
                             <div className="flex flex-wrap items-center gap-2">
-                              <span className="text-sm font-medium text-[#171D30]">
+                              <span className="text-sm font-medium text-[#171D30] dark:text-[#F4F4F5]">
                                 {sess.browserName} · {sess.osName}
                               </span>
                               {isCurrent && (
-                                <span className="rounded bg-[#DEE3FF] px-1.5 py-0.5 text-[10px] font-medium text-[#304DA8]">
+                                <span className="rounded bg-[#DEE3FF] dark:bg-[#131620] px-1.5 py-0.5 text-[10px] font-medium text-[#304DA8] dark:text-[#8FA6FF]">
                                   Current session
                                 </span>
                               )}
                               {sess.revokedAt && (
-                                <span className="rounded bg-[#FCE0CC] px-1.5 py-0.5 text-[10px] font-medium text-[#B94A48]">
+                                <span className="rounded bg-[#FCE0CC] dark:bg-[#171210] px-1.5 py-0.5 text-[10px] font-medium text-[#B94A48]">
                                   Revoked
                                 </span>
                               )}
                             </div>
-                            <div className="mt-0.5 text-[11px] font-mono text-[#5E657A]">
+                            <div className="mt-0.5 text-[11px] font-mono text-[#5E657A] dark:text-[#A1A1AA]">
                               Last active {new Date(sess.lastActiveAt).toLocaleString()} · Signed in{' '}
                               {new Date(sess.createdAt).toLocaleDateString()}
                             </div>
@@ -1550,10 +1551,10 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
             </div>
 
             <div className="space-y-3">
-              <h2 className="text-base font-medium text-[#171D30]">Recent security events</h2>
-              <div className="divide-y divide-[#171D30]/10 border-t border-b border-[#171D30]/10">
+              <h2 className="text-base font-medium text-[#171D30] dark:text-[#F4F4F5]">Recent security events</h2>
+              <div className="divide-y divide-[#171D30]/10 dark:divide-white/12 border-t border-b border-[#171D30]/10 dark:border-white/12">
                 {securityEvents.length === 0 ? (
-                  <div className="py-5 text-xs text-[#5E657A]">
+                  <div className="py-5 text-xs text-[#5E657A] dark:text-[#A1A1AA]">
                     No security events logged yet.
                   </div>
                 ) : (
@@ -1563,14 +1564,14 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                       className="flex flex-wrap items-center justify-between gap-3 py-3 text-xs"
                     >
                       <div className="min-w-0">
-                        <div className="font-medium text-[#171D30]">
+                        <div className="font-medium text-[#171D30] dark:text-[#F4F4F5]">
                           {evt.eventSummary || evt.eventType.replaceAll('_', ' ')}
                         </div>
                         {evt.deviceSummary && (
-                          <div className="text-[11px] text-[#5E657A]">{evt.deviceSummary}</div>
+                          <div className="text-[11px] text-[#5E657A] dark:text-[#A1A1AA]">{evt.deviceSummary}</div>
                         )}
                       </div>
-                      <div className="font-mono text-[11px] text-[#5E657A] shrink-0">
+                      <div className="font-mono text-[11px] text-[#5E657A] dark:text-[#A1A1AA] shrink-0">
                         {new Date(evt.createdAt).toLocaleString()}
                       </div>
                     </div>
@@ -1583,34 +1584,34 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
 
         {/* Profile Tab */}
         {activeTab === 'profile' && (
-          <div className="divide-y divide-[#171D30]/10">
+          <div className="divide-y divide-[#171D30]/10 dark:divide-white/12">
             <div className="flex items-center justify-between py-5">
-              <div className="text-xs text-[#5E657A]">Account holder</div>
-              <div className="text-sm font-medium text-[#171D30]">{userDisplay.name}</div>
+              <div className="text-xs text-[#5E657A] dark:text-[#A1A1AA]">Account holder</div>
+              <div className="text-sm font-medium text-[#171D30] dark:text-[#F4F4F5]">{userDisplay.name}</div>
             </div>
             {userDisplay.email && (
               <div className="flex items-center justify-between py-5">
-                <div className="text-xs text-[#5E657A]">Email</div>
-                <div className="font-mono text-xs text-[#171D30]">{userDisplay.email}</div>
+                <div className="text-xs text-[#5E657A] dark:text-[#A1A1AA]">Email</div>
+                <div className="font-mono text-xs text-[#171D30] dark:text-[#F4F4F5]">{userDisplay.email}</div>
               </div>
             )}
             <div className="flex items-center justify-between py-5">
-              <div className="text-xs text-[#5E657A]">Authentication provider</div>
-              <div className="text-xs font-medium uppercase tracking-wider text-[#304DA8]">
+              <div className="text-xs text-[#5E657A] dark:text-[#A1A1AA]">Authentication provider</div>
+              <div className="text-xs font-medium uppercase tracking-wider text-[#304DA8] dark:text-[#8FA6FF]">
                 {userDisplay.providerLabel}
               </div>
             </div>
             <div className="flex items-center justify-between py-5">
               <div>
-                <div className="text-sm font-medium text-[#171D30]">Account session</div>
-                <div className="mt-0.5 text-xs text-[#5E657A]">
+                <div className="text-sm font-medium text-[#171D30] dark:text-[#F4F4F5]">Account session</div>
+                <div className="mt-0.5 text-xs text-[#5E657A] dark:text-[#A1A1AA]">
                   Clears decrypted memory key and signs out
                 </div>
               </div>
               <button
                 type="button"
                 onClick={onSignOut}
-                className="inline-flex items-center gap-1 text-xs font-medium text-[#304DA8] hover:underline cursor-pointer"
+                className="inline-flex items-center gap-1 text-xs font-medium text-[#304DA8] dark:text-[#8FA6FF] hover:underline cursor-pointer"
               >
                 <span>Sign out</span>
                 <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
@@ -1621,56 +1622,61 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
 
         {/* Appearance Tab */}
         {activeTab === 'appearance' && (
-          <div className="divide-y divide-[#171D30]/10">
-            {[
-              {
-                id: 'light' as const,
-                title: 'Editorial light',
-                desc: 'Clean paper white, soft periwinkle, and ink typography',
-              },
-              {
-                id: 'dark' as const,
-                title: 'Midnight dark',
-                desc: 'Low-glare midnight navy workspace surface',
-              },
-              {
-                id: 'system' as const,
-                title: 'Match system',
-                desc: 'Follow your operating system appearance preference',
-              },
-            ].map((opt) => (
-              <button
-                key={opt.id}
-                type="button"
-                onClick={() => handleSavePrefs({ ...preferences, theme: opt.id })}
-                className="flex w-full items-center justify-between py-5 text-left cursor-pointer"
-              >
-                <div>
-                  <div className="text-sm font-medium text-[#171D30]">{opt.title}</div>
-                  <div className="mt-0.5 text-xs text-[#5E657A]">{opt.desc}</div>
+          <div className="divide-y divide-[#171D30]/10 dark:divide-white/12">
+            <div className="flex items-center justify-between gap-6 py-5">
+              <div>
+                <div className="text-sm font-medium text-[#171D30] dark:text-[#F4F4F5]">
+                  Black &amp; Light theme
                 </div>
-                <span
-                  className={`text-xs font-medium ${
-                    themePref === opt.id ? 'text-[#304DA8]' : 'text-[#5E657A]'
-                  }`}
-                >
-                  {themePref === opt.id ? 'Active' : 'Select'}
-                </span>
-              </button>
-            ))}
+                <div className="mt-0.5 text-xs text-[#5E657A] dark:text-[#A1A1AA]">
+                  {resolvedTheme === 'dark'
+                    ? 'Black theme active — toggle off for editorial light'
+                    : 'Editorial light active — toggle on for black theme'}
+                </div>
+              </div>
+              <Toggle
+                checked={resolvedTheme === 'dark'}
+                compact
+                ariaLabel="Toggle black and light theme"
+                onChange={(on) => handleSavePrefs({ ...preferences, theme: on ? 'dark' : 'light' })}
+              />
+            </div>
+            <button
+              type="button"
+              onClick={() => handleSavePrefs({ ...preferences, theme: 'system' })}
+              className="flex w-full items-center justify-between py-5 text-left cursor-pointer"
+            >
+              <div>
+                <div className="text-sm font-medium text-[#171D30] dark:text-[#F4F4F5]">
+                  Match system
+                </div>
+                <div className="mt-0.5 text-xs text-[#5E657A] dark:text-[#A1A1AA]">
+                  Follow your operating system appearance preference
+                </div>
+              </div>
+              <span
+                className={`text-xs font-medium ${
+                  themePref === 'system'
+                    ? 'text-[#304DA8] dark:text-[#8FA6FF]'
+                    : 'text-[#5E657A] dark:text-[#A1A1AA]'
+                }`}
+              >
+                {themePref === 'system' ? 'Active' : 'Select'}
+              </span>
+            </button>
           </div>
         )}
 
         {/* Backups & Import Tab */}
         {activeTab === 'backups' && (
-          <div className="divide-y divide-[#171D30]/10">
+          <div className="divide-y divide-[#171D30]/10 dark:divide-white/12">
             {onOpenPasswordImport && (
               <div className="py-5 flex flex-wrap items-center justify-between gap-4">
                 <div>
-                  <div className="text-sm font-medium text-[#171D30]">
+                  <div className="text-sm font-medium text-[#171D30] dark:text-[#F4F4F5]">
                     Import from browser or password manager
                   </div>
-                  <div className="mt-0.5 text-xs text-[#5E657A]">
+                  <div className="mt-0.5 text-xs text-[#5E657A] dark:text-[#A1A1AA]">
                     Import CSV or JSON exports from Google Chrome, Edge, Firefox, Bitwarden, or
                     1Password locally with duplicate detection.
                   </div>
@@ -1678,7 +1684,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                 <button
                   type="button"
                   onClick={onOpenPasswordImport}
-                  className="inline-flex items-center gap-1.5 rounded-lg bg-[#18213B] px-4 py-2 text-xs font-medium text-[#F6F7FA] hover:bg-[#304DA8] cursor-pointer"
+                  className="inline-flex items-center gap-1.5 rounded-lg bg-[#18213B] dark:bg-[#F4F4F5] px-4 py-2 text-xs font-medium text-[#F6F7FA] dark:text-[#060606] hover:bg-[#304DA8] dark:hover:bg-[#DEE3FF] cursor-pointer"
                 >
                   <Upload className="h-3.5 w-3.5" aria-hidden="true" />
                   <span>Open password importer</span>
@@ -1688,8 +1694,8 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
 
             <form onSubmit={handleExportBackup} className="py-5 space-y-4">
               <div>
-                <div className="text-sm font-medium text-[#171D30]">Export encrypted backup</div>
-                <div className="mt-0.5 text-xs text-[#5E657A]">
+                <div className="text-sm font-medium text-[#171D30] dark:text-[#F4F4F5]">Export encrypted backup</div>
+                <div className="mt-0.5 text-xs text-[#5E657A] dark:text-[#A1A1AA]">
                   Generates an AES-256-GCM encrypted `.lok-backup.json` file of all {items.length}{' '}
                   entries.
                 </div>
@@ -1708,7 +1714,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                 </div>
                 <button
                   type="submit"
-                  className="inline-flex items-center gap-1.5 rounded-lg bg-[#18213B] px-4 py-2 text-xs font-medium text-[#F6F7FA] hover:bg-[#304DA8] cursor-pointer"
+                  className="inline-flex items-center gap-1.5 rounded-lg bg-[#18213B] dark:bg-[#F4F4F5] px-4 py-2 text-xs font-medium text-[#F6F7FA] dark:text-[#060606] hover:bg-[#304DA8] dark:hover:bg-[#DEE3FF] cursor-pointer"
                 >
                   <Download className="h-3.5 w-3.5" aria-hidden="true" />
                   <span>Export archive</span>
@@ -1720,8 +1726,8 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
 
             <form onSubmit={handleImportBackup} className="py-5 space-y-4">
               <div>
-                <div className="text-sm font-medium text-[#171D30]">Import encrypted backup</div>
-                <div className="mt-0.5 text-xs text-[#5E657A]">
+                <div className="text-sm font-medium text-[#171D30] dark:text-[#F4F4F5]">Import encrypted backup</div>
+                <div className="mt-0.5 text-xs text-[#5E657A] dark:text-[#A1A1AA]">
                   Decrypt a `.lok-backup.json` file locally and merge it into your vault.
                 </div>
               </div>
@@ -1733,7 +1739,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                   if (!file) return;
                   file.text().then(setImportFileText);
                 }}
-                className="block w-full text-xs text-[#5E657A]"
+                className="block w-full text-xs text-[#5E657A] dark:text-[#A1A1AA]"
               />
               <div className="flex flex-wrap items-end gap-4">
                 <div className="flex-1 min-w-[200px]">
@@ -1748,7 +1754,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                 </div>
                 <button
                   type="submit"
-                  className="rounded-lg border border-[#171D30]/15 px-4 py-2 text-xs font-medium text-[#171D30] hover:bg-[#F6F7FA] cursor-pointer"
+                  className="rounded-lg border border-[#171D30]/15 dark:border-white/16 px-4 py-2 text-xs font-medium text-[#171D30] dark:text-[#F4F4F5] hover:bg-[#F6F7FA] dark:hover:bg-white/8 cursor-pointer"
                 >
                   Import &amp; merge
                 </button>

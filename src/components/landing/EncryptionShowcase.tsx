@@ -73,7 +73,7 @@ export const EncryptionShowcase: React.FC = () => {
       <div
         role="tablist"
         aria-label="Choose a sample account"
-        className="flex flex-wrap items-center gap-1.5 pb-4 border-b border-[#171D30]/12"
+        className="flex flex-wrap items-center gap-1.5 pb-4 border-b border-[#171D30]/12 dark:border-white/14"
       >
         {SAMPLE_CREDENTIALS.map((sample) => {
           const brand = getBrandById(sample.brandId);
@@ -88,8 +88,8 @@ export const EncryptionShowcase: React.FC = () => {
               onClick={() => handleSelectSample(sample.brandId)}
               className={`inline-flex items-center gap-1.5 rounded-lg px-2 py-1.5 text-[11.5px] transition-all cursor-pointer whitespace-nowrap ${
                 active
-                  ? 'bg-[#FFFFFF] text-[#171D30] font-medium shadow-[0_2px_10px_rgba(24,33,59,0.08)] ring-1 ring-[#171D30]/12'
-                  : 'text-[#171D30]/70 hover:bg-[#FFFFFF]/60 hover:text-[#171D30]'
+                  ? 'bg-[#FFFFFF] dark:bg-[#121214] text-[#171D30] dark:text-[#F4F4F5] font-medium shadow-[0_2px_10px_rgba(24,33,59,0.08)] ring-1 ring-[#171D30]/12'
+                  : 'text-[#171D30]/70 dark:text-[#A1A1AA] hover:bg-[#FFFFFF]/60 hover:text-[#171D30] dark:hover:text-[#F4F4F5]'
               }`}
             >
               <BrandLogoMark brand={brand} size="sm" />
@@ -103,7 +103,7 @@ export const EncryptionShowcase: React.FC = () => {
 
       {/* Illustrated Interactive Vault Protection Canvas */}
       <div className="relative mt-5">
-        <div className="relative rounded-2xl border border-[#18213B]/18 bg-[#F6F7FA]/94 p-5 sm:p-6 shadow-[0_18px_40px_rgba(24,33,59,0.08)] overflow-hidden">
+        <div className="relative rounded-2xl border border-[#18213B]/18 dark:border-white/15 bg-[#F6F7FA]/94 dark:bg-[#0C0D10]/94 p-5 sm:p-6 shadow-[0_18px_40px_rgba(24,33,59,0.08)] overflow-hidden">
           {/* Upper interactive illustration stage (veil + conduit confined cleanly above bottom action bar) */}
           <div className="relative">
             <svg
@@ -181,21 +181,21 @@ export const EncryptionShowcase: React.FC = () => {
                   ? `${currentSample.accountName} is locked inside your vault. Activate to preview again.`
                   : `Protect ${currentSample.accountName} sample credential inside the illustrated vault.`
               }
-              className={`relative rounded-xl border-[1.5px] bg-[#FFFFFF] p-4 sm:p-5 text-left transition-colors cursor-pointer ${
+              className={`relative rounded-xl border-[1.5px] bg-[#FFFFFF] dark:bg-[#121214] p-4 sm:p-5 text-left transition-colors cursor-pointer ${
                 isProtected
                   ? 'border-[#304DA8]/45 shadow-[0_8px_22px_rgba(48,77,168,0.12)]'
-                  : 'border-[#18213B]/80 shadow-[4px_5px_0px_rgba(24,33,59,0.08)]'
+                  : 'border-[#18213B]/80 dark:border-white/25 shadow-[4px_5px_0px_rgba(24,33,59,0.08)]'
               }`}
             >
               {/* Header: Recognizable Brand Mark + Account Name */}
-              <div className="flex items-center justify-between gap-3 pb-3.5 border-b border-[#171D30]/10">
+              <div className="flex items-center justify-between gap-3 pb-3.5 border-b border-[#171D30]/10 dark:border-white/12">
                 <div className="flex items-center gap-3 min-w-0">
                   {currentBrand && <BrandLogoMark brand={currentBrand} size="lg" />}
                   <div className="min-w-0">
-                    <div className="font-serif text-[1.35rem] leading-tight text-[#171D30] truncate">
+                    <div className="font-serif text-[1.35rem] leading-tight text-[#171D30] dark:text-[#F4F4F5] truncate">
                       {currentSample.accountName}
                     </div>
-                    <div className="text-[11px] text-[#5E657A] truncate">
+                    <div className="text-[11px] text-[#5E657A] dark:text-[#A1A1AA] truncate">
                       {currentSample.categoryLabel}
                     </div>
                   </div>
@@ -204,8 +204,8 @@ export const EncryptionShowcase: React.FC = () => {
                 <span
                   className={`inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full border transition-colors ${
                     isProtected
-                      ? 'border-[#304DA8]/30 bg-[#DEE3FF] text-[#304DA8]'
-                      : 'border-[#171D30]/15 bg-[#F6F7FA] text-[#5E657A]'
+                      ? 'border-[#304DA8]/30 bg-[#DEE3FF] dark:bg-[#131620] text-[#304DA8] dark:text-[#8FA6FF]'
+                      : 'border-[#171D30]/15 dark:border-white/16 bg-[#F6F7FA] dark:bg-[#060606] text-[#5E657A] dark:text-[#A1A1AA]'
                   }`}
                   aria-hidden="true"
                 >
@@ -215,29 +215,29 @@ export const EncryptionShowcase: React.FC = () => {
 
               {/* Credential rows (masked username & password + privacy veil transition) */}
               <div className="relative mt-3.5 space-y-3">
-                <div className="flex items-baseline justify-between gap-3 border-b border-[#171D30]/10 pb-2">
-                  <span className="text-[11px] font-medium text-[#5E657A]">Account</span>
+                <div className="flex items-baseline justify-between gap-3 border-b border-[#171D30]/10 dark:border-white/12 pb-2">
+                  <span className="text-[11px] font-medium text-[#5E657A] dark:text-[#A1A1AA]">Account</span>
                   <motion.span
                     animate={{
                       opacity: isProtected ? 0.25 : 1,
                       filter: isProtected ? 'blur(4px)' : 'blur(0px)',
                     }}
                     transition={reduce ? { duration: 0 } : { duration: 0.45, ease: EASE_CALM }}
-                    className="text-xs font-medium text-[#171D30] truncate"
+                    className="text-xs font-medium text-[#171D30] dark:text-[#F4F4F5] truncate"
                   >
                     {currentSample.maskedUsername}
                   </motion.span>
                 </div>
 
                 <div className="flex items-baseline justify-between gap-3">
-                  <span className="text-[11px] font-medium text-[#5E657A]">Password</span>
+                  <span className="text-[11px] font-medium text-[#5E657A] dark:text-[#A1A1AA]">Password</span>
                   <motion.span
                     animate={{
                       opacity: isProtected ? 0.2 : 1,
                       filter: isProtected ? 'blur(4px)' : 'blur(0px)',
                     }}
                     transition={reduce ? { duration: 0 } : { duration: 0.45, ease: EASE_CALM }}
-                    className="text-xs tracking-[0.22em] text-[#171D30] select-none"
+                    className="text-xs tracking-[0.22em] text-[#171D30] dark:text-[#F4F4F5] select-none"
                   >
                     {currentSample.maskedPassword}
                   </motion.span>
@@ -251,9 +251,9 @@ export const EncryptionShowcase: React.FC = () => {
                       animate={{ opacity: 1, y: 0 }}
                       exit={reduce ? { opacity: 0 } : { opacity: 0, y: 4 }}
                       transition={{ duration: 0.42, ease: EASE_CALM }}
-                      className="absolute -inset-1 rounded-lg bg-[#FFFFFF]/86 backdrop-blur-[2px] border border-[#304DA8]/22 flex items-center justify-center px-3"
+                      className="absolute -inset-1 rounded-lg bg-[#FFFFFF]/86 dark:bg-[#121214]/88 backdrop-blur-[2px] border border-[#304DA8]/22 flex items-center justify-center px-3"
                     >
-                      <div className="flex items-center gap-2 text-xs font-medium text-[#304DA8]">
+                      <div className="flex items-center gap-2 text-xs font-medium text-[#304DA8] dark:text-[#8FA6FF]">
                         <Lock className="h-3.5 w-3.5 text-[#E77A48]" aria-hidden="true" />
                         <span>Locked on your device</span>
                       </div>
@@ -360,7 +360,7 @@ export const EncryptionShowcase: React.FC = () => {
                 />
               </svg>
 
-              <span className="mt-1 text-[11px] font-medium text-[#304DA8]">
+              <span className="mt-1 text-[11px] font-medium text-[#304DA8] dark:text-[#8FA6FF]">
                 {isProtected ? 'Protected in vault' : 'Ready to lock'}
               </span>
             </div>
@@ -368,8 +368,8 @@ export const EncryptionShowcase: React.FC = () => {
           </div>
 
           {/* Clear tactile toggle action */}
-          <div className="relative z-10 mt-5 pt-4 border-t border-[#171D30]/10 flex flex-wrap items-center justify-between gap-3">
-            <span className="text-[11px] text-[#5E657A]">
+          <div className="relative z-10 mt-5 pt-4 border-t border-[#171D30]/10 dark:border-white/12 flex flex-wrap items-center justify-between gap-3">
+            <span className="text-[11px] text-[#5E657A] dark:text-[#A1A1AA]">
               {isProtected
                 ? 'Only your personal passphrase can unlock it.'
                 : 'Sample account shown with fictional details.'}
@@ -380,8 +380,8 @@ export const EncryptionShowcase: React.FC = () => {
               onClick={() => setIsProtected((prev) => !prev)}
               className={`inline-flex items-center gap-1.5 rounded-lg px-3.5 py-2 text-xs font-medium transition-colors cursor-pointer ${
                 isProtected
-                  ? 'border border-[#18213B]/20 bg-[#FFFFFF] text-[#171D30] hover:bg-[#DEE3FF]/50'
-                  : 'bg-[#18213B] text-[#F6F7FA] hover:bg-[#304DA8]'
+                  ? 'border border-[#18213B]/20 dark:border-white/18 bg-[#FFFFFF] dark:bg-[#121214] text-[#171D30] dark:text-[#F4F4F5] hover:bg-[#DEE3FF]/50'
+                  : 'bg-[#18213B] dark:bg-[#F4F4F5] text-[#F6F7FA] dark:text-[#060606] hover:bg-[#304DA8] dark:hover:bg-[#DEE3FF]'
               }`}
             >
               {isProtected ? (

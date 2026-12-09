@@ -42,26 +42,26 @@ export const PasswordGeneratorView: React.FC<PasswordGeneratorViewProps> = ({
   };
 
   return (
-    <div className="h-full overflow-y-auto bg-[#FFFFFF] px-6 py-8 sm:px-12">
+    <div className="h-full overflow-y-auto bg-[#FFFFFF] dark:bg-[#121214] px-6 py-8 sm:px-12">
       <div className="mx-auto max-w-2xl space-y-8">
         <div className="space-y-2">
-          <p className="text-[11px] font-medium tracking-[0.16em] uppercase text-[#304DA8]">
+          <p className="text-[11px] font-medium tracking-[0.16em] uppercase text-[#304DA8] dark:text-[#8FA6FF]">
             TOOLS
           </p>
-          <h1 className="font-serif text-4xl sm:text-[2.7rem] leading-tight text-[#171D30]">
+          <h1 className="font-serif text-4xl sm:text-[2.7rem] leading-tight text-[#171D30] dark:text-[#F4F4F5]">
             A stronger password.
           </h1>
         </div>
 
         {/* Mode switch */}
-        <div className="flex items-center gap-6 border-b border-[#171D30]/12">
+        <div className="flex items-center gap-6 border-b border-[#171D30]/12 dark:border-white/14">
           <button
             type="button"
             onClick={() => regenerate({ ...options, mode: 'password' })}
             className={`pb-2.5 text-xs -mb-px transition-colors cursor-pointer ${
               options.mode === 'password'
-                ? 'border-b-2 border-[#18213B] font-medium text-[#171D30]'
-                : 'text-[#5E657A] hover:text-[#171D30]'
+                ? 'border-b-2 border-[#18213B] font-medium text-[#171D30] dark:text-[#F4F4F5]'
+                : 'text-[#5E657A] dark:text-[#A1A1AA] hover:text-[#171D30] dark:hover:text-[#F4F4F5]'
             }`}
           >
             Random password
@@ -71,8 +71,8 @@ export const PasswordGeneratorView: React.FC<PasswordGeneratorViewProps> = ({
             onClick={() => regenerate({ ...options, mode: 'passphrase' })}
             className={`pb-2.5 text-xs -mb-px transition-colors cursor-pointer ${
               options.mode === 'passphrase'
-                ? 'border-b-2 border-[#18213B] font-medium text-[#171D30]'
-                : 'text-[#5E657A] hover:text-[#171D30]'
+                ? 'border-b-2 border-[#18213B] font-medium text-[#171D30] dark:text-[#F4F4F5]'
+                : 'text-[#5E657A] dark:text-[#A1A1AA] hover:text-[#171D30] dark:hover:text-[#F4F4F5]'
             }`}
           >
             Passphrase
@@ -81,13 +81,13 @@ export const PasswordGeneratorView: React.FC<PasswordGeneratorViewProps> = ({
 
         {/* Underline Generated Secret Display */}
         <div className="space-y-2">
-          <div className="text-[11px] font-medium text-[#5E657A]">
+          <div className="text-[11px] font-medium text-[#5E657A] dark:text-[#A1A1AA]">
             Your generated {options.mode === 'password' ? 'password' : 'passphrase'}
           </div>
-          <div className="flex items-center justify-between gap-4 border-b border-[#171D30]/20 pb-3">
+          <div className="flex items-center justify-between gap-4 border-b border-[#171D30]/20 dark:border-white/20 pb-3">
             <div
               data-testid="generated-secret-output"
-              className="min-w-0 flex-1 break-all font-mono text-lg sm:text-xl tracking-tight text-[#171D30] select-all"
+              className="min-w-0 flex-1 break-all font-mono text-lg sm:text-xl tracking-tight text-[#171D30] dark:text-[#F4F4F5] select-all"
             >
               {revealed ? generated : '•'.repeat(Math.min(generated.length, 28))}
             </div>
@@ -96,7 +96,7 @@ export const PasswordGeneratorView: React.FC<PasswordGeneratorViewProps> = ({
               <button
                 type="button"
                 onClick={() => setRevealed((v) => !v)}
-                className="text-xs font-medium text-[#304DA8] hover:underline cursor-pointer"
+                className="text-xs font-medium text-[#304DA8] dark:text-[#8FA6FF] hover:underline cursor-pointer"
               >
                 {revealed ? 'Hide' : 'Show'}
               </button>
@@ -104,14 +104,14 @@ export const PasswordGeneratorView: React.FC<PasswordGeneratorViewProps> = ({
                 type="button"
                 onClick={() => regenerate()}
                 aria-label="Regenerate secret"
-                className="inline-flex h-7 w-7 items-center justify-center rounded-md text-[#304DA8] hover:bg-[#DEE3FF]/60 cursor-pointer"
+                className="inline-flex h-7 w-7 items-center justify-center rounded-md text-[#304DA8] dark:text-[#8FA6FF] hover:bg-[#DEE3FF]/60 cursor-pointer"
               >
                 <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
               </button>
             </div>
           </div>
 
-          <div className="flex items-center justify-between text-[11px] text-[#5E657A]">
+          <div className="flex items-center justify-between text-[11px] text-[#5E657A] dark:text-[#A1A1AA]">
             <span>
               {strength.label} · {strength.guidance}
             </span>
@@ -124,10 +124,10 @@ export const PasswordGeneratorView: React.FC<PasswordGeneratorViewProps> = ({
           <div className="space-y-6">
             <div className="space-y-3">
               <div className="flex items-center justify-between text-xs">
-                <label htmlFor="pwd-length-slider" className="font-medium text-[#171D30]">
+                <label htmlFor="pwd-length-slider" className="font-medium text-[#171D30] dark:text-[#F4F4F5]">
                   Length
                 </label>
-                <span className="font-mono text-sm font-medium text-[#171D30] tabular-nums">
+                <span className="font-mono text-sm font-medium text-[#171D30] dark:text-[#F4F4F5] tabular-nums">
                   {options.length}
                 </span>
               </div>
@@ -154,7 +154,7 @@ export const PasswordGeneratorView: React.FC<PasswordGeneratorViewProps> = ({
                 return (
                   <label
                     key={toggle.key}
-                    className="inline-flex items-center gap-2 text-xs text-[#171D30] cursor-pointer"
+                    className="inline-flex items-center gap-2 text-xs text-[#171D30] dark:text-[#F4F4F5] cursor-pointer"
                   >
                     <input
                       type="checkbox"
@@ -177,10 +177,10 @@ export const PasswordGeneratorView: React.FC<PasswordGeneratorViewProps> = ({
           <div className="space-y-6">
             <div className="space-y-3">
               <div className="flex items-center justify-between text-xs">
-                <label htmlFor="word-count-slider" className="font-medium text-[#171D30]">
+                <label htmlFor="word-count-slider" className="font-medium text-[#171D30] dark:text-[#F4F4F5]">
                   Word count
                 </label>
-                <span className="font-mono text-sm font-medium text-[#171D30] tabular-nums">
+                <span className="font-mono text-sm font-medium text-[#171D30] dark:text-[#F4F4F5] tabular-nums">
                   {options.wordCount}
                 </span>
               </div>
@@ -195,8 +195,8 @@ export const PasswordGeneratorView: React.FC<PasswordGeneratorViewProps> = ({
               />
             </div>
 
-            <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[#171D30]/10 pb-4">
-              <span className="text-xs font-medium text-[#171D30]">Separator</span>
+            <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[#171D30]/10 dark:border-white/12 pb-4">
+              <span className="text-xs font-medium text-[#171D30] dark:text-[#F4F4F5]">Separator</span>
               <div className="flex items-center gap-2">
                 {(['-', '.', '_', ' '] as const).map((sep) => (
                   <button
@@ -205,8 +205,8 @@ export const PasswordGeneratorView: React.FC<PasswordGeneratorViewProps> = ({
                     onClick={() => regenerate({ ...options, separator: sep })}
                     className={`rounded px-2.5 py-1 font-mono text-xs cursor-pointer ${
                       options.separator === sep
-                        ? 'bg-[#DEE3FF] text-[#171D30] font-medium'
-                        : 'text-[#5E657A] hover:text-[#171D30]'
+                        ? 'bg-[#DEE3FF] dark:bg-[#131620] text-[#171D30] dark:text-[#F4F4F5] font-medium'
+                        : 'text-[#5E657A] dark:text-[#A1A1AA] hover:text-[#171D30] dark:hover:text-[#F4F4F5]'
                     }`}
                   >
                     {sep === ' ' ? 'space' : sep}
@@ -216,7 +216,7 @@ export const PasswordGeneratorView: React.FC<PasswordGeneratorViewProps> = ({
             </div>
 
             <div className="flex flex-wrap items-center gap-6">
-              <label className="inline-flex items-center gap-2 text-xs text-[#171D30] cursor-pointer">
+              <label className="inline-flex items-center gap-2 text-xs text-[#171D30] dark:text-[#F4F4F5] cursor-pointer">
                 <input
                   type="checkbox"
                   checked={options.capitalizeWords}
@@ -225,7 +225,7 @@ export const PasswordGeneratorView: React.FC<PasswordGeneratorViewProps> = ({
                 />
                 <span>Capitalize words</span>
               </label>
-              <label className="inline-flex items-center gap-2 text-xs text-[#171D30] cursor-pointer">
+              <label className="inline-flex items-center gap-2 text-xs text-[#171D30] dark:text-[#F4F4F5] cursor-pointer">
                 <input
                   type="checkbox"
                   checked={options.includeNumberInPassphrase}
@@ -244,11 +244,11 @@ export const PasswordGeneratorView: React.FC<PasswordGeneratorViewProps> = ({
         )}
 
         {/* Footer actions */}
-        <div className="flex flex-wrap items-center justify-between gap-4 border-t border-[#171D30]/10 pt-5">
+        <div className="flex flex-wrap items-center justify-between gap-4 border-t border-[#171D30]/10 dark:border-white/12 pt-5">
           <button
             type="button"
             onClick={handleCopy}
-            className="inline-flex items-center gap-1.5 text-xs font-medium text-[#304DA8] hover:underline cursor-pointer"
+            className="inline-flex items-center gap-1.5 text-xs font-medium text-[#304DA8] dark:text-[#8FA6FF] hover:underline cursor-pointer"
           >
             {copied ? (
               <>
@@ -264,7 +264,7 @@ export const PasswordGeneratorView: React.FC<PasswordGeneratorViewProps> = ({
             <button
               type="button"
               onClick={() => onSaveToVault(generated)}
-              className="inline-flex items-center gap-2 rounded-lg bg-[#18213B] px-5 py-2.5 text-xs font-medium text-[#F6F7FA] hover:bg-[#304DA8] transition-colors cursor-pointer"
+              className="inline-flex items-center gap-2 rounded-lg bg-[#18213B] dark:bg-[#F4F4F5] px-5 py-2.5 text-xs font-medium text-[#F6F7FA] dark:text-[#060606] hover:bg-[#304DA8] dark:hover:bg-[#DEE3FF] transition-colors cursor-pointer"
             >
               <span>Save to vault</span>
               <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />

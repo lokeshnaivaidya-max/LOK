@@ -449,8 +449,8 @@ export const CredentialFormView: React.FC<CredentialFormViewProps> = ({
   };
 
   const underlineField =
-    'w-full bg-transparent border-b border-[#171D30]/20 pb-2 pt-1.5 text-sm text-[#171D30] placeholder:text-[#5E657A]/60 focus:border-[#304DA8] focus:outline-none transition-colors';
-  const labelClass = 'block text-[11px] font-medium text-[#5E657A]';
+    'w-full bg-transparent border-b border-[#171D30]/20 dark:border-white/20 pb-2 pt-1.5 text-sm text-[#171D30] dark:text-[#F4F4F5] placeholder:text-[#5E657A]/60 focus:border-[#304DA8] focus:outline-none transition-colors';
+  const labelClass = 'block text-[11px] font-medium text-[#5E657A] dark:text-[#A1A1AA]';
 
   const headingText = initialItem
     ? `Edit ${initialItem.title}.`
@@ -476,14 +476,14 @@ export const CredentialFormView: React.FC<CredentialFormViewProps> = ({
           animate={{ opacity: 1, y: 0 }}
           exit={reduce ? undefined : { opacity: 0, y: -4 }}
           transition={{ duration: 0.16, ease: 'easeOut' }}
-          className="absolute left-0 right-0 top-full z-30 mt-1 rounded-lg border border-[#171D30]/14 bg-[#FFFFFF] shadow-lg overflow-hidden"
+          className="absolute left-0 right-0 top-full z-30 mt-1 rounded-lg border border-[#171D30]/14 bg-[#FFFFFF] dark:bg-[#121214] shadow-lg overflow-hidden"
         >
           {ambiguousQuery && (
-            <div className="border-b border-[#171D30]/10 bg-[#F6F7FA] px-3 py-1.5 text-[10px] font-medium uppercase tracking-[0.1em] text-[#5E657A]">
+            <div className="border-b border-[#171D30]/10 dark:border-white/12 bg-[#F6F7FA] dark:bg-[#060606] px-3 py-1.5 text-[10px] font-medium uppercase tracking-[0.1em] text-[#5E657A] dark:text-[#A1A1AA]">
               Multiple matching services — choose one
             </div>
           )}
-          <div className="max-h-64 overflow-y-auto divide-y divide-[#171D30]/8">
+          <div className="max-h-64 overflow-y-auto divide-y divide-[#171D30]/8 dark:divide-white/10">
             {brandMatches.map((match, idx) => {
               const selected = idx === highlightedIdx;
               return (
@@ -498,21 +498,21 @@ export const CredentialFormView: React.FC<CredentialFormViewProps> = ({
                   }}
                   onMouseEnter={() => setHighlightedIdx(idx)}
                   className={`flex w-full items-center justify-between gap-3 px-3 py-2 text-left transition-colors cursor-pointer ${
-                    selected ? 'bg-[#DEE3FF]/65' : 'hover:bg-[#F6F7FA]'
+                    selected ? 'bg-[#DEE3FF]/65' : 'hover:bg-[#F6F7FA] dark:hover:bg-white/8'
                   }`}
                 >
                   <div className="flex items-center gap-2.5 min-w-0">
                     <BrandLogoMark brand={match.brand} size="sm" />
                     <div className="min-w-0">
-                      <div className="text-xs font-medium text-[#171D30] truncate">
+                      <div className="text-xs font-medium text-[#171D30] dark:text-[#F4F4F5] truncate">
                         {match.brand.displayName}
                       </div>
-                      <div className="text-[11px] font-mono text-[#5E657A] truncate">
+                      <div className="text-[11px] font-mono text-[#5E657A] dark:text-[#A1A1AA] truncate">
                         {match.brand.primaryDomain}
                       </div>
                     </div>
                   </div>
-                  <span className="shrink-0 text-[10px] text-[#5E657A]">
+                  <span className="shrink-0 text-[10px] text-[#5E657A] dark:text-[#A1A1AA]">
                     {match.brand.category}
                   </span>
                 </button>
@@ -531,13 +531,13 @@ export const CredentialFormView: React.FC<CredentialFormViewProps> = ({
       : `monogram:${title.slice(0, 2).toUpperCase() || category}`;
 
   return (
-    <div className="h-full overflow-y-auto bg-[#FFFFFF] px-6 py-7 sm:px-12">
+    <div className="h-full overflow-y-auto bg-[#FFFFFF] dark:bg-[#121214] px-6 py-7 sm:px-12">
       <div className="mx-auto max-w-2xl space-y-7">
         {/* Breadcrumb */}
         <button
           type="button"
           onClick={onCancel}
-          className="inline-flex items-center gap-1.5 text-xs text-[#5E657A] hover:text-[#171D30] transition-colors cursor-pointer"
+          className="inline-flex items-center gap-1.5 text-xs text-[#5E657A] dark:text-[#A1A1AA] hover:text-[#171D30] dark:hover:text-[#F4F4F5] transition-colors cursor-pointer"
         >
           <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
           <span>
@@ -570,10 +570,10 @@ export const CredentialFormView: React.FC<CredentialFormViewProps> = ({
               </AnimatePresence>
 
               <div className="min-w-0">
-                <h1 className="font-serif text-3xl sm:text-[2.55rem] leading-[1.06] text-[#171D30] truncate">
+                <h1 className="font-serif text-3xl sm:text-[2.55rem] leading-[1.06] text-[#171D30] dark:text-[#F4F4F5] truncate">
                   {headingText}
                 </h1>
-                <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-[#5E657A]">
+                <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-[#5E657A] dark:text-[#A1A1AA]">
                   <span>
                     {customLogoDataUrl
                       ? 'Custom uploaded logo · Encrypted locally'
@@ -587,14 +587,14 @@ export const CredentialFormView: React.FC<CredentialFormViewProps> = ({
                   <button
                     type="button"
                     onClick={() => setCatalogOpen((v) => !v)}
-                    className="text-[#304DA8] hover:underline cursor-pointer"
+                    className="text-[#304DA8] dark:text-[#8FA6FF] hover:underline cursor-pointer"
                   >
                     {catalogOpen ? 'Close catalog' : `Browse brands (${BRAND_CATALOG.length})`}
                   </button>
                   <button
                     type="button"
                     onClick={() => fileInputRef.current?.click()}
-                    className="inline-flex items-center gap-1 text-[#304DA8] hover:underline cursor-pointer"
+                    className="inline-flex items-center gap-1 text-[#304DA8] dark:text-[#8FA6FF] hover:underline cursor-pointer"
                   >
                     <ImagePlus className="h-3 w-3" aria-hidden="true" />
                     <span>Upload logo</span>
@@ -606,7 +606,7 @@ export const CredentialFormView: React.FC<CredentialFormViewProps> = ({
                         setBrandId(undefined);
                         setCustomLogoDataUrl(undefined);
                       }}
-                      className="inline-flex items-center gap-1 text-[#5E657A] hover:text-[#171D30] cursor-pointer"
+                      className="inline-flex items-center gap-1 text-[#5E657A] dark:text-[#A1A1AA] hover:text-[#171D30] dark:hover:text-[#F4F4F5] cursor-pointer"
                     >
                       <RotateCcw className="h-3 w-3" aria-hidden="true" />
                       <span>Use monogram</span>
@@ -634,7 +634,7 @@ export const CredentialFormView: React.FC<CredentialFormViewProps> = ({
                 animate={{ opacity: 1, height: 'auto' }}
                 exit={reduce ? undefined : { opacity: 0, height: 0 }}
                 transition={{ duration: 0.2 }}
-                className="overflow-hidden border-t border-b border-[#171D30]/12 py-4 space-y-3"
+                className="overflow-hidden border-t border-b border-[#171D30]/12 dark:border-white/14 py-4 space-y-3"
               >
                 <div className="flex flex-wrap items-center justify-between gap-3">
                   <input
@@ -642,13 +642,13 @@ export const CredentialFormView: React.FC<CredentialFormViewProps> = ({
                     value={catalogFilter}
                     onChange={(e) => setCatalogFilter(e.target.value)}
                     placeholder="Filter verified services (Gemini, ChatGPT, SBI, HDFC, GitHub...)"
-                    className="flex-1 min-w-[200px] bg-transparent border-b border-[#171D30]/18 pb-1.5 text-xs text-[#171D30] placeholder:text-[#5E657A]/70 focus:border-[#304DA8] focus:outline-none"
+                    className="flex-1 min-w-[200px] bg-transparent border-b border-[#171D30]/18 pb-1.5 text-xs text-[#171D30] dark:text-[#F4F4F5] placeholder:text-[#5E657A]/70 focus:border-[#304DA8] focus:outline-none"
                   />
                   <select
                     aria-label="Filter by brand category"
                     value={catalogCategory}
                     onChange={(e) => setCatalogCategory(e.target.value as 'All' | BrandCategory)}
-                    className="bg-transparent border-b border-[#171D30]/18 pb-1.5 text-xs text-[#171D30] focus:outline-none cursor-pointer"
+                    className="bg-transparent border-b border-[#171D30]/18 pb-1.5 text-xs text-[#171D30] dark:text-[#F4F4F5] focus:outline-none cursor-pointer"
                   >
                     <option value="All">All categories ({BRAND_CATALOG.length})</option>
                     {BRAND_CATEGORIES.map((cat) => (
@@ -661,7 +661,7 @@ export const CredentialFormView: React.FC<CredentialFormViewProps> = ({
                     type="button"
                     onClick={() => setCatalogOpen(false)}
                     aria-label="Close brand catalog"
-                    className="text-[#5E657A] hover:text-[#171D30] cursor-pointer"
+                    className="text-[#5E657A] dark:text-[#A1A1AA] hover:text-[#171D30] dark:hover:text-[#F4F4F5] cursor-pointer"
                   >
                     <X className="h-4 w-4" aria-hidden="true" />
                   </button>
@@ -674,27 +674,27 @@ export const CredentialFormView: React.FC<CredentialFormViewProps> = ({
                       onClick={() => applyBrandSelection(brand, !title.trim())}
                       className={`flex items-center gap-2 rounded-md px-2 py-1.5 text-left text-xs transition-colors cursor-pointer ${
                         brandId === brand.id
-                          ? 'bg-[#DEE3FF]/75 text-[#171D30] font-medium'
-                          : 'hover:bg-[#F6F7FA] text-[#171D30]'
+                          ? 'bg-[#DEE3FF]/75 dark:bg-[#1A2033] text-[#171D30] dark:text-[#F4F4F5] font-medium'
+                          : 'hover:bg-[#F6F7FA] dark:hover:bg-white/8 text-[#171D30] dark:text-[#F4F4F5]'
                       }`}
                     >
                       <BrandLogoMark brand={brand} size="sm" />
                       <div className="min-w-0 flex-1">
                         <div className="truncate">{brand.displayName}</div>
-                        <div className="text-[10px] font-mono text-[#5E657A] truncate">
+                        <div className="text-[10px] font-mono text-[#5E657A] dark:text-[#A1A1AA] truncate">
                           {brand.primaryDomain}
                         </div>
                       </div>
                     </button>
                   ))}
                   {catalogList.length === 0 && (
-                    <div className="col-span-full py-6 text-center text-xs text-[#5E657A]">
+                    <div className="col-span-full py-6 text-center text-xs text-[#5E657A] dark:text-[#A1A1AA]">
                       No verified brand matches "{catalogFilter}". Close catalog to use a neutral monogram or upload your own PNG/JPEG/WebP logo.
                     </div>
                   )}
                 </div>
                 {!catalogFilter.trim() && catalogCategory === 'All' && (
-                  <p className="text-[10px] text-[#5E657A]">
+                  <p className="text-[10px] text-[#5E657A] dark:text-[#A1A1AA]">
                     Showing 96 of {BRAND_CATALOG.length} verified services — search or pick a category above to view all.
                   </p>
                 )}
@@ -703,7 +703,7 @@ export const CredentialFormView: React.FC<CredentialFormViewProps> = ({
           </AnimatePresence>
 
           {/* Horizontal underline tabs */}
-          <div className="flex flex-wrap items-center gap-6 border-b border-[#171D30]/12">
+          <div className="flex flex-wrap items-center gap-6 border-b border-[#171D30]/12 dark:border-white/14">
             {TABS.map((t) => {
               const active = activeTab === t.id;
               return (
@@ -713,8 +713,8 @@ export const CredentialFormView: React.FC<CredentialFormViewProps> = ({
                   onClick={() => selectTab(t.id)}
                   className={`pb-2.5 text-xs transition-colors -mb-px cursor-pointer ${
                     active
-                      ? 'border-b-2 border-[#18213B] font-medium text-[#171D30]'
-                      : 'text-[#5E657A] hover:text-[#171D30]'
+                      ? 'border-b-2 border-[#18213B] font-medium text-[#171D30] dark:text-[#F4F4F5]'
+                      : 'text-[#5E657A] dark:text-[#A1A1AA] hover:text-[#171D30] dark:hover:text-[#F4F4F5]'
                   }`}
                 >
                   {t.label}
@@ -769,7 +769,7 @@ export const CredentialFormView: React.FC<CredentialFormViewProps> = ({
                           setWebsiteUrl(activeBrand.primaryDomain);
                           setAutoFilledDomain(activeBrand.primaryDomain);
                         }}
-                        className="text-[11px] font-medium text-[#304DA8] hover:underline cursor-pointer"
+                        className="text-[11px] font-medium text-[#304DA8] dark:text-[#8FA6FF] hover:underline cursor-pointer"
                       >
                         Use {activeBrand.primaryDomain}
                       </button>
@@ -808,7 +808,7 @@ export const CredentialFormView: React.FC<CredentialFormViewProps> = ({
                     <label htmlFor="form-password" className={labelClass}>
                       Password
                     </label>
-                    <div className="flex items-center gap-2 text-[11px] font-medium text-[#304DA8]">
+                    <div className="flex items-center gap-2 text-[11px] font-medium text-[#304DA8] dark:text-[#8FA6FF]">
                       <button
                         type="button"
                         onClick={() => setShowLoginPassword((v) => !v)}
@@ -816,7 +816,7 @@ export const CredentialFormView: React.FC<CredentialFormViewProps> = ({
                       >
                         {showLoginPassword ? 'Hide' : 'Show'}
                       </button>
-                      <span className="text-[#5E657A]" aria-hidden="true">
+                      <span className="text-[#5E657A] dark:text-[#A1A1AA]" aria-hidden="true">
                         ·
                       </span>
                       <button
@@ -890,7 +890,7 @@ export const CredentialFormView: React.FC<CredentialFormViewProps> = ({
                   <label htmlFor="api-key-val" className={labelClass}>
                     API key
                   </label>
-                  <div className="flex items-center gap-2 text-[11px] font-medium text-[#304DA8]">
+                  <div className="flex items-center gap-2 text-[11px] font-medium text-[#304DA8] dark:text-[#8FA6FF]">
                     <button
                       type="button"
                       onClick={() => setShowApiKey((v) => !v)}
@@ -898,7 +898,7 @@ export const CredentialFormView: React.FC<CredentialFormViewProps> = ({
                     >
                       {showApiKey ? 'Hide' : 'Show'}
                     </button>
-                    <span className="text-[#5E657A]">·</span>
+                    <span className="text-[#5E657A] dark:text-[#A1A1AA]">·</span>
                     <button
                       type="button"
                       onClick={handleCopyInlineKey}
@@ -1351,7 +1351,7 @@ export const CredentialFormView: React.FC<CredentialFormViewProps> = ({
                     }
                     className={`col-span-5 ${underlineField} font-mono text-xs`}
                   />
-                  <label className="col-span-2 flex items-center gap-1.5 text-[11px] text-[#5E657A] pb-2 cursor-pointer">
+                  <label className="col-span-2 flex items-center gap-1.5 text-[11px] text-[#5E657A] dark:text-[#A1A1AA] pb-2 cursor-pointer">
                     <input
                       type="checkbox"
                       checked={field.sensitive}
@@ -1372,7 +1372,7 @@ export const CredentialFormView: React.FC<CredentialFormViewProps> = ({
                       setCustomFields((prev) => prev.filter((_, i) => i !== idx))
                     }
                     aria-label="Remove custom field"
-                    className="col-span-1 pb-2 text-[#5E657A] hover:text-[#B94A48] cursor-pointer"
+                    className="col-span-1 pb-2 text-[#5E657A] dark:text-[#A1A1AA] hover:text-[#B94A48] cursor-pointer"
                   >
                     <Trash2 className="h-3.5 w-3.5" />
                   </button>
@@ -1382,7 +1382,7 @@ export const CredentialFormView: React.FC<CredentialFormViewProps> = ({
           )}
 
           {/* Action Footer */}
-          <div className="flex flex-wrap items-center justify-between gap-4 border-t border-[#171D30]/10 pt-5">
+          <div className="flex flex-wrap items-center justify-between gap-4 border-t border-[#171D30]/10 dark:border-white/12 pt-5">
             <button
               type="button"
               onClick={() =>
@@ -1396,7 +1396,7 @@ export const CredentialFormView: React.FC<CredentialFormViewProps> = ({
                   },
                 ])
               }
-              className="inline-flex items-center gap-1.5 text-xs font-medium text-[#304DA8] hover:underline cursor-pointer"
+              className="inline-flex items-center gap-1.5 text-xs font-medium text-[#304DA8] dark:text-[#8FA6FF] hover:underline cursor-pointer"
             >
               <Plus className="h-3.5 w-3.5" aria-hidden="true" />
               <span>Add a custom field</span>
@@ -1406,14 +1406,14 @@ export const CredentialFormView: React.FC<CredentialFormViewProps> = ({
               <button
                 type="button"
                 onClick={onCancel}
-                className="text-xs font-medium text-[#5E657A] hover:text-[#171D30] cursor-pointer"
+                className="text-xs font-medium text-[#5E657A] dark:text-[#A1A1AA] hover:text-[#171D30] dark:hover:text-[#F4F4F5] cursor-pointer"
               >
                 Cancel
               </button>
               <button
                 type="submit"
                 disabled={saving}
-                className="inline-flex items-center gap-2 rounded-lg bg-[#18213B] px-5 py-2.5 text-xs font-medium text-[#F6F7FA] hover:bg-[#304DA8] transition-colors disabled:opacity-60 cursor-pointer"
+                className="inline-flex items-center gap-2 rounded-lg bg-[#18213B] dark:bg-[#F4F4F5] px-5 py-2.5 text-xs font-medium text-[#F6F7FA] dark:text-[#060606] hover:bg-[#304DA8] dark:hover:bg-[#DEE3FF] transition-colors disabled:opacity-60 cursor-pointer"
               >
                 <span>
                   {saving

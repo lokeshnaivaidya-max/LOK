@@ -80,23 +80,23 @@ const LegalArticleLayout: React.FC<{
     <div className="grid grid-cols-1 gap-12 lg:grid-cols-12">
       {/* Main editorial column */}
       <div className="lg:col-span-8 space-y-10">
-        <header className="space-y-4 border-b border-[#171D30]/12 pb-8">
-          <p className="text-[11px] font-medium tracking-[0.16em] uppercase text-[#304DA8]">
+        <header className="space-y-4 border-b border-[#171D30]/12 dark:border-white/14 pb-8">
+          <p className="text-[11px] font-medium tracking-[0.16em] uppercase text-[#304DA8] dark:text-[#8FA6FF]">
             {doc.kicker}
           </p>
           <h1 className="font-serif text-4xl sm:text-5xl leading-[0.98] tracking-[-0.02em]">
             {doc.title}
           </h1>
           <OrangeUnderlineSVG className="w-36" />
-          <p className="text-[15px] leading-relaxed text-[#5E657A]">{doc.subtitle}</p>
-          <div className="flex flex-wrap items-center gap-x-4 gap-y-1 pt-1 text-xs text-[#5E657A]">
+          <p className="text-[15px] leading-relaxed text-[#5E657A] dark:text-[#A1A1AA]">{doc.subtitle}</p>
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-1 pt-1 text-xs text-[#5E657A] dark:text-[#A1A1AA]">
             <span>
-              Effective: <strong className="font-medium text-[#171D30]">{doc.effectiveDate}</strong>
+              Effective: <strong className="font-medium text-[#171D30] dark:text-[#F4F4F5]">{doc.effectiveDate}</strong>
             </span>
             <span aria-hidden="true">·</span>
             <span>
               Last updated:{' '}
-              <strong className="font-medium text-[#171D30]">{doc.lastUpdated}</strong>
+              <strong className="font-medium text-[#171D30] dark:text-[#F4F4F5]">{doc.lastUpdated}</strong>
             </span>
             <span aria-hidden="true">·</span>
             <span className="font-mono text-[11px]">lok-snowy.vercel.app</span>
@@ -106,9 +106,9 @@ const LegalArticleLayout: React.FC<{
         {/* Mobile inline Table of Contents */}
         <nav
           aria-label="Table of contents"
-          className="lg:hidden border-b border-[#171D30]/10 pb-6 space-y-2.5"
+          className="lg:hidden border-b border-[#171D30]/10 dark:border-white/12 pb-6 space-y-2.5"
         >
-          <p className="text-[11px] font-semibold tracking-[0.12em] uppercase text-[#5E657A]">
+          <p className="text-[11px] font-semibold tracking-[0.12em] uppercase text-[#5E657A] dark:text-[#A1A1AA]">
             Contents
           </p>
           <ol className="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-1.5 text-xs">
@@ -117,9 +117,9 @@ const LegalArticleLayout: React.FC<{
                 <button
                   type="button"
                   onClick={() => scrollToSection(sec.id)}
-                  className="text-left text-[#171D30]/80 hover:text-[#304DA8] cursor-pointer"
+                  className="text-left text-[#171D30]/80 dark:text-[#D4D4D8] hover:text-[#304DA8] dark:hover:text-[#8FA6FF] cursor-pointer"
                 >
-                  <span className="font-mono text-[11px] text-[#5E657A] mr-1.5">
+                  <span className="font-mono text-[11px] text-[#5E657A] dark:text-[#A1A1AA] mr-1.5">
                     {sec.number}.
                   </span>
                   {sec.title}
@@ -130,12 +130,12 @@ const LegalArticleLayout: React.FC<{
         </nav>
 
         {/* Numbered sections separated strictly by hairline dividers */}
-        <section className="divide-y divide-[#171D30]/10">
+        <section className="divide-y divide-[#171D30]/10 dark:divide-white/12">
           {doc.sections.map((sec) => (
             <div key={sec.id} id={sec.id} className="py-7 first:pt-2 space-y-3 scroll-mt-8">
               <div className="flex items-baseline gap-3">
-                <span className="font-mono text-xs text-[#304DA8] shrink-0">{sec.number}</span>
-                <h2 className="font-serif text-2xl sm:text-[1.75rem] leading-snug text-[#171D30]">
+                <span className="font-mono text-xs text-[#304DA8] dark:text-[#8FA6FF] shrink-0">{sec.number}</span>
+                <h2 className="font-serif text-2xl sm:text-[1.75rem] leading-snug text-[#171D30] dark:text-[#F4F4F5]">
                   {sec.title}
                 </h2>
               </div>
@@ -149,16 +149,16 @@ const LegalArticleLayout: React.FC<{
         </section>
 
         {/* Jurisdiction & legal review note */}
-        <div className="border-t border-[#171D30]/15 pt-6 space-y-3">
-          <p className="text-xs leading-relaxed text-[#5E657A]">{doc.legalReviewNote}</p>
+        <div className="border-t border-[#171D30]/15 dark:border-white/16 pt-6 space-y-3">
+          <p className="text-xs leading-relaxed text-[#5E657A] dark:text-[#A1A1AA]">{doc.legalReviewNote}</p>
           <div className="flex flex-wrap items-center gap-5 text-xs">
             <a
               href="mailto:lokvaultsafe@gmail.com"
-              className="font-mono text-[#304DA8] hover:underline"
+              className="font-mono text-[#304DA8] dark:text-[#8FA6FF] hover:underline"
             >
               lokvaultsafe@gmail.com
             </a>
-            <span aria-hidden="true" className="text-[#5E657A]">
+            <span aria-hidden="true" className="text-[#5E657A] dark:text-[#A1A1AA]">
               ·
             </span>
             <a
@@ -168,11 +168,11 @@ const LegalArticleLayout: React.FC<{
                 e.preventDefault();
                 onNavigate('/help');
               }}
-              className="text-[#304DA8] hover:underline cursor-pointer"
+              className="text-[#304DA8] dark:text-[#8FA6FF] hover:underline cursor-pointer"
             >
               Help Center
             </a>
-            <span aria-hidden="true" className="text-[#5E657A]">
+            <span aria-hidden="true" className="text-[#5E657A] dark:text-[#A1A1AA]">
               ·
             </span>
             <a
@@ -182,11 +182,11 @@ const LegalArticleLayout: React.FC<{
                 e.preventDefault();
                 onNavigate('/contact');
               }}
-              className="text-[#304DA8] hover:underline cursor-pointer"
+              className="text-[#304DA8] dark:text-[#8FA6FF] hover:underline cursor-pointer"
             >
               Support &amp; Contact
             </a>
-            <span aria-hidden="true" className="text-[#5E657A]">
+            <span aria-hidden="true" className="text-[#5E657A] dark:text-[#A1A1AA]">
               ·
             </span>
             <a
@@ -196,7 +196,7 @@ const LegalArticleLayout: React.FC<{
                 e.preventDefault();
                 onNavigate('/');
               }}
-              className="text-[#171D30] hover:text-[#304DA8] cursor-pointer"
+              className="text-[#171D30] dark:text-[#F4F4F5] hover:text-[#304DA8] dark:hover:text-[#8FA6FF] cursor-pointer"
             >
               Back to LOK
             </a>
@@ -206,8 +206,8 @@ const LegalArticleLayout: React.FC<{
 
       {/* Desktop sticky Table of Contents */}
       <aside className="hidden lg:block lg:col-span-4">
-        <div className="sticky top-10 border-t border-[#171D30]/12 pt-5 space-y-4">
-          <p className="text-[11px] font-semibold tracking-[0.14em] uppercase text-[#5E657A]">
+        <div className="sticky top-10 border-t border-[#171D30]/12 dark:border-white/14 pt-5 space-y-4">
+          <p className="text-[11px] font-semibold tracking-[0.14em] uppercase text-[#5E657A] dark:text-[#A1A1AA]">
             Contents
           </p>
           <nav aria-label="Document sections" className="space-y-1.5">
@@ -216,7 +216,7 @@ const LegalArticleLayout: React.FC<{
                 key={sec.id}
                 type="button"
                 onClick={() => scrollToSection(sec.id)}
-                className="flex w-full items-baseline gap-2.5 py-1 text-left text-xs text-[#5E657A] hover:text-[#304DA8] transition-colors cursor-pointer"
+                className="flex w-full items-baseline gap-2.5 py-1 text-left text-xs text-[#5E657A] dark:text-[#A1A1AA] hover:text-[#304DA8] dark:hover:text-[#8FA6FF] transition-colors cursor-pointer"
               >
                 <span className="font-mono text-[10px] shrink-0">{sec.number}</span>
                 <span className="truncate">{sec.title}</span>
@@ -224,9 +224,9 @@ const LegalArticleLayout: React.FC<{
             ))}
           </nav>
 
-          <div className="border-t border-[#171D30]/10 pt-4 space-y-1.5 text-xs text-[#5E657A]">
+          <div className="border-t border-[#171D30]/10 dark:border-white/12 pt-4 space-y-1.5 text-xs text-[#5E657A] dark:text-[#A1A1AA]">
             <div>Related policies</div>
-            <div className="flex flex-col items-start gap-1 text-[#304DA8]">
+            <div className="flex flex-col items-start gap-1 text-[#304DA8] dark:text-[#8FA6FF]">
               {[
                 { to: '/terms', label: 'Terms of Use' },
                 { to: '/privacy', label: 'Privacy Policy' },
@@ -278,7 +278,7 @@ export const LegalPageView: React.FC<LegalPageViewProps> = ({
   };
 
   return (
-    <div className="min-h-screen bg-[#F6F7FA] text-[#171D30] flex flex-col">
+    <div className="min-h-screen bg-[#F6F7FA] dark:bg-[#060606] text-[#171D30] dark:text-[#F4F4F5] flex flex-col">
       {/* Minimal unboxed top bar */}
       <header className="mx-auto flex w-full max-w-6xl items-center justify-between px-6 pt-7 pb-4 lg:px-8">
         <div className="flex items-center gap-5">
@@ -301,7 +301,7 @@ export const LegalPageView: React.FC<LegalPageViewProps> = ({
               e.preventDefault();
               onNavigate('/');
             }}
-            className="inline-flex items-center gap-1.5 text-xs text-[#5E657A] hover:text-[#171D30] transition-colors cursor-pointer"
+            className="inline-flex items-center gap-1.5 text-xs text-[#5E657A] dark:text-[#A1A1AA] hover:text-[#171D30] dark:hover:text-[#F4F4F5] transition-colors cursor-pointer"
           >
             <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
             <span>Back to LOK</span>
@@ -315,7 +315,7 @@ export const LegalPageView: React.FC<LegalPageViewProps> = ({
             e.preventDefault();
             onNavigate(isAuthenticated ? '/vault' : '/auth');
           }}
-          className="inline-flex items-center gap-1.5 text-xs font-medium text-[#304DA8] hover:text-[#18213B] transition-colors cursor-pointer"
+          className="inline-flex items-center gap-1.5 text-xs font-medium text-[#304DA8] dark:text-[#8FA6FF] hover:text-[#18213B] dark:hover:text-[#F4F4F5] transition-colors cursor-pointer"
         >
           <span>{isAuthenticated ? 'Open vault' : 'Sign in'}</span>
           <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
@@ -343,82 +343,82 @@ export const LegalPageView: React.FC<LegalPageViewProps> = ({
 
           {kind === 'cookies' && (
             <div className="max-w-3xl space-y-12">
-              <header className="space-y-4 border-b border-[#171D30]/12 pb-8">
-                <p className="text-[11px] font-medium tracking-[0.16em] uppercase text-[#304DA8]">
+              <header className="space-y-4 border-b border-[#171D30]/12 dark:border-white/14 pb-8">
+                <p className="text-[11px] font-medium tracking-[0.16em] uppercase text-[#304DA8] dark:text-[#8FA6FF]">
                   COOKIE POLICY & BROWSER STORAGE
                 </p>
                 <h1 className="font-serif text-4xl sm:text-5xl leading-[0.98] tracking-[-0.02em]">
                   Transparent browser storage.
                 </h1>
                 <OrangeUnderlineSVG className="w-36" />
-                <p className="text-[15px] leading-relaxed text-[#5E657A]">
+                <p className="text-[15px] leading-relaxed text-[#5E657A] dark:text-[#A1A1AA]">
                   What LOK actually stores inside your browser—and the advertising and tracking
                   cookies it refuses to load.
                 </p>
-                <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-[#5E657A]">
+                <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-[#5E657A] dark:text-[#A1A1AA]">
                   <span>
-                    Effective: <strong className="font-medium text-[#171D30]">{LEGAL_EFFECTIVE_DATE}</strong>
+                    Effective: <strong className="font-medium text-[#171D30] dark:text-[#F4F4F5]">{LEGAL_EFFECTIVE_DATE}</strong>
                   </span>
                   <span aria-hidden="true">·</span>
                   <span>
-                    Last updated: <strong className="font-medium text-[#171D30]">{LEGAL_UPDATED_DATE}</strong>
+                    Last updated: <strong className="font-medium text-[#171D30] dark:text-[#F4F4F5]">{LEGAL_UPDATED_DATE}</strong>
                   </span>
                 </div>
               </header>
 
               <section className="space-y-8 text-[15px] leading-relaxed text-[#171D30]/88">
-                <div className="space-y-2 border-b border-[#171D30]/10 pb-6">
-                  <h2 className="font-serif text-2xl text-[#171D30]">
+                <div className="space-y-2 border-b border-[#171D30]/10 dark:border-white/12 pb-6">
+                  <h2 className="font-serif text-2xl text-[#171D30] dark:text-[#F4F4F5]">
                     01. Essential Authentication, Security & Preferences
                   </h2>
-                  <p className="text-sm text-[#5E657A]">
+                  <p className="text-sm text-[#5E657A] dark:text-[#A1A1AA]">
                     LOK runs no third-party analytics SDKs, behavioral beacons, or advertising
                     cookies. Browser storage is confined strictly to Supabase OAuth/PKCE session
                     tokens, theme state, and your consent choices.
                   </p>
                 </div>
 
-                <div className="divide-y divide-[#171D30]/10 border-t border-b border-[#171D30]/10 text-xs">
-                  <div className="grid grid-cols-12 gap-3 py-3.5 font-medium text-[#5E657A]">
+                <div className="divide-y divide-[#171D30]/10 dark:divide-white/12 border-t border-b border-[#171D30]/10 dark:border-white/12 text-xs">
+                  <div className="grid grid-cols-12 gap-3 py-3.5 font-medium text-[#5E657A] dark:text-[#A1A1AA]">
                     <div className="col-span-4">Storage key</div>
                     <div className="col-span-3">Category</div>
                     <div className="col-span-5">Purpose</div>
                   </div>
                   <div className="grid grid-cols-12 gap-3 py-3.5">
-                    <div className="col-span-4 font-mono text-[#171D30] break-all">sb-*-auth-token</div>
-                    <div className="col-span-3 text-[#304DA8]">Strictly necessary</div>
-                    <div className="col-span-5 text-[#5E657A]">
+                    <div className="col-span-4 font-mono text-[#171D30] dark:text-[#F4F4F5] break-all">sb-*-auth-token</div>
+                    <div className="col-span-3 text-[#304DA8] dark:text-[#8FA6FF]">Strictly necessary</div>
+                    <div className="col-span-5 text-[#5E657A] dark:text-[#A1A1AA]">
                       Supabase PKCE OAuth verifier and active user authentication session.
                     </div>
                   </div>
                   <div className="grid grid-cols-12 gap-3 py-3.5">
-                    <div className="col-span-4 font-mono text-[#171D30]">lok-theme-preference</div>
-                    <div className="col-span-3 text-[#304DA8]">Strictly necessary</div>
-                    <div className="col-span-5 text-[#5E657A]">
+                    <div className="col-span-4 font-mono text-[#171D30] dark:text-[#F4F4F5]">lok-theme-preference</div>
+                    <div className="col-span-3 text-[#304DA8] dark:text-[#8FA6FF]">Strictly necessary</div>
+                    <div className="col-span-5 text-[#5E657A] dark:text-[#A1A1AA]">
                       Prevents flash of unstyled theme on page reload.
                     </div>
                   </div>
                   <div className="grid grid-cols-12 gap-3 py-3.5">
-                    <div className="col-span-4 font-mono text-[#171D30]">lok-cookie-consent-v1</div>
-                    <div className="col-span-3 text-[#304DA8]">Strictly necessary</div>
-                    <div className="col-span-5 text-[#5E657A]">
+                    <div className="col-span-4 font-mono text-[#171D30] dark:text-[#F4F4F5]">lok-cookie-consent-v1</div>
+                    <div className="col-span-3 text-[#304DA8] dark:text-[#8FA6FF]">Strictly necessary</div>
+                    <div className="col-span-5 text-[#5E657A] dark:text-[#A1A1AA]">
                       Records your consent choices below.
                     </div>
                   </div>
                   <div className="grid grid-cols-12 gap-3 py-3.5">
-                    <div className="col-span-4 font-mono text-[#171D30]">lok-optional-ui-pref</div>
-                    <div className="col-span-3 text-[#171D30]">Functional</div>
-                    <div className="col-span-5 text-[#5E657A]">
+                    <div className="col-span-4 font-mono text-[#171D30] dark:text-[#F4F4F5]">lok-optional-ui-pref</div>
+                    <div className="col-span-3 text-[#171D30] dark:text-[#F4F4F5]">Functional</div>
+                    <div className="col-span-5 text-[#5E657A] dark:text-[#A1A1AA]">
                       Optional local UI convenience preference (only saved if opted in).
                     </div>
                   </div>
                 </div>
 
                 <div className="space-y-3 pt-2">
-                  <h2 className="font-serif text-3xl text-[#171D30]">
+                  <h2 className="font-serif text-3xl text-[#171D30] dark:text-[#F4F4F5]">
                     02. Manage your preferences
                   </h2>
-                  <p className="text-sm text-[#5E657A]">
+                  <p className="text-sm text-[#5E657A] dark:text-[#A1A1AA]">
                     Optional analytics and marketing cookies are not implemented on LOK. Updating
                     functional storage never signs you out or touches PKCE OAuth verification keys.
                   </p>
@@ -434,31 +434,31 @@ export const LegalPageView: React.FC<LegalPageViewProps> = ({
           {kind === 'security' && (
             <div className="grid grid-cols-1 gap-12 lg:grid-cols-12">
               <div className="lg:col-span-8 space-y-10">
-                <header className="space-y-4 border-b border-[#171D30]/12 pb-8">
-                  <p className="text-[11px] font-medium tracking-[0.16em] uppercase text-[#304DA8]">
+                <header className="space-y-4 border-b border-[#171D30]/12 dark:border-white/14 pb-8">
+                  <p className="text-[11px] font-medium tracking-[0.16em] uppercase text-[#304DA8] dark:text-[#8FA6FF]">
                     SECURITY ARCHITECTURE
                   </p>
                   <h1 className="font-serif text-4xl sm:text-5xl leading-[0.98] tracking-[-0.02em]">
                     Designed around browser-side trust boundaries.
                   </h1>
                   <OrangeUnderlineSVG className="w-36" />
-                  <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-[#5E657A]">
+                  <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-[#5E657A] dark:text-[#A1A1AA]">
                     <span>
-                      Effective: <strong className="font-medium text-[#171D30]">{LEGAL_EFFECTIVE_DATE}</strong>
+                      Effective: <strong className="font-medium text-[#171D30] dark:text-[#F4F4F5]">{LEGAL_EFFECTIVE_DATE}</strong>
                     </span>
                     <span aria-hidden="true">·</span>
                     <span>
-                      Last updated: <strong className="font-medium text-[#171D30]">{LEGAL_UPDATED_DATE}</strong>
+                      Last updated: <strong className="font-medium text-[#171D30] dark:text-[#F4F4F5]">{LEGAL_UPDATED_DATE}</strong>
                     </span>
                   </div>
                 </header>
 
-                <section className="divide-y divide-[#171D30]/10">
+                <section className="divide-y divide-[#171D30]/10 dark:divide-white/12">
                   {SecuritySections.map((sec) => (
                     <div key={sec.id} id={sec.id} className="py-7 first:pt-2 space-y-3 scroll-mt-8">
                       <div className="flex items-baseline gap-3">
-                        <span className="font-mono text-xs text-[#304DA8]">{sec.number}</span>
-                        <h2 className="font-serif text-2xl sm:text-[1.75rem] text-[#171D30]">
+                        <span className="font-mono text-xs text-[#304DA8] dark:text-[#8FA6FF]">{sec.number}</span>
+                        <h2 className="font-serif text-2xl sm:text-[1.75rem] text-[#171D30] dark:text-[#F4F4F5]">
                           {sec.title}
                         </h2>
                       </div>
@@ -471,8 +471,8 @@ export const LegalPageView: React.FC<LegalPageViewProps> = ({
               </div>
 
               <aside className="hidden lg:block lg:col-span-4">
-                <div className="sticky top-10 border-t border-[#171D30]/12 pt-5 space-y-4">
-                  <p className="text-[11px] font-semibold tracking-[0.14em] uppercase text-[#5E657A]">
+                <div className="sticky top-10 border-t border-[#171D30]/12 dark:border-white/14 pt-5 space-y-4">
+                  <p className="text-[11px] font-semibold tracking-[0.14em] uppercase text-[#5E657A] dark:text-[#A1A1AA]">
                     Contents
                   </p>
                   <nav className="space-y-1.5">
@@ -483,7 +483,7 @@ export const LegalPageView: React.FC<LegalPageViewProps> = ({
                         onClick={() =>
                           document.getElementById(sec.id)?.scrollIntoView({ behavior: 'smooth' })
                         }
-                        className="flex w-full items-baseline gap-2.5 py-1 text-left text-xs text-[#5E657A] hover:text-[#304DA8] cursor-pointer"
+                        className="flex w-full items-baseline gap-2.5 py-1 text-left text-xs text-[#5E657A] dark:text-[#A1A1AA] hover:text-[#304DA8] dark:hover:text-[#8FA6FF] cursor-pointer"
                       >
                         <span className="font-mono text-[10px]">{sec.number}</span>
                         <span>{sec.title}</span>
@@ -497,8 +497,8 @@ export const LegalPageView: React.FC<LegalPageViewProps> = ({
 
           {kind === 'contact' && (
             <div className="max-w-3xl space-y-12">
-              <header className="space-y-4 border-b border-[#171D30]/12 pb-8">
-                <p className="text-[11px] font-medium tracking-[0.16em] uppercase text-[#304DA8]">
+              <header className="space-y-4 border-b border-[#171D30]/12 dark:border-white/14 pb-8">
+                <p className="text-[11px] font-medium tracking-[0.16em] uppercase text-[#304DA8] dark:text-[#8FA6FF]">
                   SUPPORT & CONTACT
                 </p>
                 <h1 className="font-serif text-5xl sm:text-6xl leading-[0.96] tracking-[-0.02em]">
@@ -508,18 +508,18 @@ export const LegalPageView: React.FC<LegalPageViewProps> = ({
               </header>
 
               <section id="help" className="space-y-8 scroll-mt-8">
-                <div className="border-b border-[#171D30]/12 pb-8 space-y-4">
-                  <p className="text-xs uppercase tracking-[0.14em] text-[#5E657A]">
+                <div className="border-b border-[#171D30]/12 dark:border-white/14 pb-8 space-y-4">
+                  <p className="text-xs uppercase tracking-[0.14em] text-[#5E657A] dark:text-[#A1A1AA]">
                     Official Support & Transactional Address
                   </p>
-                  <div className="font-mono text-xl sm:text-2xl text-[#171D30] break-all">
+                  <div className="font-mono text-xl sm:text-2xl text-[#171D30] dark:text-[#F4F4F5] break-all">
                     lokvaultsafe@gmail.com
                   </div>
 
                   <div className="flex flex-wrap items-center gap-4 pt-2">
                     <a
                       href="mailto:lokvaultsafe@gmail.com?subject=LOK%20Support%20Inquiry"
-                      className="inline-flex items-center gap-2 rounded-lg bg-[#18213B] px-5 py-2.5 text-xs font-medium text-[#F6F7FA] hover:bg-[#304DA8] transition-colors"
+                      className="inline-flex items-center gap-2 rounded-lg bg-[#18213B] dark:bg-[#F4F4F5] px-5 py-2.5 text-xs font-medium text-[#F6F7FA] dark:text-[#060606] hover:bg-[#304DA8] dark:hover:bg-[#DEE3FF] transition-colors"
                     >
                       <Mail className="h-3.5 w-3.5" aria-hidden="true" />
                       <span>Email support</span>
@@ -528,11 +528,11 @@ export const LegalPageView: React.FC<LegalPageViewProps> = ({
                     <button
                       type="button"
                       onClick={handleCopySupport}
-                      className="inline-flex items-center gap-1.5 rounded-lg border border-[#171D30]/15 px-4 py-2.5 text-xs font-medium text-[#171D30] hover:bg-white transition-colors cursor-pointer"
+                      className="inline-flex items-center gap-1.5 rounded-lg border border-[#171D30]/15 dark:border-white/16 px-4 py-2.5 text-xs font-medium text-[#171D30] dark:text-[#F4F4F5] hover:bg-white transition-colors cursor-pointer"
                     >
                       {copiedEmail ? (
                         <>
-                          <Check className="h-3.5 w-3.5 text-[#304DA8]" aria-hidden="true" />
+                          <Check className="h-3.5 w-3.5 text-[#304DA8] dark:text-[#8FA6FF]" aria-hidden="true" />
                           <span>Email copied</span>
                         </>
                       ) : (
@@ -548,17 +548,17 @@ export const LegalPageView: React.FC<LegalPageViewProps> = ({
                 {/* Security vulnerability reporting */}
                 <div
                   id="security-report"
-                  className="border-b border-[#171D30]/12 pb-8 space-y-2 scroll-mt-8"
+                  className="border-b border-[#171D30]/12 dark:border-white/14 pb-8 space-y-2 scroll-mt-8"
                 >
-                  <div className="flex items-center gap-2 text-sm font-medium text-[#171D30]">
-                    <ShieldAlert className="h-4 w-4 text-[#304DA8]" aria-hidden="true" />
+                  <div className="flex items-center gap-2 text-sm font-medium text-[#171D30] dark:text-[#F4F4F5]">
+                    <ShieldAlert className="h-4 w-4 text-[#304DA8] dark:text-[#8FA6FF]" aria-hidden="true" />
                     <h2>Report a security vulnerability</h2>
                   </div>
-                  <p className="text-sm leading-relaxed text-[#5E657A]">
+                  <p className="text-sm leading-relaxed text-[#5E657A] dark:text-[#A1A1AA]">
                     Found a potential security weakness? Send clear reproduction details privately to{' '}
                     <a
                       href="mailto:lokvaultsafe@gmail.com?subject=LOK%20Security%20Vulnerability%20Report"
-                      className="font-mono text-xs text-[#304DA8] hover:underline"
+                      className="font-mono text-xs text-[#304DA8] dark:text-[#8FA6FF] hover:underline"
                     >
                       lokvaultsafe@gmail.com
                     </a>
@@ -568,10 +568,10 @@ export const LegalPageView: React.FC<LegalPageViewProps> = ({
 
                 {/* Critical security warning */}
                 <div className="bg-[#FCE0CC]/55 rounded-xl px-6 py-5 space-y-2 border border-[#E77A48]/25">
-                  <h2 className="text-sm font-medium text-[#171D30]">
+                  <h2 className="text-sm font-medium text-[#171D30] dark:text-[#F4F4F5]">
                     Never share secrets in support emails
                   </h2>
-                  <p className="text-xs leading-relaxed text-[#171D30]/80">
+                  <p className="text-xs leading-relaxed text-[#171D30]/80 dark:text-[#D4D4D8]">
                     For your protection, <strong>never include passwords, API keys, one-time codes (OTPs),
                     your vault passphrase, or recovery codes</strong> when emailing{' '}
                     <span className="font-mono">lokvaultsafe@gmail.com</span>. LOK support cannot
@@ -579,7 +579,7 @@ export const LegalPageView: React.FC<LegalPageViewProps> = ({
                   </p>
                 </div>
 
-                <div className="flex flex-wrap items-center gap-6 text-xs text-[#304DA8] pt-2">
+                <div className="flex flex-wrap items-center gap-6 text-xs text-[#304DA8] dark:text-[#8FA6FF] pt-2">
                   {[
                     { to: '/help', label: 'Help Center' },
                     { to: '/security', label: 'Security architecture' },

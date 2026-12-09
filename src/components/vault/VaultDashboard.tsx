@@ -29,6 +29,7 @@ import {
   markSecurityEventsRead,
 } from '../../lib/supabase/vaultSync';
 import { LokBrandLogo } from '../branding/LokLogo';
+import { ThemeToggle } from '../Liquid';
 import { CATEGORY_LABELS, VaultSidebar } from './VaultSidebar';
 import { CredentialList, type ListSortMode } from './CredentialList';
 import { CredentialDetail } from './CredentialDetail';
@@ -362,15 +363,15 @@ export const VaultDashboard: React.FC<VaultDashboardProps> = ({
   };
 
   return (
-    <div className="flex h-full min-h-[600px] flex-col bg-[#F6F7FA] text-[#171D30]">
+    <div className="flex h-full min-h-[600px] flex-col bg-[#F6F7FA] dark:bg-[#060606] text-[#171D30] dark:text-[#F4F4F5]">
       {/* Top Workspace Bar (Matches Screen 08–13) */}
-      <header className="flex h-14 shrink-0 items-center justify-between gap-4 border-b border-[#171D30]/10 bg-[#F6F7FA] px-4 lg:px-6">
+      <header className="flex h-14 shrink-0 items-center justify-between gap-4 border-b border-[#171D30]/10 dark:border-white/12 bg-[#F6F7FA] dark:bg-[#060606] px-4 lg:px-6">
         <div className="flex items-center gap-3 min-w-0">
           <button
             type="button"
             onClick={() => setMobileNavOpen((v) => !v)}
             aria-label="Toggle vault navigation"
-            className="rounded-lg p-1.5 text-[#171D30] hover:bg-[#171D30]/6 lg:hidden cursor-pointer"
+            className="rounded-lg p-1.5 text-[#171D30] dark:text-[#F4F4F5] hover:bg-[#171D30]/6 dark:hover:bg-white/8 lg:hidden cursor-pointer"
           >
             {mobileNavOpen ? <X className="h-4 w-4" /> : <Menu className="h-4 w-4" />}
           </button>
@@ -382,10 +383,10 @@ export const VaultDashboard: React.FC<VaultDashboardProps> = ({
               setFormOpen(false);
               setActiveSection('all');
             }}
-            className="hidden sm:inline-flex items-center gap-1 text-xs font-medium text-[#171D30] hover:text-[#304DA8] cursor-pointer"
+            className="hidden sm:inline-flex items-center gap-1 text-xs font-medium text-[#171D30] dark:text-[#F4F4F5] hover:text-[#304DA8] dark:hover:text-[#8FA6FF] cursor-pointer"
           >
             <span>My vault</span>
-            <ChevronDown className="h-3.5 w-3.5 text-[#5E657A]" aria-hidden="true" />
+            <ChevronDown className="h-3.5 w-3.5 text-[#5E657A] dark:text-[#A1A1AA]" aria-hidden="true" />
           </button>
         </div>
 
@@ -394,23 +395,23 @@ export const VaultDashboard: React.FC<VaultDashboardProps> = ({
           type="button"
           onClick={() => setSearchOpen(true)}
           aria-label="Search anything (Command or Control plus K)"
-          className="flex flex-1 max-w-sm items-center justify-between gap-3 border-b border-[#171D30]/15 py-1.5 text-xs text-[#5E657A] hover:border-[#304DA8] transition-colors cursor-pointer"
+          className="flex flex-1 max-w-sm items-center justify-between gap-3 border-b border-[#171D30]/15 dark:border-white/16 py-1.5 text-xs text-[#5E657A] dark:text-[#A1A1AA] hover:border-[#304DA8] transition-colors cursor-pointer"
         >
           <span className="inline-flex items-center gap-2 truncate">
             <Search className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
             <span className="truncate">Search anything...</span>
           </span>
-          <span className="hidden sm:inline font-mono text-[10px] text-[#5E657A] shrink-0">
+          <span className="hidden sm:inline font-mono text-[10px] text-[#5E657A] dark:text-[#A1A1AA] shrink-0">
             ⌘K
           </span>
         </button>
 
         {/* Right actions */}
         <div className="flex items-center gap-3 shrink-0">
-          <div className="hidden md:flex items-center gap-1.5 text-[11px] text-[#5E657A]">
+          <div className="hidden md:flex items-center gap-1.5 text-[11px] text-[#5E657A] dark:text-[#A1A1AA]">
             {syncStatus === 'syncing' ? (
               <>
-                <RefreshCw className="h-3 w-3 animate-spin text-[#304DA8]" />
+                <RefreshCw className="h-3 w-3 animate-spin text-[#304DA8] dark:text-[#8FA6FF]" />
                 <span>Syncing</span>
               </>
             ) : syncStatus === 'error' || syncStatus === 'offline' || syncStatus === 'conflict' ? (
@@ -437,7 +438,7 @@ export const VaultDashboard: React.FC<VaultDashboardProps> = ({
             }}
             title="Import passwords from Chrome, Edge, Firefox, Bitwarden, or 1Password"
             aria-label="Import passwords"
-            className="hidden sm:inline-flex items-center gap-1.5 rounded-full border border-[#171D30]/15 bg-[#FFFFFF] px-3 py-1.5 text-xs font-medium text-[#171D30] hover:bg-[#DEE3FF]/45 transition-colors shrink-0 cursor-pointer"
+            className="hidden sm:inline-flex items-center gap-1.5 rounded-full border border-[#171D30]/15 dark:border-white/16 bg-[#FFFFFF] dark:bg-[#121214] px-3 py-1.5 text-xs font-medium text-[#171D30] dark:text-[#F4F4F5] hover:bg-[#DEE3FF]/45 transition-colors shrink-0 cursor-pointer"
           >
             <Upload className="h-3.5 w-3.5" aria-hidden="true" />
             <span>Import</span>
@@ -447,11 +448,11 @@ export const VaultDashboard: React.FC<VaultDashboardProps> = ({
             type="button"
             onClick={() => setActivityDrawerOpen((v) => !v)}
             aria-label={`Security notifications (${unreadEventsCount} unread)`}
-            className="relative inline-flex h-8 w-8 items-center justify-center rounded-full text-[#5E657A] hover:bg-[#DEE3FF]/50 hover:text-[#171D30] transition-colors cursor-pointer"
+            className="relative inline-flex h-8 w-8 items-center justify-center rounded-full text-[#5E657A] dark:text-[#A1A1AA] hover:bg-[#DEE3FF]/50 hover:text-[#171D30] dark:hover:text-[#F4F4F5] transition-colors cursor-pointer"
           >
             <Bell className="h-4 w-4" aria-hidden="true" />
             {unreadEventsCount > 0 && (
-              <span className="absolute -right-0.5 -top-0.5 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-[#E77A48] px-1 text-[9px] font-bold text-[#171D30]">
+              <span className="absolute -right-0.5 -top-0.5 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-[#E77A48] px-1 text-[9px] font-bold text-[#171D30] dark:text-[#F4F4F5]">
                 {unreadEventsCount > 9 ? '9+' : unreadEventsCount}
               </span>
             )}
@@ -465,12 +466,13 @@ export const VaultDashboard: React.FC<VaultDashboardProps> = ({
               setPrefilledPwd(undefined);
               setFormOpen(true);
             }}
-            className="inline-flex items-center gap-1.5 rounded-full bg-[#18213B] px-3.5 py-1.5 text-xs font-medium text-[#F6F7FA] hover:bg-[#304DA8] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+            className="inline-flex items-center gap-1.5 rounded-full bg-[#18213B] dark:bg-[#F4F4F5] px-3.5 py-1.5 text-xs font-medium text-[#F6F7FA] dark:text-[#060606] hover:bg-[#304DA8] dark:hover:bg-[#DEE3FF] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
           >
             <Plus className="h-3.5 w-3.5" aria-hidden="true" />
             <span className="hidden sm:inline">New item</span>
           </button>
 
+          <ThemeToggle compact />
           <button
             type="button"
             onClick={() => {
@@ -481,7 +483,7 @@ export const VaultDashboard: React.FC<VaultDashboardProps> = ({
             }}
             title={`${userDisplay.name} · ${userDisplay.providerLabel}`}
             aria-label="Account and settings"
-            className="flex h-7 w-7 items-center justify-center rounded-full bg-[#DEE3FF] font-medium text-xs text-[#304DA8] cursor-pointer"
+            className="flex h-7 w-7 items-center justify-center rounded-full bg-[#DEE3FF] dark:bg-[#1E2433] font-medium text-xs text-[#304DA8] dark:text-[#8FA6FF] cursor-pointer"
           >
             {avatarInitial}
           </button>
@@ -491,7 +493,7 @@ export const VaultDashboard: React.FC<VaultDashboardProps> = ({
       {syncStatus === 'conflict' && (
         <div
           role="alert"
-          className="flex flex-wrap items-center justify-between gap-3 border-b border-[#B94A48]/25 bg-[#FCE0CC] px-4 py-2 text-xs text-[#171D30] lg:px-6"
+          className="flex flex-wrap items-center justify-between gap-3 border-b border-[#B94A48]/25 bg-[#FCE0CC] dark:bg-[#171210] px-4 py-2 text-xs text-[#171D30] dark:text-[#F4F4F5] lg:px-6"
         >
           <span>
             Another session updated an item while you were editing. Reload the latest encrypted
@@ -693,12 +695,12 @@ export const VaultDashboard: React.FC<VaultDashboardProps> = ({
           <div
             role="dialog"
             aria-label="Security activity notifications"
-            className="flex h-full w-full max-w-sm flex-col bg-[#FFFFFF] border-l border-[#171D30]/12 shadow-xl"
+            className="flex h-full w-full max-w-sm flex-col bg-[#FFFFFF] dark:bg-[#121214] border-l border-[#171D30]/12 dark:border-white/14 shadow-xl"
           >
-            <div className="flex items-center justify-between border-b border-[#171D30]/10 px-5 py-4">
+            <div className="flex items-center justify-between border-b border-[#171D30]/10 dark:border-white/12 px-5 py-4">
               <div>
-                <h2 className="font-serif text-xl text-[#171D30]">Security Activity</h2>
-                <p className="text-[11px] text-[#5E657A]">
+                <h2 className="font-serif text-xl text-[#171D30] dark:text-[#F4F4F5]">Security Activity</h2>
+                <p className="text-[11px] text-[#5E657A] dark:text-[#A1A1AA]">
                   Recent sign-ins, recovery, MFA, and export events
                 </p>
               </div>
@@ -706,17 +708,17 @@ export const VaultDashboard: React.FC<VaultDashboardProps> = ({
                 type="button"
                 onClick={() => setActivityDrawerOpen(false)}
                 aria-label="Close security notifications"
-                className="text-[#5E657A] hover:text-[#171D30] cursor-pointer"
+                className="text-[#5E657A] dark:text-[#A1A1AA] hover:text-[#171D30] dark:hover:text-[#F4F4F5] cursor-pointer"
               >
                 <X className="h-4 w-4" aria-hidden="true" />
               </button>
             </div>
 
-            <div className="flex items-center justify-between border-b border-[#171D30]/8 px-5 py-2.5 text-xs">
+            <div className="flex items-center justify-between border-b border-[#171D30]/8 dark:border-white/10 px-5 py-2.5 text-xs">
               <button
                 type="button"
                 onClick={handleMarkAllRead}
-                className="font-medium text-[#304DA8] hover:underline cursor-pointer"
+                className="font-medium text-[#304DA8] dark:text-[#8FA6FF] hover:underline cursor-pointer"
               >
                 Mark all read
               </button>
@@ -729,22 +731,22 @@ export const VaultDashboard: React.FC<VaultDashboardProps> = ({
                   setSettingsInitialTab('sessions');
                   setActiveSection('settings');
                 }}
-                className="text-[#5E657A] hover:text-[#171D30] cursor-pointer"
+                className="text-[#5E657A] dark:text-[#A1A1AA] hover:text-[#171D30] dark:hover:text-[#F4F4F5] cursor-pointer"
               >
                 Manage sessions &amp; alerts
               </button>
             </div>
 
-            <div className="flex-1 overflow-y-auto divide-y divide-[#171D30]/8 px-5">
+            <div className="flex-1 overflow-y-auto divide-y divide-[#171D30]/8 dark:divide-white/10 px-5">
               {securityEvents.length === 0 ? (
-                <div className="py-8 text-xs text-[#5E657A]">
+                <div className="py-8 text-xs text-[#5E657A] dark:text-[#A1A1AA]">
                   No security events recorded yet.
                 </div>
               ) : (
                 securityEvents.map((evt) => (
                   <div key={evt.id} className="py-3.5 space-y-1">
                     <div className="flex items-center justify-between gap-2">
-                      <span className="text-xs font-medium text-[#171D30]">
+                      <span className="text-xs font-medium text-[#171D30] dark:text-[#F4F4F5]">
                         {evt.eventSummary || evt.eventType.replaceAll('_', ' ')}
                       </span>
                       {!evt.readAt && (
@@ -752,9 +754,9 @@ export const VaultDashboard: React.FC<VaultDashboardProps> = ({
                       )}
                     </div>
                     {evt.deviceSummary && (
-                      <div className="text-[11px] text-[#5E657A]">{evt.deviceSummary}</div>
+                      <div className="text-[11px] text-[#5E657A] dark:text-[#A1A1AA]">{evt.deviceSummary}</div>
                     )}
-                    <div className="font-mono text-[10px] text-[#5E657A]">
+                    <div className="font-mono text-[10px] text-[#5E657A] dark:text-[#A1A1AA]">
                       {new Date(evt.createdAt).toLocaleString()}
                     </div>
                   </div>
@@ -777,7 +779,7 @@ export const VaultDashboard: React.FC<VaultDashboardProps> = ({
         <div
           role="status"
           aria-live="polite"
-          className="fixed bottom-5 right-5 z-50 inline-flex items-center gap-2 rounded-lg bg-[#18213B] px-4 py-2.5 text-xs font-medium text-[#F6F7FA] shadow-md"
+          className="fixed bottom-5 right-5 z-50 inline-flex items-center gap-2 rounded-lg bg-[#18213B] dark:bg-[#F4F4F5] px-4 py-2.5 text-xs font-medium text-[#F6F7FA] dark:text-[#060606] shadow-md"
         >
           <CheckCircle2 className="h-3.5 w-3.5 text-[#DEE3FF]" aria-hidden="true" />
           <span>{toast}</span>

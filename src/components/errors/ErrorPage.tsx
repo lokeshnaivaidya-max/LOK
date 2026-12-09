@@ -36,7 +36,7 @@ const ERROR_COPY: Record<
     title: 'This page wandered off the notebook.',
     description:
       'The address you requested does not match a known LOK page. Your encrypted vault and account data remain untouched.',
-    bg: 'bg-[#F6F7FA]',
+    bg: 'bg-[#F6F7FA] dark:bg-[#060606]',
   },
   forbidden: {
     code: '403',
@@ -44,7 +44,7 @@ const ERROR_COPY: Record<
     title: 'This section is closed to this session.',
     description:
       'You do not have permission to view this resource. Sign in with the owning Google or GitHub account to continue.',
-    bg: 'bg-[#DEE3FF]',
+    bg: 'bg-[#DEE3FF] dark:bg-[#131620]',
   },
   application: {
     code: 'ERR',
@@ -52,7 +52,7 @@ const ERROR_COPY: Record<
     title: 'Something interrupted this view.',
     description:
       'An unexpected interface error occurred. No vault secrets or encryption keys were transmitted or exposed. Reload or return home to continue.',
-    bg: 'bg-[#F6F7FA]',
+    bg: 'bg-[#F6F7FA] dark:bg-[#060606]',
   },
   offline: {
     code: 'OFFLINE',
@@ -60,7 +60,7 @@ const ERROR_COPY: Record<
     title: 'Your connection stepped away.',
     description:
       'LOK cannot reach the network right now. Encrypted cloud synchronization will resume once internet connectivity returns.',
-    bg: 'bg-[#FCE0CC]',
+    bg: 'bg-[#FCE0CC] dark:bg-[#171210]',
   },
   auth_failure: {
     code: 'AUTH',
@@ -68,7 +68,7 @@ const ERROR_COPY: Record<
     title: 'Sign-in could not be completed.',
     description:
       'The OAuth handshake did not finish cleanly. Return to sign in with Google or GitHub to start a fresh verification.',
-    bg: 'bg-[#DEE3FF]',
+    bg: 'bg-[#DEE3FF] dark:bg-[#131620]',
   },
   sync_failure: {
     code: 'SYNC',
@@ -76,7 +76,7 @@ const ERROR_COPY: Record<
     title: 'Could not reach encrypted cloud storage.',
     description:
       'Your local device could not verify the latest encrypted state. Retry synchronization or return to the vault workspace.',
-    bg: 'bg-[#FCE0CC]',
+    bg: 'bg-[#FCE0CC] dark:bg-[#171210]',
   },
 };
 
@@ -102,7 +102,7 @@ export const ErrorView: React.FC<ErrorViewProps> = ({
   };
 
   return (
-    <div className={`min-h-screen ${copy.bg} text-[#171D30] flex flex-col justify-between`}>
+    <div className={`min-h-screen ${copy.bg} text-[#171D30] dark:text-[#F4F4F5] flex flex-col justify-between`}>
       <header className="mx-auto flex w-full max-w-6xl items-center justify-between px-6 pt-6 lg:px-8">
         <a
           href="/"
@@ -124,7 +124,7 @@ export const ErrorView: React.FC<ErrorViewProps> = ({
             e.preventDefault();
             goVault();
           }}
-          className="inline-flex items-center gap-1.5 text-xs font-medium text-[#171D30] hover:text-[#304DA8] transition-colors cursor-pointer"
+          className="inline-flex items-center gap-1.5 text-xs font-medium text-[#171D30] dark:text-[#F4F4F5] hover:text-[#304DA8] dark:hover:text-[#8FA6FF] transition-colors cursor-pointer"
         >
           <span>{isAuthenticated ? 'Open vault' : 'Sign in'}</span>
           <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
@@ -140,16 +140,16 @@ export const ErrorView: React.FC<ErrorViewProps> = ({
               transition={{ duration: 0.45, ease: [0.16, 1, 0.3, 1] }}
               className="lg:col-span-6 space-y-5"
             >
-              <p className="text-[11px] font-medium tracking-[0.16em] uppercase text-[#304DA8]">
+              <p className="text-[11px] font-medium tracking-[0.16em] uppercase text-[#304DA8] dark:text-[#8FA6FF]">
                 {copy.kicker}
               </p>
-              <div className="font-serif text-[5.5rem] sm:text-[7.5rem] leading-[0.82] tracking-[-0.04em] text-[#000000]">
+              <div className="font-serif text-[5.5rem] sm:text-[7.5rem] leading-[0.82] tracking-[-0.04em] text-[#000000] dark:text-[#F4F4F5]">
                 404
               </div>
-              <h1 className="font-serif text-3xl sm:text-4xl leading-[1.06] text-[#171D30]">
+              <h1 className="font-serif text-3xl sm:text-4xl leading-[1.06] text-[#171D30] dark:text-[#F4F4F5]">
                 {copy.title}
               </h1>
-              <p className="max-w-md text-sm leading-relaxed text-[#5E657A]">
+              <p className="max-w-md text-sm leading-relaxed text-[#5E657A] dark:text-[#A1A1AA]">
                 {copy.description}
               </p>
 
@@ -161,7 +161,7 @@ export const ErrorView: React.FC<ErrorViewProps> = ({
                     e.preventDefault();
                     goHome();
                   }}
-                  className="inline-flex items-center gap-2 rounded-lg bg-[#18213B] px-5 py-2.5 text-xs font-medium text-[#F6F7FA] hover:bg-[#304DA8] transition-colors cursor-pointer"
+                  className="inline-flex items-center gap-2 rounded-lg bg-[#18213B] dark:bg-[#F4F4F5] px-5 py-2.5 text-xs font-medium text-[#F6F7FA] dark:text-[#060606] hover:bg-[#304DA8] dark:hover:bg-[#DEE3FF] transition-colors cursor-pointer"
                 >
                   <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
                   <span>Return home</span>
@@ -173,7 +173,7 @@ export const ErrorView: React.FC<ErrorViewProps> = ({
                     e.preventDefault();
                     goVault();
                   }}
-                  className="inline-flex items-center gap-1.5 text-xs font-medium text-[#304DA8] hover:underline cursor-pointer"
+                  className="inline-flex items-center gap-1.5 text-xs font-medium text-[#304DA8] dark:text-[#8FA6FF] hover:underline cursor-pointer"
                 >
                   <span>{isAuthenticated ? 'Return to vault' : 'Open your vault'}</span>
                   <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
@@ -195,13 +195,13 @@ export const ErrorView: React.FC<ErrorViewProps> = ({
             <InterruptedPathSVG className="w-64 h-auto" />
 
             <div className="space-y-3">
-              <p className="text-[11px] font-medium tracking-[0.16em] uppercase text-[#304DA8]">
+              <p className="text-[11px] font-medium tracking-[0.16em] uppercase text-[#304DA8] dark:text-[#8FA6FF]">
                 {copy.code} · {copy.kicker}
               </p>
-              <h1 className="font-serif text-4xl sm:text-5xl leading-[1.02] text-[#171D30]">
+              <h1 className="font-serif text-4xl sm:text-5xl leading-[1.02] text-[#171D30] dark:text-[#F4F4F5]">
                 {copy.title}
               </h1>
-              <p className="text-sm leading-relaxed text-[#5E657A]">
+              <p className="text-sm leading-relaxed text-[#5E657A] dark:text-[#A1A1AA]">
                 {detailMessage || copy.description}
               </p>
             </div>
@@ -211,7 +211,7 @@ export const ErrorView: React.FC<ErrorViewProps> = ({
                 <button
                   type="button"
                   onClick={onRetry}
-                  className="inline-flex items-center gap-2 rounded-lg bg-[#18213B] px-5 py-2.5 text-xs font-medium text-[#F6F7FA] hover:bg-[#304DA8] transition-colors cursor-pointer"
+                  className="inline-flex items-center gap-2 rounded-lg bg-[#18213B] dark:bg-[#F4F4F5] px-5 py-2.5 text-xs font-medium text-[#F6F7FA] dark:text-[#060606] hover:bg-[#304DA8] dark:hover:bg-[#DEE3FF] transition-colors cursor-pointer"
                 >
                   <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
                   <span>Retry</span>
@@ -222,8 +222,8 @@ export const ErrorView: React.FC<ErrorViewProps> = ({
                 onClick={variant === 'auth_failure' ? () => onNavigate?.('/auth', true) : goHome}
                 className={`inline-flex items-center gap-2 rounded-lg px-5 py-2.5 text-xs font-medium transition-colors cursor-pointer ${
                   onRetry
-                    ? 'border border-[#171D30]/15 text-[#171D30] hover:bg-white/60'
-                    : 'bg-[#18213B] text-[#F6F7FA] hover:bg-[#304DA8]'
+                    ? 'border border-[#171D30]/15 dark:border-white/16 text-[#171D30] dark:text-[#F4F4F5] hover:bg-white/60'
+                    : 'bg-[#18213B] dark:bg-[#F4F4F5] text-[#F6F7FA] dark:text-[#060606] hover:bg-[#304DA8] dark:hover:bg-[#DEE3FF]'
                 }`}
               >
                 <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
@@ -232,7 +232,7 @@ export const ErrorView: React.FC<ErrorViewProps> = ({
               <button
                 type="button"
                 onClick={goVault}
-                className="inline-flex items-center gap-1 text-xs font-medium text-[#304DA8] hover:underline cursor-pointer"
+                className="inline-flex items-center gap-1 text-xs font-medium text-[#304DA8] dark:text-[#8FA6FF] hover:underline cursor-pointer"
               >
                 <span>{isAuthenticated ? 'Return to vault' : 'Open vault'}</span>
                 <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
@@ -242,11 +242,11 @@ export const ErrorView: React.FC<ErrorViewProps> = ({
         )}
       </main>
 
-      <div className="mx-auto flex w-full max-w-6xl items-center justify-between border-t border-[#171D30]/10 px-6 py-5 text-[11px] text-[#5E657A] lg:px-8">
+      <div className="mx-auto flex w-full max-w-6xl items-center justify-between border-t border-[#171D30]/10 dark:border-white/12 px-6 py-5 text-[11px] text-[#5E657A] dark:text-[#A1A1AA] lg:px-8">
         <span>Lock. Organize. Keep.</span>
         <a
           href="mailto:lokvaultsafe@gmail.com"
-          className="font-mono hover:text-[#171D30] transition-colors"
+          className="font-mono hover:text-[#171D30] dark:hover:text-[#F4F4F5] transition-colors"
         >
           lokvaultsafe@gmail.com
         </a>

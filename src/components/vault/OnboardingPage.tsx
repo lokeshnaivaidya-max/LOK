@@ -91,13 +91,13 @@ export const OnboardingPage: React.FC<OnboardingPageProps> = ({
   };
 
   return (
-    <div className="min-h-screen bg-[#DEE3FF] text-[#171D30] flex flex-col">
+    <div className="min-h-screen bg-[#DEE3FF] dark:bg-[#131620] text-[#171D30] dark:text-[#F4F4F5] flex flex-col">
       <header className="mx-auto flex w-full max-w-6xl items-center justify-between px-6 py-5 lg:px-8">
         <LokBrandLogo size="sm" surface="light" />
         <button
           type="button"
           onClick={onSignOut}
-          className="inline-flex items-center gap-1 text-xs font-medium text-[#5E657A] hover:text-[#171D30] transition-colors cursor-pointer"
+          className="inline-flex items-center gap-1 text-xs font-medium text-[#5E657A] dark:text-[#A1A1AA] hover:text-[#171D30] dark:hover:text-[#F4F4F5] transition-colors cursor-pointer"
         >
           <span>Sign out</span>
           <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
@@ -138,17 +138,17 @@ export const OnboardingPage: React.FC<OnboardingPageProps> = ({
               className="lg:col-span-6 mx-auto w-full max-w-md space-y-6"
             >
               <div className="space-y-2">
-                <p className="text-[11px] font-medium tracking-[0.16em] uppercase text-[#304DA8]">
+                <p className="text-[11px] font-medium tracking-[0.16em] uppercase text-[#304DA8] dark:text-[#8FA6FF]">
                   FIRST-TIME SETUP
                 </p>
                 <h1 className="font-serif text-4xl sm:text-5xl leading-[0.98]">
                   Create your vault passphrase.
                 </h1>
-                <p className="text-xs text-[#5E657A]">
+                <p className="text-xs text-[#5E657A] dark:text-[#A1A1AA]">
                   {userName}
                   {userEmail ? ` · ${userEmail}` : ''}
                 </p>
-                <p className="text-sm leading-relaxed text-[#5E657A]">
+                <p className="text-sm leading-relaxed text-[#5E657A] dark:text-[#A1A1AA]">
                   Your browser derives encryption keys locally using 600,000 PBKDF2-SHA256
                   iterations and creates a 256-bit Personal Recovery Key stored strictly with you.
                 </p>
@@ -167,7 +167,7 @@ export const OnboardingPage: React.FC<OnboardingPageProps> = ({
                 <div>
                   <label
                     htmlFor="onboard-passphrase"
-                    className="block text-[11px] font-medium text-[#304DA8]"
+                    className="block text-[11px] font-medium text-[#304DA8] dark:text-[#8FA6FF]"
                   >
                     Vault passphrase (minimum 10 characters)
                   </label>
@@ -180,12 +180,12 @@ export const OnboardingPage: React.FC<OnboardingPageProps> = ({
                       value={passphrase}
                       onChange={(e) => setPassphrase(e.target.value)}
                       disabled={stage === 'creating'}
-                      className="w-full bg-transparent font-mono text-base text-[#171D30] focus:outline-none"
+                      className="w-full bg-transparent font-mono text-base text-[#171D30] dark:text-[#F4F4F5] focus:outline-none"
                     />
                     <button
                       type="button"
                       onClick={() => setShowPassphrase((v) => !v)}
-                      className="shrink-0 text-xs font-medium text-[#304DA8] cursor-pointer"
+                      className="shrink-0 text-xs font-medium text-[#304DA8] dark:text-[#8FA6FF] cursor-pointer"
                     >
                       {showPassphrase ? 'Hide' : 'Show'}
                     </button>
@@ -193,7 +193,7 @@ export const OnboardingPage: React.FC<OnboardingPageProps> = ({
 
                   {passphrase && (
                     <div className="mt-2 space-y-1">
-                      <div className="flex justify-between text-[11px] text-[#5E657A]">
+                      <div className="flex justify-between text-[11px] text-[#5E657A] dark:text-[#A1A1AA]">
                         <span>{strength.label}</span>
                         <span className="font-mono tabular-nums">~{strength.entropyBits} bits</span>
                       </div>
@@ -214,11 +214,11 @@ export const OnboardingPage: React.FC<OnboardingPageProps> = ({
                 <div>
                   <label
                     htmlFor="onboard-confirm"
-                    className="block text-[11px] font-medium text-[#304DA8]"
+                    className="block text-[11px] font-medium text-[#304DA8] dark:text-[#8FA6FF]"
                   >
                     Confirm vault passphrase
                   </label>
-                  <div className="mt-1 border-b border-[#171D30]/25 pb-2 focus-within:border-[#304DA8]">
+                  <div className="mt-1 border-b border-[#171D30]/25 dark:border-white/25 pb-2 focus-within:border-[#304DA8]">
                     <input
                       id="onboard-confirm"
                       type={showPassphrase ? 'text' : 'password'}
@@ -226,12 +226,12 @@ export const OnboardingPage: React.FC<OnboardingPageProps> = ({
                       value={confirmPassphrase}
                       onChange={(e) => setConfirmPassphrase(e.target.value)}
                       disabled={stage === 'creating'}
-                      className="w-full bg-transparent font-mono text-base text-[#171D30] focus:outline-none"
+                      className="w-full bg-transparent font-mono text-base text-[#171D30] dark:text-[#F4F4F5] focus:outline-none"
                     />
                   </div>
                 </div>
 
-                <label className="flex items-start gap-2.5 text-xs leading-relaxed text-[#5E657A] cursor-pointer pt-1">
+                <label className="flex items-start gap-2.5 text-xs leading-relaxed text-[#5E657A] dark:text-[#A1A1AA] cursor-pointer pt-1">
                   <input
                     type="checkbox"
                     checked={acknowledged}
@@ -247,7 +247,7 @@ export const OnboardingPage: React.FC<OnboardingPageProps> = ({
                 <button
                   type="submit"
                   disabled={stage === 'creating'}
-                  className="flex w-full items-center justify-center gap-2 rounded-lg bg-[#18213B] px-5 py-3 text-xs font-medium text-[#F6F7FA] hover:bg-[#304DA8] transition-colors disabled:opacity-60 cursor-pointer"
+                  className="flex w-full items-center justify-center gap-2 rounded-lg bg-[#18213B] dark:bg-[#F4F4F5] px-5 py-3 text-xs font-medium text-[#F6F7FA] dark:text-[#060606] hover:bg-[#304DA8] dark:hover:bg-[#DEE3FF] transition-colors disabled:opacity-60 cursor-pointer"
                 >
                   {stage === 'creating' ? (
                     <>

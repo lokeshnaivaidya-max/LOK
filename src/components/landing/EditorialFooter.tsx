@@ -54,18 +54,18 @@ export const EditorialFooter: React.FC<EditorialFooterProps> = ({
   };
 
   const linkClass =
-    'text-[13px] leading-relaxed text-[#171D30]/80 hover:text-[#304DA8] transition-colors whitespace-nowrap cursor-pointer text-left';
+    'text-[13px] leading-relaxed text-[#171D30]/80 dark:text-[#D4D4D8] hover:text-[#304DA8] dark:hover:text-[#8FA6FF] transition-colors whitespace-nowrap cursor-pointer text-left';
   const headingClass =
-    'text-[11px] font-semibold tracking-[0.12em] uppercase text-[#5E657A] pb-2';
+    'text-[11px] font-semibold tracking-[0.12em] uppercase text-[#5E657A] dark:text-[#A1A1AA] pb-2';
 
   return (
     <footer
       ref={footerRef}
-      className="relative w-full bg-[#F6F7FA] text-[#171D30] border-t border-[#171D30]/10 overflow-hidden"
+      className="relative w-full bg-[#F6F7FA] dark:bg-[#060606] text-[#171D30] dark:text-[#F4F4F5] border-t border-[#171D30]/10 dark:border-white/12 overflow-hidden"
     >
       <div className="mx-auto w-full max-w-[1440px] px-5 pt-14 pb-4 sm:px-8 lg:px-10">
         {/* Open full-width structured columns */}
-        <div className="grid grid-cols-1 gap-10 pb-12 border-b border-[#171D30]/10 lg:grid-cols-12">
+        <div className="grid grid-cols-1 gap-10 pb-12 border-b border-[#171D30]/10 dark:border-white/12 lg:grid-cols-12">
           {/* Official LOK mark + concise identity */}
           <div className="lg:col-span-4 space-y-4">
             <a
@@ -76,7 +76,7 @@ export const EditorialFooter: React.FC<EditorialFooterProps> = ({
             >
               <LokBrandLogo size="md" surface="light" />
             </a>
-            <p className="max-w-xs text-[13px] leading-relaxed text-[#5E657A]">
+            <p className="max-w-xs text-[13px] leading-relaxed text-[#5E657A] dark:text-[#A1A1AA]">
               Personal encrypted vault. Everything private is protected on your device before it
               ever syncs.
             </p>
@@ -173,7 +173,7 @@ export const EditorialFooter: React.FC<EditorialFooterProps> = ({
               </a>
               <a
                 href="mailto:lokvaultsafe@gmail.com"
-                className="font-mono text-[12px] text-[#171D30] hover:text-[#304DA8] transition-colors pt-0.5"
+                className="font-mono text-[12px] text-[#171D30] dark:text-[#F4F4F5] hover:text-[#304DA8] dark:hover:text-[#8FA6FF] transition-colors pt-0.5"
               >
                 lokvaultsafe@gmail.com
               </a>
@@ -183,10 +183,10 @@ export const EditorialFooter: React.FC<EditorialFooterProps> = ({
 
         {/* Compact Copyright & Third-Party Trademark Notice */}
         <div className="flex flex-col gap-3 py-6 lg:flex-row lg:items-baseline lg:justify-between">
-          <p className="text-xs font-medium text-[#171D30] shrink-0">
+          <p className="text-xs font-medium text-[#171D30] dark:text-[#F4F4F5] shrink-0">
             © {year} LOK. All rights reserved.
           </p>
-          <p className="max-w-3xl text-[11px] leading-relaxed text-[#5E657A]">
+          <p className="max-w-3xl text-[11px] leading-relaxed text-[#5E657A] dark:text-[#A1A1AA]">
             Third-party company names, logos, service marks, and trademarks displayed in LOK belong
             strictly to their respective owners and are used solely to identify the corresponding
             services. Inclusion does not imply any affiliation, sponsorship, endorsement, or
@@ -198,7 +198,7 @@ export const EditorialFooter: React.FC<EditorialFooterProps> = ({
         <div className="footer-wordmark-stage w-full pt-2 pb-1 sm:pt-4 select-none overflow-hidden">
           <h2
             aria-label="LOK"
-            className="w-full text-center font-sans font-extrabold not-italic text-[#000000] text-[40vw] sm:text-[41vw] xl:text-[36.5rem] leading-[0.86] tracking-[-0.045em]"
+            className="w-full text-center font-sans font-extrabold not-italic text-[#000000] dark:text-[#F4F4F5] text-[40vw] sm:text-[41vw] xl:text-[36.5rem] leading-[0.86] tracking-[-0.045em]"
           >
             <span className="inline-block overflow-hidden align-bottom pb-[0.04em]">
               <span className="footer-cinematic-letter inline-block">L</span>

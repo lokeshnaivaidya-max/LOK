@@ -84,24 +84,24 @@ export const SecurityCenterView: React.FC<SecurityCenterViewProps> = ({
   };
 
   return (
-    <div className="h-full overflow-y-auto bg-[#FFFFFF] px-6 py-8 sm:px-12">
+    <div className="h-full overflow-y-auto bg-[#FFFFFF] dark:bg-[#121214] px-6 py-8 sm:px-12">
       <div className="mx-auto max-w-2xl space-y-8">
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div className="space-y-1.5">
-            <p className="text-[11px] font-medium tracking-[0.16em] uppercase text-[#304DA8]">
+            <p className="text-[11px] font-medium tracking-[0.16em] uppercase text-[#304DA8] dark:text-[#8FA6FF]">
               SECURITY CENTER
             </p>
-            <h1 className="font-serif text-4xl sm:text-[2.7rem] leading-tight text-[#171D30]">
+            <h1 className="font-serif text-4xl sm:text-[2.7rem] leading-tight text-[#171D30] dark:text-[#F4F4F5]">
               Vault health &amp; breach check.
             </h1>
-            <p className="text-xs text-[#5E657A]">
+            <p className="text-xs text-[#5E657A] dark:text-[#A1A1AA]">
               Analyzed locally in browser memory from your decrypted entries.
             </p>
           </div>
           <button
             type="button"
             onClick={onOpenSettings}
-            className="inline-flex items-center gap-1 text-xs font-medium text-[#304DA8] hover:underline cursor-pointer"
+            className="inline-flex items-center gap-1 text-xs font-medium text-[#304DA8] dark:text-[#8FA6FF] hover:underline cursor-pointer"
           >
             <span>Security settings</span>
             <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
@@ -109,47 +109,47 @@ export const SecurityCenterView: React.FC<SecurityCenterViewProps> = ({
         </div>
 
         {/* Hairline summary row */}
-        <div className="grid grid-cols-2 sm:grid-cols-5 gap-6 border-t border-b border-[#171D30]/10 py-5">
+        <div className="grid grid-cols-2 sm:grid-cols-5 gap-6 border-t border-b border-[#171D30]/10 dark:border-white/12 py-5">
           <div>
-            <div className="text-[11px] text-[#5E657A]">Health score</div>
-            <div className="mt-1 font-serif text-3xl text-[#304DA8] tabular-nums">
+            <div className="text-[11px] text-[#5E657A] dark:text-[#A1A1AA]">Health score</div>
+            <div className="mt-1 font-serif text-3xl text-[#304DA8] dark:text-[#8FA6FF] tabular-nums">
               {report.healthScore}
             </div>
           </div>
           <div>
-            <div className="text-[11px] text-[#5E657A]">Strong</div>
-            <div className="mt-1 font-serif text-3xl text-[#171D30] tabular-nums">
+            <div className="text-[11px] text-[#5E657A] dark:text-[#A1A1AA]">Strong</div>
+            <div className="mt-1 font-serif text-3xl text-[#171D30] dark:text-[#F4F4F5] tabular-nums">
               {report.credentialsWithPasswords === 0 ? '—' : `${strongRatio}%`}
             </div>
           </div>
           <div>
-            <div className="text-[11px] text-[#5E657A]">Weak</div>
+            <div className="text-[11px] text-[#5E657A] dark:text-[#A1A1AA]">Weak</div>
             <div className="mt-1 font-serif text-3xl text-[#E77A48] tabular-nums">
               {report.weakItems.length}
             </div>
           </div>
           <div>
-            <div className="text-[11px] text-[#5E657A]">Reused</div>
-            <div className="mt-1 font-serif text-3xl text-[#171D30] tabular-nums">
+            <div className="text-[11px] text-[#5E657A] dark:text-[#A1A1AA]">Reused</div>
+            <div className="mt-1 font-serif text-3xl text-[#171D30] dark:text-[#F4F4F5] tabular-nums">
               {report.reusedItemCount}
             </div>
           </div>
           <div>
-            <div className="text-[11px] text-[#5E657A]">Older &gt;180d</div>
-            <div className="mt-1 font-serif text-3xl text-[#171D30] tabular-nums">
+            <div className="text-[11px] text-[#5E657A] dark:text-[#A1A1AA]">Older &gt;180d</div>
+            <div className="mt-1 font-serif text-3xl text-[#171D30] dark:text-[#F4F4F5] tabular-nums">
               {report.oldItems.length}
             </div>
           </div>
         </div>
 
         {/* Opt-in K-Anonymity Data Breach Check */}
-        <section className="space-y-4 border-b border-[#171D30]/10 pb-6">
+        <section className="space-y-4 border-b border-[#171D30]/10 dark:border-white/12 pb-6">
           <div className="flex flex-wrap items-start justify-between gap-4">
             <div className="space-y-1 max-w-lg">
-              <h2 className="text-xs font-medium uppercase tracking-[0.12em] text-[#304DA8]">
+              <h2 className="text-xs font-medium uppercase tracking-[0.12em] text-[#304DA8] dark:text-[#8FA6FF]">
                 Exposed password check (k-anonymity)
               </h2>
-              <p className="text-xs leading-relaxed text-[#5E657A]">
+              <p className="text-xs leading-relaxed text-[#5E657A] dark:text-[#A1A1AA]">
                 Checks whether stored passwords appear in known public Have I Been Pwned datasets by
                 sending only the first 5 characters of a local SHA-1 hash with padding—never your
                 full password, titles, URLs, or email address.
@@ -161,7 +161,7 @@ export const SecurityCenterView: React.FC<SecurityCenterViewProps> = ({
                 <button
                   type="button"
                   onClick={() => abortRef.current?.abort()}
-                  className="inline-flex items-center gap-1.5 rounded-lg border border-[#171D30]/20 px-3 py-1.5 text-xs font-medium text-[#171D30] hover:bg-[#F6F7FA] cursor-pointer"
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-[#171D30]/20 dark:border-white/20 px-3 py-1.5 text-xs font-medium text-[#171D30] dark:text-[#F4F4F5] hover:bg-[#F6F7FA] dark:hover:bg-white/8 cursor-pointer"
                 >
                   <X className="h-3.5 w-3.5" aria-hidden="true" />
                   <span>Cancel ({progress?.done ?? 0}/{progress?.total ?? 0})</span>
@@ -171,7 +171,7 @@ export const SecurityCenterView: React.FC<SecurityCenterViewProps> = ({
                   type="button"
                   disabled={!hibpOptIn}
                   onClick={handleRunBreachCheck}
-                  className="inline-flex items-center gap-1.5 rounded-lg bg-[#18213B] px-4 py-2 text-xs font-medium text-[#F6F7FA] hover:bg-[#304DA8] disabled:opacity-45 cursor-pointer"
+                  className="inline-flex items-center gap-1.5 rounded-lg bg-[#18213B] dark:bg-[#F4F4F5] px-4 py-2 text-xs font-medium text-[#F6F7FA] dark:text-[#060606] hover:bg-[#304DA8] dark:hover:bg-[#DEE3FF] disabled:opacity-45 cursor-pointer"
                 >
                   <span>Check passwords</span>
                 </button>
@@ -179,7 +179,7 @@ export const SecurityCenterView: React.FC<SecurityCenterViewProps> = ({
             </div>
           </div>
 
-          <label className="flex items-center gap-2 text-xs text-[#5E657A] cursor-pointer">
+          <label className="flex items-center gap-2 text-xs text-[#5E657A] dark:text-[#A1A1AA] cursor-pointer">
             <input
               type="checkbox"
               checked={hibpOptIn}
@@ -192,7 +192,7 @@ export const SecurityCenterView: React.FC<SecurityCenterViewProps> = ({
           </label>
 
           {scanning && (
-            <div className="flex items-center gap-2 text-xs text-[#304DA8]">
+            <div className="flex items-center gap-2 text-xs text-[#304DA8] dark:text-[#8FA6FF]">
               <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
               <span>Comparing padded SHA-1 suffix ranges locally...</span>
             </div>
@@ -207,7 +207,7 @@ export const SecurityCenterView: React.FC<SecurityCenterViewProps> = ({
           {breachSummary && (
             <div className="space-y-3 pt-1">
               {breachSummary.compromisedItems.length === 0 ? (
-                <div className="flex items-center gap-2 text-xs text-[#304DA8]">
+                <div className="flex items-center gap-2 text-xs text-[#304DA8] dark:text-[#8FA6FF]">
                   <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
                   <span>
                     None of your {breachSummary.uniqueSecretsChecked} unique checked passwords
@@ -215,7 +215,7 @@ export const SecurityCenterView: React.FC<SecurityCenterViewProps> = ({
                   </span>
                 </div>
               ) : (
-                <div className="divide-y divide-[#171D30]/10 border-t border-b border-[#171D30]/10">
+                <div className="divide-y divide-[#171D30]/10 dark:divide-white/12 border-t border-b border-[#171D30]/10 dark:border-white/12">
                   {breachSummary.compromisedItems.map((hit) => {
                     const matchedItem = items.find((i) => i.id === hit.itemId);
                     return (
@@ -226,7 +226,7 @@ export const SecurityCenterView: React.FC<SecurityCenterViewProps> = ({
                         <div className="flex items-center gap-2.5 min-w-0">
                           <ShieldAlert className="h-4 w-4 text-[#B94A48] shrink-0" />
                           <div className="min-w-0">
-                            <div className="font-medium text-[#171D30] truncate">{hit.title}</div>
+                            <div className="font-medium text-[#171D30] dark:text-[#F4F4F5] truncate">{hit.title}</div>
                             <div className="text-[#B94A48]">
                               This password appeared {hit.count.toLocaleString()} times in known
                               breach datasets (this does not necessarily mean this specific account
@@ -238,7 +238,7 @@ export const SecurityCenterView: React.FC<SecurityCenterViewProps> = ({
                           <button
                             type="button"
                             onClick={() => onInspectItem(matchedItem)}
-                            className="font-medium text-[#304DA8] hover:underline shrink-0 cursor-pointer"
+                            className="font-medium text-[#304DA8] dark:text-[#8FA6FF] hover:underline shrink-0 cursor-pointer"
                           >
                             Rotate ↗
                           </button>
@@ -254,16 +254,16 @@ export const SecurityCenterView: React.FC<SecurityCenterViewProps> = ({
 
         {/* Weak Passwords */}
         <section className="space-y-3">
-          <h2 className="text-xs font-medium uppercase tracking-[0.12em] text-[#5E657A]">
+          <h2 className="text-xs font-medium uppercase tracking-[0.12em] text-[#5E657A] dark:text-[#A1A1AA]">
             Weak passwords ({report.weakItems.length})
           </h2>
           {report.weakItems.length === 0 ? (
-            <div className="flex items-center gap-2 border-b border-[#171D30]/10 pb-4 text-xs text-[#5E657A]">
-              <CheckCircle2 className="h-4 w-4 text-[#304DA8]" aria-hidden="true" />
+            <div className="flex items-center gap-2 border-b border-[#171D30]/10 dark:border-white/12 pb-4 text-xs text-[#5E657A] dark:text-[#A1A1AA]">
+              <CheckCircle2 className="h-4 w-4 text-[#304DA8] dark:text-[#8FA6FF]" aria-hidden="true" />
               <span>No weak passwords found across your active items.</span>
             </div>
           ) : (
-            <div className="divide-y divide-[#171D30]/10 border-t border-b border-[#171D30]/10">
+            <div className="divide-y divide-[#171D30]/10 dark:divide-white/12 border-t border-b border-[#171D30]/10 dark:border-white/12">
               {report.weakItems.map(({ item, reason, entropyBits }) => (
                 <div key={item.id} className="flex items-center justify-between gap-3 py-3">
                   <div className="flex items-center gap-3 min-w-0">
@@ -276,10 +276,10 @@ export const SecurityCenterView: React.FC<SecurityCenterViewProps> = ({
                       size="sm"
                     />
                     <div className="min-w-0">
-                      <div className="text-sm font-medium text-[#171D30] truncate">
+                      <div className="text-sm font-medium text-[#171D30] dark:text-[#F4F4F5] truncate">
                         {item.title}
                       </div>
-                      <div className="text-xs text-[#5E657A] truncate">
+                      <div className="text-xs text-[#5E657A] dark:text-[#A1A1AA] truncate">
                         {reason} · ~{entropyBits} bits
                       </div>
                     </div>
@@ -287,7 +287,7 @@ export const SecurityCenterView: React.FC<SecurityCenterViewProps> = ({
                   <button
                     type="button"
                     onClick={() => onInspectItem(item)}
-                    className="text-xs font-medium text-[#304DA8] hover:underline shrink-0 cursor-pointer"
+                    className="text-xs font-medium text-[#304DA8] dark:text-[#8FA6FF] hover:underline shrink-0 cursor-pointer"
                   >
                     Update ↗
                   </button>
@@ -299,26 +299,26 @@ export const SecurityCenterView: React.FC<SecurityCenterViewProps> = ({
 
         {/* Reused Passwords */}
         <section className="space-y-3">
-          <h2 className="text-xs font-medium uppercase tracking-[0.12em] text-[#5E657A]">
+          <h2 className="text-xs font-medium uppercase tracking-[0.12em] text-[#5E657A] dark:text-[#A1A1AA]">
             Reused secrets ({report.reusedGroups.length} groups)
           </h2>
           {report.reusedGroups.length === 0 ? (
-            <div className="flex items-center gap-2 border-b border-[#171D30]/10 pb-4 text-xs text-[#5E657A]">
-              <CheckCircle2 className="h-4 w-4 text-[#304DA8]" aria-hidden="true" />
+            <div className="flex items-center gap-2 border-b border-[#171D30]/10 dark:border-white/12 pb-4 text-xs text-[#5E657A] dark:text-[#A1A1AA]">
+              <CheckCircle2 className="h-4 w-4 text-[#304DA8] dark:text-[#8FA6FF]" aria-hidden="true" />
               <span>Every entry uses a unique secret.</span>
             </div>
           ) : (
-            <div className="divide-y divide-[#171D30]/10 border-t border-b border-[#171D30]/10">
+            <div className="divide-y divide-[#171D30]/10 dark:divide-white/12 border-t border-b border-[#171D30]/10 dark:border-white/12">
               {report.reusedGroups.map((group, idx) => (
                 <div key={idx} className="py-3 space-y-2">
-                  <div className="text-xs text-[#5E657A]">Shared across {group.count} entries</div>
+                  <div className="text-xs text-[#5E657A] dark:text-[#A1A1AA]">Shared across {group.count} entries</div>
                   <div className="flex flex-wrap gap-3">
                     {group.items.map((item) => (
                       <button
                         key={item.id}
                         type="button"
                         onClick={() => onInspectItem(item)}
-                        className="text-xs font-medium text-[#304DA8] hover:underline cursor-pointer"
+                        className="text-xs font-medium text-[#304DA8] dark:text-[#8FA6FF] hover:underline cursor-pointer"
                       >
                         {item.title}
                       </button>
@@ -333,20 +333,20 @@ export const SecurityCenterView: React.FC<SecurityCenterViewProps> = ({
         {/* Duplicate Accounts & Aging Secrets */}
         {report.duplicateGroups.length > 0 && (
           <section className="space-y-3">
-            <h2 className="text-xs font-medium uppercase tracking-[0.12em] text-[#5E657A]">
+            <h2 className="text-xs font-medium uppercase tracking-[0.12em] text-[#5E657A] dark:text-[#A1A1AA]">
               Duplicate credentials ({report.duplicateGroups.length} pairs)
             </h2>
-            <div className="divide-y divide-[#171D30]/10 border-t border-b border-[#171D30]/10">
+            <div className="divide-y divide-[#171D30]/10 dark:divide-white/12 border-t border-b border-[#171D30]/10 dark:border-white/12">
               {report.duplicateGroups.map((dup) => (
                 <div key={dup.accountKey} className="py-3 space-y-1.5">
-                  <div className="text-xs font-mono text-[#5E657A]">{dup.accountKey}</div>
+                  <div className="text-xs font-mono text-[#5E657A] dark:text-[#A1A1AA]">{dup.accountKey}</div>
                   <div className="flex flex-wrap gap-3">
                     {dup.items.map((item) => (
                       <button
                         key={item.id}
                         type="button"
                         onClick={() => onInspectItem(item)}
-                        className="text-xs font-medium text-[#304DA8] hover:underline cursor-pointer"
+                        className="text-xs font-medium text-[#304DA8] dark:text-[#8FA6FF] hover:underline cursor-pointer"
                       >
                         {item.title}
                       </button>
@@ -360,20 +360,20 @@ export const SecurityCenterView: React.FC<SecurityCenterViewProps> = ({
 
         {report.oldItems.length > 0 && (
           <section className="space-y-3">
-            <h2 className="text-xs font-medium uppercase tracking-[0.12em] text-[#5E657A]">
+            <h2 className="text-xs font-medium uppercase tracking-[0.12em] text-[#5E657A] dark:text-[#A1A1AA]">
               Aging secrets &gt; 180 days ({report.oldItems.length})
             </h2>
-            <div className="divide-y divide-[#171D30]/10 border-t border-b border-[#171D30]/10">
+            <div className="divide-y divide-[#171D30]/10 dark:divide-white/12 border-t border-b border-[#171D30]/10 dark:border-white/12">
               {report.oldItems.map(({ item, daysOld }) => (
                 <div key={item.id} className="flex items-center justify-between gap-3 py-3">
                   <div className="text-xs">
-                    <span className="font-medium text-[#171D30]">{item.title}</span>{' '}
-                    <span className="text-[#5E657A]">· unchanged for {daysOld} days</span>
+                    <span className="font-medium text-[#171D30] dark:text-[#F4F4F5]">{item.title}</span>{' '}
+                    <span className="text-[#5E657A] dark:text-[#A1A1AA]">· unchanged for {daysOld} days</span>
                   </div>
                   <button
                     type="button"
                     onClick={() => onInspectItem(item)}
-                    className="text-xs font-medium text-[#304DA8] hover:underline cursor-pointer"
+                    className="text-xs font-medium text-[#304DA8] dark:text-[#8FA6FF] hover:underline cursor-pointer"
                   >
                     Review ↗
                   </button>
@@ -384,18 +384,18 @@ export const SecurityCenterView: React.FC<SecurityCenterViewProps> = ({
         )}
 
         {/* Active Protection Policy */}
-        <section className="divide-y divide-[#171D30]/10 border-t border-b border-[#171D30]/10 text-xs">
+        <section className="divide-y divide-[#171D30]/10 dark:divide-white/12 border-t border-b border-[#171D30]/10 dark:border-white/12 text-xs">
           <div className="flex items-center justify-between py-3">
-            <span className="text-[#5E657A]">Auto-lock inactivity</span>
-            <span className="font-mono text-[#171D30]">{autoLockMinutes} min</span>
+            <span className="text-[#5E657A] dark:text-[#A1A1AA]">Auto-lock inactivity</span>
+            <span className="font-mono text-[#171D30] dark:text-[#F4F4F5]">{autoLockMinutes} min</span>
           </div>
           <div className="flex items-center justify-between py-3">
-            <span className="text-[#5E657A]">Auto-mask delay</span>
-            <span className="font-mono text-[#171D30]">{revealDurationSeconds} sec</span>
+            <span className="text-[#5E657A] dark:text-[#A1A1AA]">Auto-mask delay</span>
+            <span className="font-mono text-[#171D30] dark:text-[#F4F4F5]">{revealDurationSeconds} sec</span>
           </div>
           <div className="flex items-center justify-between py-3">
-            <span className="text-[#5E657A]">Local encryption</span>
-            <span className="font-mono text-[#171D30]">AES-256-GCM · PBKDF2-SHA256</span>
+            <span className="text-[#5E657A] dark:text-[#A1A1AA]">Local encryption</span>
+            <span className="font-mono text-[#171D30] dark:text-[#F4F4F5]">AES-256-GCM · PBKDF2-SHA256</span>
           </div>
         </section>
       </div>

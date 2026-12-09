@@ -95,16 +95,16 @@ export const AuthCallbackPage: React.FC<AuthCallbackPageProps> = ({ onNavigate }
   }
 
   return (
-    <div className="min-h-screen bg-[#DEE3FF] text-[#171D30] flex flex-col">
+    <div className="min-h-screen bg-[#DEE3FF] dark:bg-[#131620] text-[#171D30] dark:text-[#F4F4F5] flex flex-col">
       <header className="mx-auto flex w-full max-w-6xl items-center justify-between px-6 py-5">
         <LokBrandLogo size="sm" surface="light" />
       </header>
 
       <main className="flex flex-1 items-center justify-center px-6 py-10">
         <div className="max-w-md space-y-4">
-          <Loader2 className="h-5 w-5 animate-spin text-[#304DA8]" aria-hidden="true" />
+          <Loader2 className="h-5 w-5 animate-spin text-[#304DA8] dark:text-[#8FA6FF]" aria-hidden="true" />
           <h1 className="font-serif text-4xl">Completing sign-in.</h1>
-          <p className="text-sm text-[#5E657A]">
+          <p className="text-sm text-[#5E657A] dark:text-[#A1A1AA]">
             Verifying your session and checking your encrypted vault configuration.
           </p>
         </div>
