@@ -44,6 +44,13 @@ import {
   type CookieConsentState,
 } from './lib/privacy/cookieConsent';
 import { ThemeProvider } from './hooks/useTheme';
+import {
+  classifyAuthSessionTransition,
+  clearSafeNavigationState,
+  hasInactivityLockExpired,
+  readSafeNavigationState,
+  saveSafeNavigationState,
+} from './lib/security/sessionLifecycle';
 import { useRouter } from './hooks/useRouter';
 import { LandingPage } from './components/landing/LandingPage';
 import { ErrorView, LokErrorBoundary } from './components/errors/ErrorPage';
@@ -131,6 +138,22 @@ function LokApplicationShell() {
   const [preferences, setPreferences] = useState<UserPreferences>(DEFAULT_USER_PREFERENCES);
   const [syncStatus, setSyncStatus] = useState<SyncStatus>('idle');
 
+  const sessionRef = useRef<Session | null>(null);
+  const initializedUserIdRef = useRef<string | null>(null);
+  const currentSessionKeyHashRef = useRef<string>('');
+  const mfaCheckedRef = useRef<boolean>(false);
+  const configLoadedRef = useRef<boolean>(false);
+  const lastRevocationCheckAtRef = useRef<number>(0);
+  const revocationCheckInFlightRef = useRef<Promise<void> | null>(null);
+  const lastActivityAtRef = useRef<number | null>(null);
+
+  sessionRef.current = session;
+  currentSessionKeyHashRef.current = currentSessionKeyHash;
+  mfaCheckedRef.current = mfaChecked;
+  configLoadedRef.current = configLoaded;
+
+  const sessionUserId = session?.user.id ?? null;
+
   const clearMemoryVault = useCallback(() => {
     setVek(null);
     setItems([]);
@@ -148,7 +171,7 @@ function LokApplicationShell() {
     };
   }, []);
 
-  // Subscribe to Supabase Auth session
+  // Subscribe to Supabase Auth session without tearing down active UI on routine token refreshes
   useEffect(() => {
     const supabase = getSupabaseClient();
     if (!supabase) {
@@ -157,16 +180,26 @@ function LokApplicationShell() {
     }
 
     supabase.auth.getSession().then(({ data }) => {
-      setSession(data.session ?? null);
+      const nextSession = data.session ?? null;
+      sessionRef.current = nextSession;
+      setSession(nextSession);
       setAuthReady(true);
     });
 
     const {
       data: { subscription },
     } = supabase.auth.onAuthStateChange((_event, nextSession) => {
+      const transition = classifyAuthSessionTransition(
+        initializedUserIdRef.current,
+        nextSession
+      );
+      sessionRef.current = nextSession;
       setSession(nextSession);
-      if (!nextSession) {
+
+      if (transition === 'signout') {
+        initializedUserIdRef.current = null;
         clearMemoryVault();
+        clearSafeNavigationState();
         setVaultConfig(null);
         setConfigLoaded(false);
         setConfigError(false);
@@ -184,7 +217,9 @@ function LokApplicationShell() {
 
   const handleSignOut = useCallback(async () => {
     broadcastVaultSecurityEvent('signout', tabIdRef.current);
+    initializedUserIdRef.current = null;
     clearMemoryVault();
+    clearSafeNavigationState();
     setVaultConfig(null);
     setSessions([]);
     setSecurityEvents([]);
@@ -202,7 +237,8 @@ function LokApplicationShell() {
   }, [clearMemoryVault]);
 
   const refreshSecurityAndMfa = useCallback(
-    async (activeSession: Session): Promise<void> => {
+    async (activeSession: Session, opts?: { silent?: boolean }): Promise<void> => {
+      const silent = Boolean(opts?.silent);
       const supabase = getSupabaseClient();
       if (!supabase) {
         setMfaChecked(true);
@@ -250,7 +286,9 @@ function LokApplicationShell() {
         setSessions(sessList);
         setSecurityEvents(eventList);
       } catch (err) {
-        setMfaChecked(true);
+        if (!silent) {
+          setMfaChecked(true);
+        }
         if (err instanceof Error && err.message === 'SESSION_REVOKED') {
           await handleSignOut();
         }
@@ -264,6 +302,8 @@ function LokApplicationShell() {
     return subscribeVaultSecurityBroadcast(tabIdRef.current, (action) => {
       clearMemoryVault();
       if (action === 'signout') {
+        initializedUserIdRef.current = null;
+        clearSafeNavigationState();
         setVaultConfig(null);
         setSession(null);
         navigate('/', true);
@@ -284,8 +324,9 @@ function LokApplicationShell() {
         setPreferences(prefs);
         setConfigLoaded(true);
       } catch {
-        if (currentSessionKeyHash) {
-          const revoked = await isCurrentSessionRevoked(userId, currentSessionKeyHash);
+        const keyHash = currentSessionKeyHashRef.current;
+        if (keyHash) {
+          const revoked = await isCurrentSessionRevoked(userId, keyHash);
           if (revoked) {
             await handleSignOut();
             return;
@@ -295,20 +336,38 @@ function LokApplicationShell() {
         setConfigLoaded(true);
       }
     },
-    [currentSessionKeyHash, handleSignOut]
+    [handleSignOut]
   );
 
-  // Fetch MFA assurance, session state, vault config, and preferences when authenticated
+  // Fetch MFA assurance, session state, vault config, and preferences once per authenticated user.
+  // Keying on sessionUserId (not the mutable Session object) prevents token refreshes on tab focus
+  // from resetting configLoaded/mfaChecked and unmounting active vault or form views.
   useEffect(() => {
-    if (!session) return;
+    const activeSession = sessionRef.current;
+    if (!sessionUserId || !activeSession) return;
+
+    const alreadyInitializedSameUser =
+      initializedUserIdRef.current === sessionUserId &&
+      mfaCheckedRef.current &&
+      configLoadedRef.current;
+    if (alreadyInitializedSameUser) return;
+
+    if (initializedUserIdRef.current && initializedUserIdRef.current !== sessionUserId) {
+      clearMemoryVault();
+    }
+    initializedUserIdRef.current = sessionUserId;
+
     let active = true;
     setConfigLoaded(false);
     setConfigError(false);
     setMfaChecked(false);
 
-    refreshSecurityAndMfa(session).then(() => {
+    refreshSecurityAndMfa(activeSession, { silent: false }).then(() => {
       if (!active) return;
-      Promise.all([fetchVaultConfig(session.user.id), fetchUserPreferences(session.user.id)])
+      Promise.all([
+        fetchVaultConfig(activeSession.user.id),
+        fetchUserPreferences(activeSession.user.id),
+      ])
         .then(([cfg, prefs]) => {
           if (!active) return;
           setVaultConfig(cfg);
@@ -325,28 +384,88 @@ function LokApplicationShell() {
     return () => {
       active = false;
     };
-  }, [session, refreshSecurityAndMfa]);
+  }, [sessionUserId, refreshSecurityAndMfa, clearMemoryVault]);
 
-  // Verify active session has not been remotely revoked on focus, visibility change, or route navigation
+  // Silently verify active session has not been remotely revoked and MFA assurance remains valid
+  // when returning to the tab, without unmounting or resetting current UI state.
   useEffect(() => {
-    if (!session || !currentSessionKeyHash) return;
+    if (!sessionUserId || !currentSessionKeyHash) return;
 
-    const verifyNotRevoked = async () => {
+    const verifySilentlyOnResume = async (force = false) => {
       if (document.visibilityState === 'hidden') return;
-      const revoked = await isCurrentSessionRevoked(session.user.id, currentSessionKeyHash);
-      if (revoked) {
-        await handleSignOut();
+      const now = Date.now();
+      if (!force && now - lastRevocationCheckAtRef.current < 2500) return;
+      if (revocationCheckInFlightRef.current) {
+        await revocationCheckInFlightRef.current;
+        return;
+      }
+
+      lastRevocationCheckAtRef.current = now;
+      const run = (async () => {
+        const revoked = await isCurrentSessionRevoked(sessionUserId, currentSessionKeyHash);
+        if (revoked) {
+          await handleSignOut();
+          return;
+        }
+        const activeSession = sessionRef.current;
+        if (activeSession && activeSession.user.id === sessionUserId) {
+          await refreshSecurityAndMfa(activeSession, { silent: true });
+        }
+      })().finally(() => {
+        revocationCheckInFlightRef.current = null;
+      });
+
+      revocationCheckInFlightRef.current = run;
+      await run;
+    };
+
+    verifySilentlyOnResume(true);
+    const onFocusOrVisible = () => {
+      void verifySilentlyOnResume(false);
+    };
+    window.addEventListener('focus', onFocusOrVisible);
+    document.addEventListener('visibilitychange', onFocusOrVisible);
+    return () => {
+      window.removeEventListener('focus', onFocusOrVisible);
+      document.removeEventListener('visibilitychange', onFocusOrVisible);
+    };
+  }, [sessionUserId, currentSessionKeyHash, handleSignOut, refreshSecurityAndMfa]);
+
+  // Persist strictly safe navigation context (route & scrollY on public routes) in case a browser
+  // genuinely discards this tab from memory, and restore public scroll only after genuine discard.
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const isVaultRoute = pathname === '/vault' || pathname === '/settings';
+
+    if (!isVaultRoute && (document as { wasDiscarded?: boolean }).wasDiscarded) {
+      const saved = readSafeNavigationState(pathname);
+      if (saved?.scrollY && saved.scrollY > 0) {
+        requestAnimationFrame(() => {
+          window.scrollTo({ top: saved.scrollY, behavior: 'instant' as ScrollBehavior });
+        });
+      }
+    }
+
+    const persistSafePosition = () => {
+      saveSafeNavigationState({
+        pathname,
+        scrollY: isVaultRoute ? undefined : window.scrollY,
+      });
+    };
+
+    const onVisibilityHide = () => {
+      if (document.visibilityState === 'hidden') {
+        persistSafePosition();
       }
     };
 
-    verifyNotRevoked();
-    window.addEventListener('focus', verifyNotRevoked);
-    document.addEventListener('visibilitychange', verifyNotRevoked);
+    document.addEventListener('visibilitychange', onVisibilityHide);
+    window.addEventListener('pagehide', persistSafePosition);
     return () => {
-      window.removeEventListener('focus', verifyNotRevoked);
-      document.removeEventListener('visibilitychange', verifyNotRevoked);
+      document.removeEventListener('visibilitychange', onVisibilityHide);
+      window.removeEventListener('pagehide', persistSafePosition);
     };
-  }, [session, currentSessionKeyHash, pathname, handleSignOut]);
+  }, [pathname]);
 
   // Load and decrypt items into memory when VEK is unlocked
   const loadAndDecryptVault = useCallback(
@@ -373,25 +492,61 @@ function LokApplicationShell() {
     []
   );
 
-  // Inactivity auto-lock timer
+  // Wall-clock inactivity auto-lock (accurately enforces configured timeout across background tabs)
   const lockTimerRef = useRef<number | null>(null);
   useEffect(() => {
-    if (!vek) return;
+    if (!vek) {
+      lastActivityAtRef.current = null;
+      return;
+    }
 
-    const resetTimer = () => {
+    lastActivityAtRef.current = Date.now();
+    const limitMs = Math.max(1, preferences.autoLockMinutes) * 60_000;
+
+    const checkAndLockIfExpired = (): boolean => {
+      if (hasInactivityLockExpired(lastActivityAtRef.current, preferences.autoLockMinutes)) {
+        clearMemoryVault();
+        return true;
+      }
+      return false;
+    };
+
+    const scheduleTimer = (delayMs: number) => {
       if (lockTimerRef.current) window.clearTimeout(lockTimerRef.current);
       lockTimerRef.current = window.setTimeout(() => {
-        clearMemoryVault();
-      }, preferences.autoLockMinutes * 60_000);
+        if (!checkAndLockIfExpired() && lastActivityAtRef.current !== null) {
+          const remaining = Math.max(1000, limitMs - (Date.now() - lastActivityAtRef.current));
+          scheduleTimer(remaining);
+        }
+      }, Math.max(1000, delayMs));
+    };
+
+    const handleUserActivity = () => {
+      if (checkAndLockIfExpired()) return;
+      lastActivityAtRef.current = Date.now();
+      scheduleTimer(limitMs);
+    };
+
+    const handleResumeCheck = () => {
+      if (document.visibilityState === 'hidden') return;
+      if (checkAndLockIfExpired()) return;
+      if (lastActivityAtRef.current !== null) {
+        const remaining = Math.max(1000, limitMs - (Date.now() - lastActivityAtRef.current));
+        scheduleTimer(remaining);
+      }
     };
 
     const events = ['mousemove', 'keydown', 'pointerdown', 'scroll'];
-    events.forEach((evt) => window.addEventListener(evt, resetTimer, { passive: true }));
-    resetTimer();
+    events.forEach((evt) => window.addEventListener(evt, handleUserActivity, { passive: true }));
+    document.addEventListener('visibilitychange', handleResumeCheck);
+    window.addEventListener('focus', handleResumeCheck);
+    scheduleTimer(limitMs);
 
     return () => {
       if (lockTimerRef.current) window.clearTimeout(lockTimerRef.current);
-      events.forEach((evt) => window.removeEventListener(evt, resetTimer));
+      events.forEach((evt) => window.removeEventListener(evt, handleUserActivity));
+      document.removeEventListener('visibilitychange', handleResumeCheck);
+      window.removeEventListener('focus', handleResumeCheck);
     };
   }, [vek, preferences.autoLockMinutes, clearMemoryVault]);
 
@@ -783,11 +938,14 @@ function LokApplicationShell() {
             onImportItems={handleImportItems}
             onVaultDeleted={() => {
               clearMemoryVault();
+              clearSafeNavigationState();
               setVaultConfig(null);
               navigate('/onboarding', true);
             }}
             onAccountDeleted={() => {
+              initializedUserIdRef.current = null;
               clearMemoryVault();
+              clearSafeNavigationState();
               setVaultConfig(null);
               setSession(null);
               navigate('/', true);

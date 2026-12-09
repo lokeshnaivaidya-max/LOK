@@ -143,8 +143,8 @@ body {
    1 · liquid toggle
 */
 .liq-well {
-  width: 240px;
-  height: 130px;
+  width: 200px;
+  height: 110px;
   display: grid;
   place-items: center;
 }
@@ -158,8 +158,8 @@ body {
 
 .liq-sw {
   position: relative;
-  width: 92px;
-  height: 46px;
+  width: 76px;
+  height: 38px;
   padding: 0;
   border: 0;
   border-radius: 999px;
@@ -167,6 +167,14 @@ body {
   cursor: pointer;
   touch-action: none;
   transition: background 420ms ease;
+}
+
+/* Preserve >=44px accessible clickable/touch area on mobile without enlarging the visual pill */
+.liq-sw::after {
+  content: "";
+  position: absolute;
+  inset: -5px -4px;
+  border-radius: 999px;
 }
 
 .liq-sw:focus-visible {
@@ -187,9 +195,9 @@ body {
   position: absolute;
   left: 0;
   top: 50%;
-  width: var(--liq-thumb, 36px);
-  height: var(--liq-thumb, 36px);
-  margin-top: calc(var(--liq-thumb, 36px) / -2);
+  width: var(--liq-thumb, 30px);
+  height: var(--liq-thumb, 30px);
+  margin-top: calc(var(--liq-thumb, 30px) / -2);
   border-radius: 999px;
   background: color-mix(in srgb, var(--fill-on, var(--ink)) 19%, var(--fill-slab, var(--card)));
   transition: background 420ms ease;

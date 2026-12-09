@@ -38,6 +38,18 @@ export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     return () => mq.removeEventListener('change', handler);
   }, []);
 
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const onStorage = (e: StorageEvent) => {
+      if (e.key !== STORAGE_KEY) return;
+      if (e.newValue === 'light' || e.newValue === 'dark' || e.newValue === 'system') {
+        setPreferenceState(e.newValue);
+      }
+    };
+    window.addEventListener('storage', onStorage);
+    return () => window.removeEventListener('storage', onStorage);
+  }, []);
+
   const resolvedTheme: 'light' | 'dark' = preference === 'system' ? systemTheme : preference;
 
   useEffect(() => {

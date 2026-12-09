@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import QRCode from 'qrcode';
 import {
   AlertTriangle,
@@ -79,6 +79,7 @@ export interface SettingsViewProps {
   securityEvents?: SecurityEventRecord[];
   mfaFactors?: SettingsFactorItem[];
   initialTab?: SettingsTab;
+  onTabChange?: (tab: SettingsTab) => void;
   onUpdatePreferences: (next: UserPreferences) => void;
   onRotateConfig: (nextConfig: VaultConfigRecord, nextVek: CryptoKey) => void;
   onImportItems: (
@@ -104,6 +105,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
   securityEvents = [],
   mfaFactors = [],
   initialTab = 'security',
+  onTabChange,
   onUpdatePreferences,
   onRotateConfig,
   onImportItems,
@@ -118,7 +120,10 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
+  const prevInitialTabRef = useRef<SettingsTab>(initialTab);
   useEffect(() => {
+    if (prevInitialTabRef.current === initialTab) return;
+    prevInitialTabRef.current = initialTab;
     setActiveTab(initialTab);
   }, [initialTab]);
 
@@ -747,6 +752,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                   type="button"
                   onClick={() => {
                     setActiveTab(tab.id);
+                    onTabChange?.(tab.id);
                     setErrorMessage(null);
                   }}
                   className={`pb-2.5 text-xs -mb-px transition-colors cursor-pointer ${

@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   Bell,
   CheckCircle2,
@@ -22,6 +22,10 @@ import type {
   VaultItem,
 } from '../../types/vault';
 import { analyzeVaultSecurity } from '../../lib/security/passwordAnalysis';
+import {
+  readSafeNavigationState,
+  saveSafeNavigationState,
+} from '../../lib/security/sessionLifecycle';
 import { smartSearchVault } from '../../lib/search/smartSearch';
 import { deletePasswordHistoryEntry } from '../../lib/vault/passwordHistory';
 import {
@@ -104,19 +108,27 @@ export const VaultDashboard: React.FC<VaultDashboardProps> = ({
   onLockVault,
   onRetrySync,
 }) => {
-  const [activeSection, setActiveSection] = useState<SidebarSection>(initialSection);
+  const restoredNavRef = useRef(readSafeNavigationState('/vault'));
+  const [activeSection, setActiveSection] = useState<SidebarSection>(() => {
+    if (initialSection !== 'all') return initialSection;
+    return restoredNavRef.current?.activeSection ?? initialSection;
+  });
   const [selectedItemId, setSelectedItemId] = useState<string | null>(() => {
     const firstActive = items.find((i) => !i.trashedAt);
     return firstActive?.id ?? null;
   });
   const [listFilterQuery, setListFilterQuery] = useState('');
-  const [sortMode, setSortMode] = useState<ListSortMode>('az');
+  const [sortMode, setSortMode] = useState<ListSortMode>(
+    () => restoredNavRef.current?.sortMode ?? 'az'
+  );
   const [searchOpen, setSearchOpen] = useState(false);
 
   // Inline create / edit / import modes inside workspace main area
   const [formOpen, setFormOpen] = useState(false);
   const [importOpen, setImportOpen] = useState(false);
-  const [settingsInitialTab, setSettingsInitialTab] = useState<SettingsTab>('security');
+  const [settingsInitialTab, setSettingsInitialTab] = useState<SettingsTab>(
+    () => restoredNavRef.current?.settingsTab ?? 'security'
+  );
   const [activityDrawerOpen, setActivityDrawerOpen] = useState(false);
   const [editingItem, setEditingItem] = useState<VaultItem | null>(null);
   const [prefilledPwd, setPrefilledPwd] = useState<string | undefined>(undefined);
@@ -125,11 +137,23 @@ export const VaultDashboard: React.FC<VaultDashboardProps> = ({
   const [mobileDetailOpen, setMobileDetailOpen] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
 
+  const prevInitialSectionRef = useRef<SidebarSection>(initialSection);
   useEffect(() => {
+    if (prevInitialSectionRef.current === initialSection) return;
+    prevInitialSectionRef.current = initialSection;
     setActiveSection(initialSection);
     setFormOpen(false);
     setImportOpen(false);
   }, [initialSection]);
+
+  useEffect(() => {
+    saveSafeNavigationState({
+      pathname: activeSection === 'settings' ? '/settings' : '/vault',
+      activeSection,
+      sortMode,
+      settingsTab: settingsInitialTab,
+    });
+  }, [activeSection, sortMode, settingsInitialTab]);
 
   const showToast = useCallback((msg: string) => {
     setToast(msg);
@@ -618,6 +642,7 @@ export const VaultDashboard: React.FC<VaultDashboardProps> = ({
                 securityEvents={securityEvents}
                 mfaFactors={mfaFactors}
                 initialTab={settingsInitialTab}
+                onTabChange={setSettingsInitialTab}
                 onUpdatePreferences={onUpdatePreferences}
                 onRotateConfig={onRotateConfig}
                 onImportItems={onImportItems}

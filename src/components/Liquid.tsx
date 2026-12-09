@@ -8,16 +8,13 @@ import {
   useVelocity,
 } from 'motion/react';
 import { useTheme } from '../hooks/useTheme';
-
-const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
-
-const TRACK = 92;
-const THUMB = 36;
-const PAD = (46 - THUMB) / 2;
-
-const SHUT_X = PAD;
-const OPEN_X = TRACK - THUMB - PAD;
-const MID_X = (SHUT_X + OPEN_X) / 2;
+import {
+  clamp,
+  LIQUID_TOGGLE_MID_X as MID_X,
+  LIQUID_TOGGLE_OPEN_X as OPEN_X,
+  LIQUID_TOGGLE_SHUT_X as SHUT_X,
+  LIQUID_TOGGLE_THUMB_SIZE as THUMB,
+} from '../lib/ui/liquidToggleGeometry';
 
 export function Toggle({
   stretch = 36,
