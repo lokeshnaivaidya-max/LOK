@@ -17,7 +17,9 @@ import {
   saveCookieConsent,
   type CookieConsentState,
 } from './lib/privacy/cookieConsent';
-import { ThemeProvider } from './hooks/useTheme';
+import { ThemeProvider, useTheme } from './hooks/useTheme';
+import { KeyboardShortcutProvider } from './hooks/useKeyboardShortcuts';
+import { KeyboardShortcutsDialog } from './components/vault/KeyboardShortcutsDialog';
 import {
   classifyAuthSessionTransition,
   clearSafeNavigationState,
@@ -97,7 +99,11 @@ function loadSyncRuntime() {
   return syncRuntimePromise;
 }
 
-function LokApplicationShell() {
+function LokApplicationShell({
+  onOpenShortcuts,
+}: {
+  onOpenShortcuts: () => void;
+}) {
   const { pathname, search, navigate } = useRouter();
   const reduceMotion = useReducedMotion();
   const configured = isSupabaseConfigured();
@@ -767,6 +773,7 @@ function LokApplicationShell() {
       pathname === '/disclaimer' ||
       pathname === '/acceptable-use' ||
       pathname === '/security' ||
+      pathname === '/copyright' ||
       pathname === '/contact'
     ) {
       return (
@@ -1033,6 +1040,7 @@ function LokApplicationShell() {
             onSignOut={handleSignOut}
             onLockVault={handleLockVault}
             onRetrySync={() => loadAndDecryptVault(vek, session.user.id)}
+            onOpenShortcuts={onOpenShortcuts}
           />
         </div>
       );
@@ -1093,11 +1101,37 @@ function LokApplicationShell() {
   );
 }
 
+function AppRuntimeWithShortcuts() {
+  const { resolvedTheme, setPreference } = useTheme();
+  const [shortcutsOpen, setShortcutsOpen] = useState(false);
+
+  const handleToggleTheme = useCallback(() => {
+    setPreference(resolvedTheme === 'dark' ? 'light' : 'dark');
+  }, [resolvedTheme, setPreference]);
+
+  const handleToggleShortcuts = useCallback(() => {
+    setShortcutsOpen((v) => !v);
+  }, []);
+
+  return (
+    <KeyboardShortcutProvider
+      onToggleTheme={handleToggleTheme}
+      onToggleHelp={handleToggleShortcuts}
+    >
+      <LokApplicationShell onOpenShortcuts={() => setShortcutsOpen(true)} />
+      <KeyboardShortcutsDialog
+        open={shortcutsOpen}
+        onClose={() => setShortcutsOpen(false)}
+      />
+    </KeyboardShortcutProvider>
+  );
+}
+
 export default function App() {
   return (
     <LokErrorBoundary>
       <ThemeProvider>
-        <LokApplicationShell />
+        <AppRuntimeWithShortcuts />
       </ThemeProvider>
     </LokErrorBoundary>
   );

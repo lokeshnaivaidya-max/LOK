@@ -19,6 +19,8 @@ import { processCustomLogoFile } from '../../lib/brands/customLogoUpload';
 import { DEFAULT_GENERATOR_OPTIONS, generateSecret } from '../../lib/crypto/passwordGenerator';
 import { vaultItemInputSchema } from '../../lib/security/validation';
 import { buildUpdatedPasswordHistory } from '../../lib/vault/passwordHistory';
+import { useEscapeLayer, useFormSubmitShortcut, useShortcutPlatform } from '../../hooks/useKeyboardShortcuts';
+import { getShortcutCompactBadge } from '../../lib/keyboard/shortcuts';
 import { BrandLogoMark, ServiceIcon } from '../branding/LokLogo';
 import { CATEGORY_LABELS } from './VaultSidebar';
 
@@ -32,6 +34,7 @@ interface CredentialFormViewProps {
   breadcrumbSection: string;
   passwordHistoryEnabled?: boolean;
   passwordHistoryLimit?: number;
+  onDirtyChange?: (dirty: boolean) => void;
   onCancel: () => void;
   onSave: (item: VaultItem) => Promise<void> | void;
 }
@@ -90,10 +93,12 @@ export const CredentialFormView: React.FC<CredentialFormViewProps> = ({
   breadcrumbSection,
   passwordHistoryEnabled = true,
   passwordHistoryLimit = 5,
+  onDirtyChange,
   onCancel,
   onSave,
 }) => {
   const reduce = useReducedMotion();
+  const shortcutPlatform = useShortcutPlatform();
   const [activeTab, setActiveTab] = useState<FormTab>(() =>
     tabFromItem(initialItem, defaultCategory)
   );
@@ -167,6 +172,60 @@ export const CredentialFormView: React.FC<CredentialFormViewProps> = ({
 
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+  const [discardConfirmOpen, setDiscardConfirmOpen] = useState(false);
+  const submitInFlightRef = useRef(false);
+
+  const currentSnapshot = JSON.stringify({
+    activeTab,
+    customSubtype,
+    category,
+    collectionId,
+    title,
+    brandId: brandId ?? '',
+    customLogoDataUrl: customLogoDataUrl ?? '',
+    accountName,
+    username,
+    email,
+    password,
+    websiteUrl,
+    notes,
+    customFields,
+    apiKey,
+    accessToken,
+    databaseUri,
+    wifiSsid,
+    wifiSecurity,
+    cardholderName,
+    cardNumber,
+    expirationDate,
+    cardBrand,
+    bankName,
+    accountNumber,
+    institution,
+    studentId,
+    gamingPlatform,
+    gamertag,
+    fullName,
+    phone,
+    licenseKey,
+  });
+  const initialSnapshotRef = useRef(currentSnapshot);
+  const isDirty = currentSnapshot !== initialSnapshotRef.current;
+
+  useEffect(() => {
+    onDirtyChange?.(isDirty);
+    return () => onDirtyChange?.(false);
+  }, [isDirty, onDirtyChange]);
+
+  useEffect(() => {
+    if (!isDirty || saving) return;
+    const onBeforeUnload = (e: BeforeUnloadEvent) => {
+      e.preventDefault();
+      e.returnValue = '';
+    };
+    window.addEventListener('beforeunload', onBeforeUnload);
+    return () => window.removeEventListener('beforeunload', onBeforeUnload);
+  }, [isDirty, saving]);
 
   useEffect(() => {
     if (
@@ -325,10 +384,26 @@ export const CredentialFormView: React.FC<CredentialFormViewProps> = ({
     } else if (e.key === 'Enter' && brandMatches[highlightedIdx]) {
       e.preventDefault();
       applyBrandSelection(brandMatches[highlightedIdx].brand, true);
-    } else if (e.key === 'Escape') {
-      setTitleFocused(false);
     }
   };
+
+  const requestCloseForm = () => {
+    if (saving) return;
+    if (isDirty) {
+      setDiscardConfirmOpen(true);
+      return;
+    }
+    onCancel();
+  };
+
+  useEscapeLayer('credential-form-suggestions', showSuggestions, 58, () =>
+    setTitleFocused(false)
+  );
+  useEscapeLayer('credential-form-catalog', catalogOpen, 55, () => setCatalogOpen(false));
+  useEscapeLayer('credential-form-discard-confirm', discardConfirmOpen, 52, () =>
+    setDiscardConfirmOpen(false)
+  );
+  useEscapeLayer('credential-form-view', true, 25, requestCloseForm, { restoreFocus: false });
 
   const selectTab = (tab: FormTab) => {
     setActiveTab(tab);
@@ -357,8 +432,8 @@ export const CredentialFormView: React.FC<CredentialFormViewProps> = ({
     }
   };
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const submitCredentialForm = async () => {
+    if (saving || submitInFlightRef.current) return;
     setError(null);
 
     const isEmailInput = username.includes('@') && !email;
@@ -385,6 +460,7 @@ export const CredentialFormView: React.FC<CredentialFormViewProps> = ({
       return;
     }
 
+    submitInFlightRef.current = true;
     setSaving(true);
     try {
       const now = new Date().toISOString();
@@ -441,11 +517,23 @@ export const CredentialFormView: React.FC<CredentialFormViewProps> = ({
         revision: initialItem?.revision ?? 1,
       };
 
+      onDirtyChange?.(false);
       await onSave(saved);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Unable to encrypt and save entry.');
       setSaving(false);
+    } finally {
+      submitInFlightRef.current = false;
     }
+  };
+
+  useFormSubmitShortcut('credential-editor-form', true, () => {
+    void submitCredentialForm();
+  });
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    await submitCredentialForm();
   };
 
   const underlineField =
@@ -551,7 +639,7 @@ export const CredentialFormView: React.FC<CredentialFormViewProps> = ({
         {/* Breadcrumb */}
         <button
           type="button"
-          onClick={onCancel}
+          onClick={requestCloseForm}
           className="inline-flex items-center gap-1.5 text-xs text-[#5E657A] dark:text-[#A1A1AA] hover:text-[#171D30] dark:hover:text-[#F4F4F5] transition-colors cursor-pointer"
         >
           <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
@@ -738,6 +826,35 @@ export const CredentialFormView: React.FC<CredentialFormViewProps> = ({
             })}
           </div>
         </div>
+
+        {discardConfirmOpen && (
+          <div
+            role="alertdialog"
+            aria-label="Discard unsaved credential changes"
+            className="flex flex-wrap items-center justify-between gap-3 border-l-2 border-[#E77A48] bg-[#FCE0CC]/45 dark:bg-[#231814] px-4 py-3 text-xs text-[#171D30] dark:text-[#F4F4F5]"
+          >
+            <span>Discard unsaved changes to this entry?</span>
+            <div className="flex items-center gap-3">
+              <button
+                type="button"
+                onClick={() => setDiscardConfirmOpen(false)}
+                className="font-medium text-[#171D30] dark:text-[#F4F4F5] hover:underline cursor-pointer"
+              >
+                Keep editing
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  onDirtyChange?.(false);
+                  onCancel();
+                }}
+                className="font-medium text-[#B94A48] dark:text-[#F87171] hover:underline cursor-pointer"
+              >
+                Discard changes
+              </button>
+            </div>
+          </div>
+        )}
 
         {error && (
           <div
@@ -1278,7 +1395,7 @@ export const CredentialFormView: React.FC<CredentialFormViewProps> = ({
             <div className="flex items-center gap-5">
               <button
                 type="button"
-                onClick={onCancel}
+                onClick={requestCloseForm}
                 className="text-xs font-medium text-[#5E657A] dark:text-[#A1A1AA] hover:text-[#171D30] dark:hover:text-[#F4F4F5] cursor-pointer"
               >
                 Cancel
@@ -1286,6 +1403,7 @@ export const CredentialFormView: React.FC<CredentialFormViewProps> = ({
               <button
                 type="submit"
                 disabled={saving}
+                title={`Save (${getShortcutCompactBadge('save_form', shortcutPlatform)})`}
                 className="inline-flex items-center gap-2 rounded-lg bg-[#18213B] dark:bg-[#F4F4F5] px-5 py-2.5 text-xs font-medium text-[#F6F7FA] dark:text-[#060606] hover:bg-[#304DA8] dark:hover:bg-[#DEE3FF] transition-colors disabled:opacity-60 cursor-pointer"
               >
                 <span>
@@ -1296,6 +1414,9 @@ export const CredentialFormView: React.FC<CredentialFormViewProps> = ({
                       : activeTab === 'api_key'
                         ? 'Save key'
                         : 'Save to vault'}
+                </span>
+                <span className="hidden sm:inline font-mono text-[10px] opacity-75">
+                  {getShortcutCompactBadge('save_form', shortcutPlatform)}
                 </span>
                 <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
               </button>

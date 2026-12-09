@@ -5,7 +5,16 @@ import {
   PUBLIC_INDEXABLE_ROUTES,
   isPublicIndexableRoute,
 } from '../src/lib/seo/seoMetadata';
-import { assertPostRequest, constantTimeMatch } from './_lib/securityServer';
+import {
+  assertPostRequest,
+  constantTimeMatch,
+  enforcePersistentRateLimit,
+  getClientIpHash,
+  getRuntimeRateSalt,
+  getSupabaseServiceClient,
+  recordOperationalSecurityEvent,
+  sendRateLimitExceeded,
+} from './_lib/securityServer';
 
 const ALLOWED_INDEXNOW_HOSTS = new Set([
   'api.indexnow.org',
@@ -29,7 +38,10 @@ function validateIndexNowEndpoint(raw: string | undefined): string {
 }
 
 export default async function handler(req: VercelRequest, res: VercelResponse): Promise<void> {
-  if (!assertPostRequest(req, res, undefined, false)) return;
+  if (!assertPostRequest(req, res, 16_384, false)) return;
+
+  const supabaseAdmin = getSupabaseServiceClient();
+  const ipHash = getClientIpHash(req, getRuntimeRateSalt());
 
   const expectedSecret = process.env.LOK_INDEXNOW_TRIGGER_SECRET?.trim();
   const providedHeader = req.headers['x-lok-internal-secret'];
@@ -41,8 +53,43 @@ export default async function handler(req: VercelRequest, res: VercelResponse): 
     : providedHeader || providedBearer;
 
   if (!constantTimeMatch(candidateSecret, expectedSecret)) {
+    if (supabaseAdmin) {
+      await recordOperationalSecurityEvent(supabaseAdmin, {
+        eventType: 'auth_failed',
+        route: '/api/indexnow',
+        ipHash,
+        detail: 'invalid_indexnow_secret',
+      });
+      try {
+        const failRate = await enforcePersistentRateLimit(
+          supabaseAdmin,
+          `indexnow_fail:ip:${ipHash}`,
+          900,
+          10
+        );
+        if (!failRate.allowed) {
+          sendRateLimitExceeded(res, failRate.retryAfterSeconds, 'Too many unauthorized attempts.');
+          return;
+        }
+      } catch {
+        // ignore rate limit errors on fail path
+      }
+    }
     res.status(401).json({ error: 'Valid deployment trigger authorization is required.' });
     return;
+  }
+
+  if (supabaseAdmin) {
+    try {
+      const rl = await enforcePersistentRateLimit(supabaseAdmin, `indexnow:ip:${ipHash}`, 900, 10);
+      if (!rl.allowed) {
+        sendRateLimitExceeded(res, rl.retryAfterSeconds, 'Too many IndexNow requests.');
+        return;
+      }
+    } catch {
+      res.status(503).json({ error: 'Rate limiting service unavailable.' });
+      return;
+    }
   }
 
   const indexNowKey = (process.env.INDEXNOW_KEY || '').trim();

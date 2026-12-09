@@ -41,20 +41,7 @@
     <link rel="apple-touch-icon" href="/brand/logo.png" />
     <link rel="manifest" href="/manifest.webmanifest" />
     <meta name="theme-color" content="#F6F7FA" />
-    <script>
-      (function () {
-        try {
-          var pref = localStorage.getItem('lok-theme-preference') || 'light';
-          var isDark =
-            pref === 'dark' ||
-            (pref === 'system' &&
-              window.matchMedia &&
-              window.matchMedia('(prefers-color-scheme: dark)').matches);
-          document.documentElement.setAttribute('data-theme', isDark ? 'black' : 'light');
-          document.documentElement.classList.toggle('dark', isDark);
-        } catch (e) {}
-      })();
-    </script>
+    <script src="/theme-init.js"></script>
   </head>
   <body>
     <div id="root"></div>

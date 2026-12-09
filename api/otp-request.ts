@@ -12,7 +12,9 @@ import {
   getOtpHmacSecret,
   getSupabaseServiceClient,
   hmacSha256Hex,
+  recordOperationalSecurityEvent,
   requireMfaAal2IfEnrolled,
+  sendRateLimitExceeded,
   verifyActiveAuthenticatedUser,
   verifySupabaseBearerUser,
 } from './_lib/securityServer';
@@ -83,9 +85,9 @@ export async function handleOtpRequest(
 
   try {
     const [acctLimit, recipLimit, ipLimit] = await Promise.all([
-      rateLimitFn(supabaseAdmin, `otp_req:user:${verifiedUser.id}`, 900, 5),
-      rateLimitFn(supabaseAdmin, `otp_req:recip:${recipientHash}`, 900, 5),
-      rateLimitFn(supabaseAdmin, `otp_req:ip:${ipHash}`, 900, 12),
+      rateLimitFn(supabaseAdmin, `otp_req:user:${verifiedUser.id}`, 900, 3),
+      rateLimitFn(supabaseAdmin, `otp_req:recip:${recipientHash}`, 900, 3),
+      rateLimitFn(supabaseAdmin, `otp_req:ip:${ipHash}`, 900, 9),
     ]);
 
     if (!acctLimit.allowed || !recipLimit.allowed || !ipLimit.allowed) {
@@ -94,11 +96,18 @@ export async function handleOtpRequest(
         recipLimit.retryAfterSeconds,
         ipLimit.retryAfterSeconds
       );
-      res.setHeader('Retry-After', String(retryAfter));
-      res.status(429).json({
-        error: `Too many verification code requests. Wait ${retryAfter} seconds and try again.`,
-        retryAfterSeconds: retryAfter,
+      await recordOperationalSecurityEvent(supabaseAdmin, {
+        eventType: 'rate_limit_exceeded',
+        route: '/api/otp-request',
+        ipHash,
+        userIdHash: hmacSha256Hex(hmacSecret, verifiedUser.id),
+        detail: 'otp_request_bucket_exceeded',
       });
+      sendRateLimitExceeded(
+        res,
+        retryAfter,
+        `Too many verification code requests. Wait ${retryAfter} seconds and try again.`
+      );
       return;
     }
   } catch {
@@ -134,11 +143,11 @@ export async function handleOtpRequest(
   }
 
   if (row.cooldown_remaining_seconds && row.cooldown_remaining_seconds > 0) {
-    res.setHeader('Retry-After', String(row.cooldown_remaining_seconds));
-    res.status(429).json({
-      error: `Please wait ${row.cooldown_remaining_seconds} seconds before requesting a new code.`,
-      retryAfterSeconds: row.cooldown_remaining_seconds,
-    });
+    sendRateLimitExceeded(
+      res,
+      row.cooldown_remaining_seconds,
+      `Please wait ${row.cooldown_remaining_seconds} seconds before requesting a new code.`
+    );
     return;
   }
 

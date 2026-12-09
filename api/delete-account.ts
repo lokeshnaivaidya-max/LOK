@@ -11,7 +11,9 @@ import {
   getOtpHmacSecret,
   getSupabaseServiceClient,
   hmacSha256Hex,
+  recordOperationalSecurityEvent,
   requireMfaAal2IfEnrolled,
+  sendRateLimitExceeded,
   sendSecurityEventEmailBestEffort,
   verifyActiveAuthenticatedUser,
   verifySupabaseBearerUser,
@@ -71,15 +73,23 @@ export async function handleDeleteAccount(
   if (!mfaOk) return;
 
   const ipHash = getClientIpHash(req, hmacSecret);
+  const userIdHash = hmacSha256Hex(hmacSecret, verifiedUser.id);
+  const rateLimitFn = deps.rateLimit ?? enforcePersistentRateLimit;
   try {
-    const rate = await (deps.rateLimit ?? enforcePersistentRateLimit)(
-      supabaseAdmin,
-      `del_acct:ip:${ipHash}`,
-      900,
-      5
-    );
-    if (!rate.allowed) {
-      res.status(429).json({ error: 'Too many account deletion requests.' });
+    const [acctRate, ipRate] = await Promise.all([
+      rateLimitFn(supabaseAdmin, `del_acct:user:${verifiedUser.id}`, 3600, 3),
+      rateLimitFn(supabaseAdmin, `del_acct:ip:${ipHash}`, 3600, 5),
+    ]);
+    if (!acctRate.allowed || !ipRate.allowed) {
+      const retryAfter = Math.max(acctRate.retryAfterSeconds, ipRate.retryAfterSeconds);
+      await recordOperationalSecurityEvent(supabaseAdmin, {
+        eventType: 'rate_limit_exceeded',
+        route: '/api/delete-account',
+        ipHash,
+        userIdHash,
+        detail: 'delete_account_bucket_exceeded',
+      });
+      sendRateLimitExceeded(res, retryAfter, 'Too many account deletion requests.');
       return;
     }
   } catch {
@@ -101,6 +111,13 @@ export async function handleDeleteAccount(
   );
 
   if (consumeErr || !consumed) {
+    await recordOperationalSecurityEvent(supabaseAdmin, {
+      eventType: 'authorization_rejected',
+      route: '/api/delete-account',
+      ipHash,
+      userIdHash,
+      detail: 'invalid_account_delete_token',
+    });
     res.status(403).json({
       error: 'Email verification authorization is invalid, expired, or already used.',
     });
@@ -153,6 +170,14 @@ export async function handleDeleteAccount(
     { email: recipientEmail, name: recipientName },
     true
   );
+
+  await recordOperationalSecurityEvent(supabaseAdmin, {
+    eventType: 'account_deleted',
+    route: '/api/delete-account',
+    ipHash,
+    userIdHash,
+    detail: 'account_purged',
+  });
 
   res.status(200).json({
     ok: true,

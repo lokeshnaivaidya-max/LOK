@@ -25,4 +25,5 @@ Notice: This llms.txt file is an optional informational convenience index for AI
 - [Cookie Policy](https://lok-snowy.vercel.app/cookies): Essential sign-in session storage and optional theme/preference controls with zero analytics or marketing cookies.
 - [Disclaimer](https://lok-snowy.vercel.app/disclaimer): Software limitations, offline backup recommendations, and third-party brand non-affiliation.
 - [Acceptable Use Policy](https://lok-snowy.vercel.app/acceptable-use): Rules for lawful use of LOK and its infrastructure.
-- [Contact & Support](https://lok-snowy.vercel.app/contact): Direct support email (lokvaultsafe@gmail.com) and vulnerability disclosure guidance.
+- [Copyright & Intellectual Property](https://lok-snowy.vercel.app/copyright): Ownership notices, third-party asset acknowledgments, and infringement reporting.
+- [Contact & Support](https://lok-snowy.vercel.app/contact): Direct support email (lokvaultsafe@gmail.com) and vulnerability or copyright reporting guidance.

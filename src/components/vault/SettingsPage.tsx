@@ -51,6 +51,8 @@ import {
   saveUserPreferences,
 } from '../../lib/supabase/vaultSync';
 import { useTheme } from '../../hooks/useTheme';
+import { useShortcutPlatform } from '../../hooks/useKeyboardShortcuts';
+import { formatShortcutKeys, type ShortcutActionId } from '../../lib/keyboard/shortcuts';
 import { ThemeToggle } from '../ThemeToggle';
 import { RecoveryKitSheet } from './RecoveryKitModal';
 
@@ -88,6 +90,7 @@ export interface SettingsViewProps {
   ) => Promise<void>;
   onRefreshSecurityState?: () => Promise<void>;
   onOpenPasswordImport?: () => void;
+  onOpenShortcuts?: () => void;
   onVaultDeleted: () => void;
   onAccountDeleted?: () => void;
   onSignOut: () => void;
@@ -111,11 +114,13 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
   onImportItems,
   onRefreshSecurityState,
   onOpenPasswordImport,
+  onOpenShortcuts,
   onVaultDeleted,
   onAccountDeleted,
   onSignOut,
 }) => {
   const { preference: themePref, resolvedTheme, setPreference: setThemePref } = useTheme();
+  const shortcutPlatform = useShortcutPlatform();
   const [activeTab, setActiveTab] = useState<SettingsTab>(initialTab);
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
@@ -1629,6 +1634,71 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                 {themePref === 'system' ? 'Active' : 'Select'}
               </span>
             </button>
+
+            {/* Compact Keyboard Shortcuts section */}
+            <div className="py-5 space-y-4">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div>
+                  <div className="text-sm font-medium text-[#171D30] dark:text-[#F4F4F5]">
+                    Keyboard shortcuts
+                  </div>
+                  <div className="mt-0.5 text-xs text-[#5E657A] dark:text-[#A1A1AA]">
+                    Works across Windows, macOS, and Linux while preserving browser reload controls
+                  </div>
+                </div>
+                {onOpenShortcuts && (
+                  <button
+                    type="button"
+                    onClick={onOpenShortcuts}
+                    className="inline-flex items-center gap-1.5 text-xs font-medium text-[#304DA8] dark:text-[#8FA6FF] hover:underline cursor-pointer"
+                  >
+                    <span>View full guide</span>
+                    <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
+                  </button>
+                )}
+              </div>
+
+              <div className="divide-y divide-[#171D30]/8 dark:divide-white/10 border-t border-b border-[#171D30]/8 dark:border-white/10">
+                {(
+                  [
+                    { id: 'open_search', label: 'Universal search' },
+                    { id: 'new_credential', label: 'New credential' },
+                    { id: 'save_form', label: 'Save active credential form' },
+                    { id: 'lock_vault', label: 'Lock vault immediately' },
+                    { id: 'open_generator', label: 'Password generator' },
+                    { id: 'open_favorites', label: 'Favorites' },
+                    { id: 'open_security_center', label: 'Security Center' },
+                    { id: 'sync_vault_alt', label: 'Sync vault data (in-app)' },
+                    { id: 'toggle_theme', label: 'Switch light / dark theme' },
+                    { id: 'open_help', label: 'Open shortcuts reference' },
+                  ] satisfies Array<{ id: ShortcutActionId; label: string }>
+                ).map((entry) => {
+                  const keys = formatShortcutKeys(entry.id, shortcutPlatform);
+                  return (
+                    <div
+                      key={entry.id}
+                      className="flex items-center justify-between gap-4 py-2 text-xs"
+                    >
+                      <span className="text-[#171D30] dark:text-[#F4F4F5]">{entry.label}</span>
+                      <div className="flex items-center gap-1 shrink-0">
+                        {keys.map((part, idx) => (
+                          <React.Fragment key={`${entry.id}-${part}-${idx}`}>
+                            {idx > 0 && (
+                              <span className="text-[10px] text-[#5E657A] dark:text-[#A1A1AA]">
+                                +
+                              </span>
+                            )}
+                            <kbd className="rounded border border-[#171D30]/14 dark:border-white/16 bg-[#F6F7FA] dark:bg-[#060606] px-1.5 py-0.5 font-mono text-[11px] text-[#171D30] dark:text-[#F4F4F5]">
+                              {part}
+                            </kbd>
+                          </React.Fragment>
+                        ))}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
           </div>
         )}
 

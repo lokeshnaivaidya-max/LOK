@@ -12,6 +12,9 @@ export type ImportSourceFormat =
   | 'generic_csv';
 
 export const MAX_IMPORT_FILE_BYTES = 10 * 1024 * 1024; // 10 MB
+export const MAX_IMPORT_ROWS = 5_000;
+
+const BLOCKED_OBJECT_KEYS = new Set(['__proto__', 'constructor', 'prototype']);
 
 export interface ImportRowError {
   rowNumber: number;
@@ -252,7 +255,9 @@ export function detectImportDuplicates(
 }
 
 function normalizeHeader(header: string): string {
-  return header.trim().toLowerCase().replace(/[^a-z0-9]+/g, '_');
+  const normalized = header.trim().toLowerCase().replace(/[^a-z0-9]+/g, '_');
+  if (BLOCKED_OBJECT_KEYS.has(normalized)) return '';
+  return normalized;
 }
 
 function pickCol(rowMap: Record<string, string>, candidates: string[]): string {
@@ -334,6 +339,9 @@ export function parseImportPayload(opts: {
     }
 
     totalRowsScanned = bwItems.length;
+    if (totalRowsScanned > MAX_IMPORT_ROWS) {
+      throw new Error(`Import exceeds the maximum safety limit of ${MAX_IMPORT_ROWS} items per batch.`);
+    }
     bwItems.forEach((entry, idx) => {
       const rowNumber = idx + 1;
       const isNote = entry.type === 2;
@@ -392,14 +400,19 @@ export function parseImportPayload(opts: {
     const headers = table[0].map(normalizeHeader);
     const dataRows = table.slice(1);
     totalRowsScanned = dataRows.length;
+    if (totalRowsScanned > MAX_IMPORT_ROWS) {
+      throw new Error(`Import exceeds the maximum safety limit of ${MAX_IMPORT_ROWS} rows per batch.`);
+    }
 
     const folderMap = new Map<string, string>();
 
     dataRows.forEach((cells, idx) => {
       const rowNumber = idx + 2;
-      const map: Record<string, string> = {};
+      const map: Record<string, string> = Object.create(null);
       headers.forEach((h, cIdx) => {
-        if (h) map[h] = cells[cIdx] ?? '';
+        if (h && !BLOCKED_OBJECT_KEYS.has(h)) {
+          map[h] = cells[cIdx] ?? '';
+        }
       });
 
       const rawType = pickCol(map, ['type']).toLowerCase();

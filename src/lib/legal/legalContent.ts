@@ -481,3 +481,116 @@ export const ACCEPTABLE_USE_DOCUMENT: LegalDocumentSpec = {
   legalReviewNote:
     'Legal review note: Sanctions, notice-and-takedown escalation timelines, and law-enforcement disclosure standards should be aligned with local counsel requirements.',
 };
+
+export const COPYRIGHT_NOTICE_SHORT = '© 2026 LOK. All rights reserved.';
+
+export const COPYRIGHT_STATEMENT =
+  'The original source code, branding, illustrations, visual assets, written content and creative design elements owned by LOK are protected under applicable intellectual property laws. Unauthorized reproduction, redistribution, modification or commercial use is prohibited except where permitted by applicable law or relevant licenses.';
+
+export const COPYRIGHT_DOCUMENT: LegalDocumentSpec = {
+  kicker: 'COPYRIGHT & INTELLECTUAL PROPERTY',
+  title: 'Respecting original work and third-party rights.',
+  subtitle:
+    'Copyright notice, source-code usage limits, third-party acknowledgments, and manual infringement reporting for LOK (Lock. Organize. Keep.).',
+  effectiveDate: LEGAL_EFFECTIVE_DATE,
+  lastUpdated: LEGAL_UPDATED_DATE,
+  sections: [
+    {
+      id: 'copyright-ownership',
+      number: '01',
+      title: 'Copyright Ownership',
+      paragraphs: [
+        COPYRIGHT_NOTICE_SHORT,
+        COPYRIGHT_STATEMENT,
+        'The LOK project and repository maintainer (lokeshnaivaidya-max) hold all rights, title, and interest in the original software implementation, interface structure, written documentation, and original artwork authored for LOK, except for third-party dependencies and external marks governed by their own licenses.',
+      ],
+    },
+    {
+      id: 'original-brand-assets',
+      number: '02',
+      title: 'Original Brand Assets',
+      paragraphs: [
+        'Original brand marks, the LOK wordmark styling, custom editorial illustrations, sketchbook diagrams, layout compositions, and promotional graphics authored specifically for LOK may not be copied, altered, or presented as your own service without prior written permission from the copyright owner.',
+        'LOK makes no claim of official trademark registration or government copyright registration where no formal registration has been granted.',
+      ],
+    },
+    {
+      id: 'website-content-ownership',
+      number: '03',
+      title: 'Website Content Ownership',
+      paragraphs: [
+        'Original product copy, Help Center explanations, security guides, legal documentation, and static pages hosted at lok-snowy.vercel.app are protected copyright works owned by LOK. Brief quotations with clear attribution or uses permitted by applicable fair use / fair dealing rules remain allowed.',
+      ],
+    },
+    {
+      id: 'source-code-restrictions',
+      number: '04',
+      title: 'Source-Code Usage Restrictions',
+      paragraphs: [
+        'Unless explicitly granted under an applicable license agreement or written permission from lokvaultsafe@gmail.com, LOK original source code is proprietary with all rights reserved. Public repository visibility alone does not grant permission to rebrand, fork for commercial resale, or redistribute proprietary LOK files.',
+      ],
+    },
+    {
+      id: 'unauthorized-reproduction',
+      number: '05',
+      title: 'Unauthorized Reproduction',
+      paragraphs: [
+        'Reproducing LOK pages, visual assets, original illustrations, or interface templates to launch lookalike websites or mirror portals without written authorization is prohibited.',
+      ],
+    },
+    {
+      id: 'unauthorized-redistribution',
+      number: '06',
+      title: 'Unauthorized Redistribution',
+      paragraphs: [
+        'Packaging, republishing, selling, or distributing LOK original codebases, bundled visual designs, or modified builds as competing products or paid templates without written consent is strictly prohibited.',
+      ],
+    },
+    {
+      id: 'brand-impersonation',
+      number: '07',
+      title: 'Brand Impersonation',
+      paragraphs: [
+        'You may not use the LOK name, official email address formatting, logo, or lookalike domain names to mislead users into believing an external site, mobile application, browser extension, or support message is operated or endorsed by LOK.',
+      ],
+    },
+    {
+      id: 'third-party-acknowledgment',
+      number: '08',
+      title: 'Third-Party Asset Acknowledgment',
+      paragraphs: [
+        'LOK claims zero ownership over third-party company names, service logos, fonts, icons, or open-source software libraries used by or displayed inside the application.',
+        'All third-party trademarks, service marks, and logos shown for credential identification belong strictly to their respective owners and imply no sponsorship, affiliation, or endorsement. Bundled open-source packages remain governed by their original notices and licenses (documented in THIRD_PARTY_NOTICES).',
+      ],
+    },
+    {
+      id: 'license-exceptions',
+      number: '09',
+      title: 'Applicable License Exceptions',
+      paragraphs: [
+        'Where open-source packages, typefaces, or icon sets are incorporated into LOK under permissive or copyleft licenses (such as MIT, Apache-2.0, ISC, or SIL Open Font License), your rights with respect to those independent third-party components are governed directly by their respective license terms.',
+        'Nothing on this page restricts statutory exceptions available under applicable copyright law, including private study, quotation, interoperability rights, or security research conducted responsibly.',
+      ],
+    },
+    {
+      id: 'infringement-reporting',
+      number: '10',
+      title: 'Copyright Infringement Reporting',
+      paragraphs: [
+        'The copyright owner or an authorized representative may submit a report covering unauthorized website copies, copied original illustrations, unauthorized source-code redistribution, brand impersonation, or unauthorized use of LOK-owned assets using the reporting helper on this page or on /contact.',
+        'Include specific supporting URLs, clear identification of the original LOK asset or page, ownership or authorization details, and factual evidence. LOK reviews reports manually and does not issue automated infringement claims or legal notices.',
+      ],
+    },
+    {
+      id: 'copyright-contact',
+      number: '11',
+      title: 'Contact Information',
+      paragraphs: [
+        'Send copyright inquiries, licensing requests, third-party attribution notices, or verified infringement reports directly to lokvaultsafe@gmail.com.',
+      ],
+    },
+  ],
+  legalReviewNote:
+    'Legal review note: Proposed proprietary all-rights-reserved licensing and jurisdiction-specific statutory takedown agents or designated DMCA/copyright agent registrations should be confirmed with qualified intellectual property counsel.',
+};
+

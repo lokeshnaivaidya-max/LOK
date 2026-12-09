@@ -15,6 +15,7 @@ export type PublicIndexableRoute =
   | '/cookies'
   | '/disclaimer'
   | '/acceptable-use'
+  | '/copyright'
   | '/contact';
 
 export type NonIndexableRoute =
@@ -38,6 +39,7 @@ export const PUBLIC_INDEXABLE_ROUTES: readonly PublicIndexableRoute[] = [
   '/cookies',
   '/disclaimer',
   '/acceptable-use',
+  '/copyright',
   '/contact',
 ] as const;
 
@@ -325,6 +327,21 @@ const ROUTE_SEO_MAP: Record<AnySeoRoute, RouteSeoSpec> = {
     breadcrumbName: 'Acceptable Use Policy',
     changefreq: 'monthly',
     priority: '0.6',
+    sourceFiles: ['src/lib/legal/legalContent.ts', 'src/components/legal/LegalPages.tsx'],
+  },
+  '/copyright': {
+    route: '/copyright',
+    indexable: true,
+    title: 'Copyright & Intellectual Property — LOK',
+    description:
+      'Copyright ownership, original brand asset protection, source-code restrictions, third-party acknowledgments, and copyright infringement reporting for LOK.',
+    canonicalUrl: `${PRODUCTION_ORIGIN}/copyright`,
+    robots: 'index, follow',
+    ogType: 'article',
+    ogImageAlt: 'LOK Copyright & Intellectual Property Policy',
+    breadcrumbName: 'Copyright & IP',
+    changefreq: 'monthly',
+    priority: '0.7',
     sourceFiles: ['src/lib/legal/legalContent.ts', 'src/components/legal/LegalPages.tsx'],
   },
   '/contact': {

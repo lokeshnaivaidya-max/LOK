@@ -14,7 +14,10 @@ import {
   getClientIpHash,
   getRuntimeRateSalt,
   getSupabaseServiceClient,
+  hmacSha256Hex,
+  recordOperationalSecurityEvent,
   requireMfaAal2IfEnrolled,
+  sendRateLimitExceeded,
   validateRequestOrigin,
   verifySupabaseBearerUser,
 } from './_lib/securityServer';
@@ -99,6 +102,35 @@ export async function handleSendEmail(
     return;
   }
 
+  if (headerSecret && !isInternalAuthorized) {
+    const adminForAuthCheck = (deps.getServiceClient ?? getSupabaseServiceClient)();
+    const ipHash = getClientIpHash(req, getRuntimeRateSalt());
+    if (adminForAuthCheck) {
+      await recordOperationalSecurityEvent(adminForAuthCheck, {
+        eventType: 'auth_failed',
+        route: '/api/send-email',
+        ipHash,
+        detail: 'invalid_internal_secret',
+      });
+      try {
+        const failRate = await (deps.rateLimit ?? enforcePersistentRateLimit)(
+          adminForAuthCheck,
+          `email_auth_fail:ip:${ipHash}`,
+          900,
+          5
+        );
+        if (!failRate.allowed) {
+          sendRateLimitExceeded(res, failRate.retryAfterSeconds, 'Too many unauthorized attempts.');
+          return;
+        }
+      } catch {
+        // Proceed cleanly to 401
+      }
+    }
+    res.status(401).json({ error: 'Invalid internal email dispatch authorization.' });
+    return;
+  }
+
   if (!validateRequestOrigin(req)) {
     res.status(403).json({ error: 'Untrusted request origin.' });
     return;
@@ -147,25 +179,31 @@ export async function handleSendEmail(
   }
 
   const rateLimitFn = deps.rateLimit ?? enforcePersistentRateLimit;
-  const ipHash = getClientIpHash(req, getRuntimeRateSalt());
+  const rateSalt = getRuntimeRateSalt();
+  const ipHash = getClientIpHash(req, rateSalt);
+  const userIdHash = hmacSha256Hex(rateSalt, verifiedUser.id);
 
   try {
     const [userRate, ipRate] = await Promise.all([
       rateLimitFn(
         supabaseAdmin,
         `email:user:${verifiedUser.id}:${parsedClient.data.template}`,
-        900,
-        10
+        3600,
+        5
       ),
-      rateLimitFn(supabaseAdmin, `email:ip:${ipHash}`, 900, 25),
+      rateLimitFn(supabaseAdmin, `email:ip:${ipHash}`, 3600, 20),
     ]);
 
     if (!userRate.allowed || !ipRate.allowed) {
-      res.setHeader(
-        'Retry-After',
-        String(Math.max(userRate.retryAfterSeconds, ipRate.retryAfterSeconds))
-      );
-      res.status(429).json({ error: 'Email notification rate limit reached. Try again later.' });
+      const retryAfter = Math.max(userRate.retryAfterSeconds, ipRate.retryAfterSeconds);
+      await recordOperationalSecurityEvent(supabaseAdmin, {
+        eventType: 'rate_limit_exceeded',
+        route: '/api/send-email',
+        ipHash,
+        userIdHash,
+        detail: `email_${parsedClient.data.template}_exceeded`,
+      });
+      sendRateLimitExceeded(res, retryAfter, 'Email notification rate limit reached. Try again later.');
       return;
     }
   } catch {

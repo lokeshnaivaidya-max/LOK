@@ -254,7 +254,8 @@ All screenshots below are captured directly from the live LOK web application.
 ### User Experience
 
 - **Calm Editorial Interface** — Focused three-panel desktop vault layout (`Sidebar`, `List`, `Detail`) and clean mobile responsiveness with zero third-party analytics or advertising trackers.
-- **Static SEO &amp; Policy Transparency** — Dedicated prerendered pages for Security Architecture, Help Center, Privacy Policy, Cookie Policy, Terms of Use, Acceptable Use Policy, Disclaimer, and Contact.
+- **Cross-Platform Keyboard Shortcuts** — Centralized keyboard shortcuts (`Cmd/Ctrl+K`, `Alt+N`, `Alt+L`, `Alt+G`, `Alt+F`, `Alt+H`, `Alt+T`, `Cmd/Ctrl+S`, `Cmd/Ctrl+Enter`, `Shift+?`, and `Esc`) across Windows, macOS, and Linux while preserving native browser reload shortcuts (`Cmd/Ctrl+R`) and respecting active text inputs.
+- **Static SEO &amp; Policy Transparency** — Dedicated prerendered pages for Security Architecture, Help Center, Privacy Policy, Cookie Policy, Terms of Use, Acceptable Use Policy, Disclaimer, Copyright &amp; IP, and Contact.
 
 ---
 
@@ -272,6 +273,7 @@ Read full technical specifications and legal notices:
 - [Web Security Overview](https://lok-snowy.vercel.app/security)
 - [Privacy Policy](https://lok-snowy.vercel.app/privacy)
 - [Terms of Use](https://lok-snowy.vercel.app/terms)
+- [Copyright &amp; Intellectual Property](https://lok-snowy.vercel.app/copyright)
 
 ---
 
@@ -285,7 +287,18 @@ The following capabilities are planned for future iterations and are **not curre
 - Progressive Web App (PWA) installability
 - Native Android application
 - Browser extension for autofill
-- Expanded keyboard and screen-reader accessibility improvements
+
+---
+
+## Licensing, Copyright &amp; Repository Confidentiality
+
+**© 2026 LOK. All rights reserved.**
+
+The original source code, branding, illustrations, visual assets, written content and creative design elements owned by LOK are protected under applicable intellectual property laws. Unauthorized reproduction, redistribution, modification or commercial use is prohibited except where permitted by applicable law or relevant licenses.
+
+- **Proposed Source License**: See [`LICENSE`](LICENSE) (proposed proprietary all-rights-reserved terms pending owner approval).
+- **Open-Source &amp; Font Attributions**: See [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md). All bundled open-source dependencies remain governed by their respective licenses.
+- **Repository Visibility**: If proprietary source confidentiality is required, consider switching this GitHub repository to **private** after verifying Vercel Git integration access and production build compatibility.
 
 ---
 
@@ -293,8 +306,7 @@ The following capabilities are planned for future iterations and are **not curre
 
 - **Production Website**: [https://lok-snowy.vercel.app/](https://lok-snowy.vercel.app/)
 - **Source Repository**: [https://github.com/lokeshnaivaidya-max/LOK](https://github.com/lokeshnaivaidya-max/LOK)
-- **Official Support &amp; Security Contact**: [lokvaultsafe@gmail.com](mailto:lokvaultsafe@gmail.com) ([Vulnerability Disclosure Form](https://lok-snowy.vercel.app/contact#security-report))
-
-&copy; 2026 LOK. All rights reserved.
+- **Copyright &amp; IP Policy**: [https://lok-snowy.vercel.app/copyright](https://lok-snowy.vercel.app/copyright)
+- **Official Support, IP &amp; Security Contact**: [lokvaultsafe@gmail.com](mailto:lokvaultsafe@gmail.com) ([Report Form](https://lok-snowy.vercel.app/contact#security-report))
 
 *Third-party company names, product logos, service marks, and trademarks displayed in LOK belong strictly to their respective owners and are used solely for identification. Their appearance does not imply affiliation, sponsorship, endorsement, or ownership.*

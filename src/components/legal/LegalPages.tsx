@@ -4,6 +4,7 @@ import { ArrowLeft, ArrowUpRight, Check, Copy, Mail, ShieldAlert } from 'lucide-
 import type { CookieConsentState } from '../../lib/privacy/cookieConsent';
 import {
   ACCEPTABLE_USE_DOCUMENT,
+  COPYRIGHT_DOCUMENT,
   DISCLAIMER_DOCUMENT,
   LEGAL_EFFECTIVE_DATE,
   LEGAL_UPDATED_DATE,
@@ -23,6 +24,7 @@ export type LegalPageKind =
   | 'disclaimer'
   | 'acceptable-use'
   | 'security'
+  | 'copyright'
   | 'contact';
 
 interface LegalPageViewProps {
@@ -232,6 +234,7 @@ const LegalArticleLayout: React.FC<{
                 { to: '/privacy', label: 'Privacy Policy' },
                 { to: '/disclaimer', label: 'Disclaimer' },
                 { to: '/acceptable-use', label: 'Acceptable Use Policy' },
+                { to: '/copyright', label: 'Copyright & IP' },
                 { to: '/security', label: 'Security & privacy' },
                 { to: '/help', label: 'Help Center' },
               ].map((item) => (
@@ -253,6 +256,185 @@ const LegalArticleLayout: React.FC<{
         </div>
       </aside>
     </div>
+  );
+};
+
+const INFRINGEMENT_CATEGORIES = [
+  'Unauthorized website copy',
+  'Copied original illustration or artwork',
+  'Unauthorized source-code redistribution',
+  'Brand impersonation or lookalike site',
+  'Unauthorized use of LOK-owned asset',
+] as const;
+
+const CopyrightInfringementReporter: React.FC = () => {
+  const [category, setCategory] = useState<string>(INFRINGEMENT_CATEGORIES[0]);
+  const [infringingUrl, setInfringingUrl] = useState('');
+  const [originalReference, setOriginalReference] = useState('');
+  const [ownerOrRepName, setOwnerOrRepName] = useState('');
+  const [evidenceDetails, setEvidenceDetails] = useState('');
+  const [copiedReport, setCopiedReport] = useState(false);
+
+  const reportBody = [
+    `Copyright / IP Report Category: ${category}`,
+    `Reporting Party (Owner or Authorized Representative): ${ownerOrRepName.trim() || '[Your name / authorization]'}`,
+    `Supporting / Infringing URL(s): ${infringingUrl.trim() || '[Provide exact URL(s)]'}`,
+    `Original LOK Asset or Page: ${originalReference.trim() || '[e.g., https://lok-snowy.vercel.app/ or specific file/illustration]'}`,
+    '',
+    'Supporting Evidence & Ownership Details:',
+    evidenceDetails.trim() || '[Describe observed similarity, dates, screenshots, or ownership records]',
+  ].join('\n');
+
+  const mailtoHref = `mailto:lokvaultsafe@gmail.com?subject=${encodeURIComponent(
+    `LOK IP Report: ${category}`
+  )}&body=${encodeURIComponent(reportBody)}`;
+
+  const underlineField =
+    'w-full bg-transparent border-b border-[#171D30]/20 dark:border-white/20 pb-2 pt-1 text-sm text-[#171D30] dark:text-[#F4F4F5] placeholder:text-[#5E657A]/60 dark:placeholder:text-[#A1A1AA]/60 focus:border-[#304DA8] dark:focus:border-[#8FA6FF] focus:outline-none';
+  const labelClass = 'block text-[11px] font-medium text-[#5E657A] dark:text-[#A1A1AA]';
+
+  const handleCopyReport = async () => {
+    try {
+      await navigator.clipboard?.writeText(reportBody);
+      setCopiedReport(true);
+      window.setTimeout(() => setCopiedReport(false), 1800);
+    } catch {
+      // Ignore clipboard failures
+    }
+  };
+
+  return (
+    <section
+      id="copyright-report"
+      className="border-t border-[#171D30]/12 dark:border-white/14 pt-8 space-y-5 scroll-mt-8"
+    >
+      <div className="space-y-1.5">
+        <p className="text-[11px] font-medium tracking-[0.14em] uppercase text-[#304DA8] dark:text-[#8FA6FF]">
+          MANUAL IP &amp; COPYRIGHT REPORT
+        </p>
+        <h2 className="font-serif text-2xl sm:text-3xl text-[#171D30] dark:text-[#F4F4F5]">
+          Report unauthorized use or brand impersonation.
+        </h2>
+        <p className="text-sm leading-relaxed text-[#5E657A] dark:text-[#A1A1AA]">
+          The copyright owner or an authorized representative can prepare a structured report with supporting URLs, ownership details, and factual evidence to send manually to{' '}
+          <a
+            href="mailto:lokvaultsafe@gmail.com"
+            className="font-mono text-xs text-[#304DA8] dark:text-[#8FA6FF] hover:underline"
+          >
+            lokvaultsafe@gmail.com
+          </a>
+          . Reports are reviewed individually—LOK never issues automated accusations or unverified legal notices.
+        </p>
+      </div>
+
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-4">
+        <div>
+          <label htmlFor="ip-report-category" className={labelClass}>
+            Report category
+          </label>
+          <select
+            id="ip-report-category"
+            value={category}
+            onChange={(e) => setCategory(e.target.value)}
+            className={`${underlineField} cursor-pointer`}
+          >
+            {INFRINGEMENT_CATEGORIES.map((item) => (
+              <option
+                key={item}
+                value={item}
+                className="bg-white dark:bg-[#121214] text-[#171D30] dark:text-[#F4F4F5]"
+              >
+                {item}
+              </option>
+            ))}
+          </select>
+        </div>
+
+        <div>
+          <label htmlFor="ip-report-owner" className={labelClass}>
+            Owner or authorized representative
+          </label>
+          <input
+            id="ip-report-owner"
+            type="text"
+            value={ownerOrRepName}
+            onChange={(e) => setOwnerOrRepName(e.target.value)}
+            placeholder="Name and role / authorization"
+            className={underlineField}
+          />
+        </div>
+
+        <div>
+          <label htmlFor="ip-report-url" className={labelClass}>
+            Supporting URL(s)
+          </label>
+          <input
+            id="ip-report-url"
+            type="url"
+            value={infringingUrl}
+            onChange={(e) => setInfringingUrl(e.target.value)}
+            placeholder="https://example.com/..."
+            className={`${underlineField} font-mono text-xs`}
+          />
+        </div>
+
+        <div>
+          <label htmlFor="ip-report-original" className={labelClass}>
+            Original LOK asset or page
+          </label>
+          <input
+            id="ip-report-original"
+            type="text"
+            value={originalReference}
+            onChange={(e) => setOriginalReference(e.target.value)}
+            placeholder="https://lok-snowy.vercel.app/..."
+            className={`${underlineField} font-mono text-xs`}
+          />
+        </div>
+
+        <div className="sm:col-span-2">
+          <label htmlFor="ip-report-evidence" className={labelClass}>
+            Evidence &amp; ownership notes
+          </label>
+          <textarea
+            id="ip-report-evidence"
+            rows={3}
+            value={evidenceDetails}
+            onChange={(e) => setEvidenceDetails(e.target.value)}
+            placeholder="Summarize specific assets, timestamps, or supporting details..."
+            className={`${underlineField} resize-y`}
+          />
+        </div>
+      </div>
+
+      <div className="flex flex-wrap items-center gap-4 pt-1">
+        <a
+          href={mailtoHref}
+          className="inline-flex items-center gap-2 rounded-lg bg-[#18213B] dark:bg-[#F4F4F5] px-5 py-2.5 text-xs font-medium text-[#F6F7FA] dark:text-[#060606] hover:bg-[#304DA8] dark:hover:bg-[#DEE3FF] transition-colors"
+        >
+          <Mail className="h-3.5 w-3.5" aria-hidden="true" />
+          <span>Open email draft</span>
+        </a>
+
+        <button
+          type="button"
+          onClick={handleCopyReport}
+          className="inline-flex items-center gap-1.5 rounded-lg border border-[#171D30]/15 dark:border-white/16 px-4 py-2.5 text-xs font-medium text-[#171D30] dark:text-[#F4F4F5] hover:bg-white dark:hover:bg-white/10 transition-colors cursor-pointer"
+        >
+          {copiedReport ? (
+            <>
+              <Check className="h-3.5 w-3.5 text-[#304DA8] dark:text-[#8FA6FF]" aria-hidden="true" />
+              <span>Report summary copied</span>
+            </>
+          ) : (
+            <>
+              <Copy className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>Copy report summary</span>
+            </>
+          )}
+        </button>
+      </div>
+    </section>
   );
 };
 
@@ -339,6 +521,14 @@ export const LegalPageView: React.FC<LegalPageViewProps> = ({
           )}
           {kind === 'acceptable-use' && (
             <LegalArticleLayout doc={ACCEPTABLE_USE_DOCUMENT} onNavigate={onNavigate} />
+          )}
+          {kind === 'copyright' && (
+            <div className="space-y-12">
+              <LegalArticleLayout doc={COPYRIGHT_DOCUMENT} onNavigate={onNavigate} />
+              <div className="max-w-3xl">
+                <CopyrightInfringementReporter />
+              </div>
+            </div>
           )}
 
           {kind === 'cookies' && (
@@ -583,6 +773,8 @@ export const LegalPageView: React.FC<LegalPageViewProps> = ({
                   </p>
                 </div>
 
+                <CopyrightInfringementReporter />
+
                 <div className="flex flex-wrap items-center gap-6 text-xs text-[#304DA8] dark:text-[#8FA6FF] pt-2">
                   {[
                     { to: '/help', label: 'Help Center' },
@@ -590,6 +782,7 @@ export const LegalPageView: React.FC<LegalPageViewProps> = ({
                     { to: '/privacy', label: 'Privacy Policy' },
                     { to: '/disclaimer', label: 'Disclaimer' },
                     { to: '/acceptable-use', label: 'Acceptable Use Policy' },
+                    { to: '/copyright', label: 'Copyright & IP' },
                   ].map((item) => (
                     <a
                       key={item.to}

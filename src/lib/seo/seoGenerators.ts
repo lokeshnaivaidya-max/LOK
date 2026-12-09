@@ -1,5 +1,6 @@
 import {
   ACCEPTABLE_USE_DOCUMENT,
+  COPYRIGHT_DOCUMENT,
   DISCLAIMER_DOCUMENT,
   PRIVACY_DOCUMENT,
   TERMS_DOCUMENT,
@@ -161,7 +162,8 @@ export function generateLlmsTxt(): string {
     `- [Cookie Policy](${PRODUCTION_ORIGIN}/cookies): Essential sign-in session storage and optional theme/preference controls with zero analytics or marketing cookies.`,
     `- [Disclaimer](${PRODUCTION_ORIGIN}/disclaimer): Software limitations, offline backup recommendations, and third-party brand non-affiliation.`,
     `- [Acceptable Use Policy](${PRODUCTION_ORIGIN}/acceptable-use): Rules for lawful use of LOK and its infrastructure.`,
-    `- [Contact & Support](${PRODUCTION_ORIGIN}/contact): Direct support email (${OFFICIAL_EMAIL}) and vulnerability disclosure guidance.`,
+    `- [Copyright & Intellectual Property](${PRODUCTION_ORIGIN}/copyright): Ownership notices, third-party asset acknowledgments, and infringement reporting.`,
+    `- [Contact & Support](${PRODUCTION_ORIGIN}/contact): Direct support email (${OFFICIAL_EMAIL}) and vulnerability or copyright reporting guidance.`,
     '',
   ].join('\n');
 }
@@ -195,6 +197,7 @@ function renderSharedPublicFooterHtml(): string {
       <a href="/cookies" style="color:#304DA8;">Cookie Policy</a>
       <a href="/disclaimer" style="color:#304DA8;">Disclaimer</a>
       <a href="/acceptable-use" style="color:#304DA8;">Acceptable Use Policy</a>
+      <a href="/copyright" style="color:#304DA8;">Copyright &amp; IP</a>
       <a href="/contact" style="color:#304DA8;">Contact</a>
       <a href="mailto:${OFFICIAL_EMAIL}" style="color:#171D30;">${OFFICIAL_EMAIL}</a>
     </nav>
@@ -314,6 +317,7 @@ export function renderPublicRouteBodyHtml(route: PublicIndexableRoute): string {
   if (route === '/terms') return renderLegalDocHtml(TERMS_DOCUMENT);
   if (route === '/disclaimer') return renderLegalDocHtml(DISCLAIMER_DOCUMENT);
   if (route === '/acceptable-use') return renderLegalDocHtml(ACCEPTABLE_USE_DOCUMENT);
+  if (route === '/copyright') return renderLegalDocHtml(COPYRIGHT_DOCUMENT);
 
   if (route === '/cookies') {
     return `

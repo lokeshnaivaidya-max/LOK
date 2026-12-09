@@ -15,6 +15,8 @@ import {
 import type { CustomCollection, VaultItem } from '../../types/vault';
 import { maskCardNumber, sanitizeExternalUrl } from '../../lib/security/validation';
 import { estimatePasswordStrength } from '../../lib/crypto/passwordGenerator';
+import { useEscapeLayer, useShortcutPlatform } from '../../hooks/useKeyboardShortcuts';
+import { getShortcutCompactBadge } from '../../lib/keyboard/shortcuts';
 import { ServiceIcon } from '../branding/LokLogo';
 import { RevealCipherText } from '../motion/MotionPrimitives';
 import { CATEGORY_LABELS } from './VaultSidebar';
@@ -55,6 +57,13 @@ export const CredentialDetail: React.FC<CredentialDetailProps> = ({
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const [historyExpanded, setHistoryExpanded] = useState(false);
+  const shortcutPlatform = useShortcutPlatform();
+  const searchShortcutBadge = getShortcutCompactBadge('open_search', shortcutPlatform);
+
+  useEscapeLayer('credential-detail-confirm-delete', confirmDelete, 50, () =>
+    setConfirmDelete(false)
+  );
+  useEscapeLayer('credential-detail-menu', menuOpen, 48, () => setMenuOpen(false));
 
   useEffect(() => {
     setRevealedKeys({});
@@ -80,7 +89,10 @@ export const CredentialDetail: React.FC<CredentialDetailProps> = ({
           <p className="font-serif text-3xl text-[#171D30] dark:text-[#F4F4F5]">Select an item.</p>
           <p className="text-xs leading-relaxed text-[#5E657A] dark:text-[#A1A1AA]">
             Pick any entry from the list or press{' '}
-            <span className="font-mono text-[#171D30] dark:text-[#F4F4F5]">⌘K</span> to search your vault.
+            <span className="font-mono text-[#171D30] dark:text-[#F4F4F5]">
+              {searchShortcutBadge}
+            </span>{' '}
+            to search your vault.
           </p>
         </div>
       </div>

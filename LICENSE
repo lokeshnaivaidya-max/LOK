@@ -1,0 +1,47 @@
+PROPOSED PROPRIETARY LICENSE — ALL RIGHTS RESERVED (PENDING OWNER APPROVAL)
+
+© 2026 LOK. All rights reserved. (Maintained by lokeshnaivaidya-max.)
+
+The original source code, branding, illustrations, visual assets, written content,
+user interface designs, and creative design elements owned by LOK are protected
+under applicable intellectual property laws. Unauthorized reproduction,
+redistribution, modification, or commercial use is prohibited except where
+permitted by applicable law or relevant licenses.
+
+1. Scope of Proprietary Ownership
+   This license notice governs all original source files, documentation, copy,
+   branding marks, and original illustrations authored for LOK ("Original Works").
+
+2. Restrictions
+   Unless you obtain prior written authorization from lokvaultsafe@gmail.com, you
+   may not:
+   - Reproduce, mirror, or publish copies of the LOK web application or site;
+   - Redistribute, sublicense, sell, or bundle LOK Original Works commercially or
+     non-commercially;
+   - Modify or create derivative products from LOK Original Works for release or
+     commercial deployment;
+   - Use LOK branding, domain styling, or visual marks to impersonate LOK.
+
+3. Third-Party Open-Source Software & External Assets
+   This repository incorporates third-party open-source packages, typefaces, and
+   icon assets distributed under their respective open-source licenses (see
+   THIRD_PARTY_NOTICES.md and package.json). Nothing in this proprietary notice
+   restricts any rights granted under those third-party licenses.
+
+4. Third-Party Service Marks & Trademarks
+   Third-party brand names, logos, service marks, and trademarks displayed inside
+   LOK belong strictly to their respective owners and are used solely to help
+   users identify saved services. LOK claims no ownership, sponsorship, or
+   affiliation.
+
+5. Statutory Exceptions
+   Nothing herein limits rights granted by mandatory applicable copyright law
+   (such as fair use, fair dealing, interoperability, or authorized security
+   research).
+
+6. Owner Approval Notice
+   This LICENSE file is a proposed proprietary all-rights-reserved notice prepared
+   for owner review. Making the GitHub repository private after confirming
+   deployment compatibility is recommended if source confidentiality is desired.
+
+Contact: lokvaultsafe@gmail.com

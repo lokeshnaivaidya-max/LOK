@@ -76,21 +76,7 @@ export function isPayloadWithinLimit(req: VercelRequest, maxBytes = 16_384): boo
   return true;
 }
 
-export function validateRequestOrigin(req: VercelRequest): boolean {
-  const originHeader = req.headers.origin;
-  const origin = Array.isArray(originHeader) ? originHeader[0] : originHeader;
-  if (!origin) {
-    // Non-browser / same-origin fetch without Origin header is allowed; browser cross-site POSTs always send Origin.
-    return true;
-  }
-
-  let parsed: URL;
-  try {
-    parsed = new URL(origin);
-  } catch {
-    return false;
-  }
-
+function getAllowedOriginSet(): Set<string> {
   const allowedOrigins = new Set<string>([
     'https://lok-snowy.vercel.app',
     'http://localhost:3000',
@@ -115,7 +101,18 @@ export function validateRequestOrigin(req: VercelRequest): boolean {
     allowedOrigins.add(`https://${vercelUrl.replace(/^https?:\/\//, '')}`);
   }
 
-  const hostHeader = req.headers.host;
+  return allowedOrigins;
+}
+
+function isTrustedOriginString(raw: string, hostHeader: string | string[] | undefined): boolean {
+  let parsed: URL;
+  try {
+    parsed = new URL(raw);
+  } catch {
+    return false;
+  }
+
+  const allowedOrigins = getAllowedOriginSet();
   const host = Array.isArray(hostHeader) ? hostHeader[0] : hostHeader;
   if (host && (parsed.host === host || allowedOrigins.has(parsed.origin))) {
     return true;
@@ -124,13 +121,43 @@ export function validateRequestOrigin(req: VercelRequest): boolean {
   return allowedOrigins.has(parsed.origin);
 }
 
+export function validateRequestOrigin(req: VercelRequest): boolean {
+  const fetchSiteHeader = req.headers['sec-fetch-site'];
+  const fetchSite = Array.isArray(fetchSiteHeader) ? fetchSiteHeader[0] : fetchSiteHeader;
+  if (fetchSite && fetchSite.toLowerCase() === 'cross-site') {
+    return false;
+  }
+
+  const originHeader = req.headers.origin;
+  const origin = Array.isArray(originHeader) ? originHeader[0] : originHeader;
+  if (origin) {
+    return isTrustedOriginString(origin, req.headers.host);
+  }
+
+  const refererHeader = req.headers.referer;
+  const referer = Array.isArray(refererHeader) ? refererHeader[0] : refererHeader;
+  if (referer) {
+    return isTrustedOriginString(referer, req.headers.host);
+  }
+
+  // Server-to-server calls without browser Origin/Referer headers are permitted when Sec-Fetch-Site is not cross-site.
+  return true;
+}
+
 export function getClientIpHash(req: VercelRequest, saltSecret: string): string {
-  const fwd = req.headers['x-forwarded-for'];
-  const rawFwd = Array.isArray(fwd) ? fwd[0] : fwd;
-  const firstIp = rawFwd?.split(',')[0]?.trim();
+  const vercelFwd = req.headers['x-vercel-forwarded-for'];
+  const rawVercelFwd = Array.isArray(vercelFwd) ? vercelFwd[0] : vercelFwd;
+  const vercelIp = rawVercelFwd?.split(',')[0]?.trim();
+
   const realIpHeader = req.headers['x-real-ip'];
   const realIp = Array.isArray(realIpHeader) ? realIpHeader[0] : realIpHeader;
-  const ip = firstIp || realIp || 'unknown';
+
+  const fwd = req.headers['x-forwarded-for'];
+  const rawFwd = Array.isArray(fwd) ? fwd[0] : fwd;
+  const firstFwdIp = rawFwd?.split(',')[0]?.trim();
+
+  const socketIp = req.socket?.remoteAddress?.trim();
+  const ip = vercelIp || realIp?.trim() || firstFwdIp || socketIp || 'unknown';
   return hmacSha256Hex(saltSecret, `ip:${ip}`);
 }
 
@@ -362,12 +389,87 @@ export async function dispatchLokEmailViaSmtp(
   return { messageId: info.messageId };
 }
 
+export function setNoStoreHeaders(res: VercelResponse): void {
+  res.setHeader('Cache-Control', 'private, no-store, max-age=0');
+  res.setHeader('Pragma', 'no-cache');
+}
+
+export function sendRateLimitExceeded(
+  res: VercelResponse,
+  retryAfterSeconds: number,
+  error: string,
+  extra: Record<string, unknown> = {}
+): void {
+  const normalizedRetry = Math.max(1, Math.ceil(retryAfterSeconds || 60));
+  setNoStoreHeaders(res);
+  res.setHeader('Retry-After', String(normalizedRetry));
+  res.status(429).json({
+    error,
+    retryAfterSeconds: normalizedRetry,
+    ...extra,
+  });
+}
+
+const OP_ALERT_COOLDOWN_MS = 300_000;
+const opAlertCooldownCache = new Map<string, number>();
+
+export async function recordOperationalSecurityEvent(
+  supabaseAdmin: SupabaseClient | null | undefined,
+  opts: {
+    eventType:
+      | 'rate_limit_exceeded'
+      | 'origin_rejected'
+      | 'auth_failed'
+      | 'otp_verification_failed'
+      | 'session_revoked'
+      | 'authorization_rejected'
+      | 'account_deleted'
+      | 'vault_recovery_completed';
+    route: string;
+    ipHash?: string;
+    userIdHash?: string;
+    detail?: string;
+  }
+): Promise<void> {
+  if (!supabaseAdmin) return;
+  try {
+    // Bounded per-instance cooldown throttle prevents alert flooding during abusive bursts.
+    const cdBucket = `${opts.eventType}:${opts.route}:${opts.ipHash || opts.userIdHash || 'anon'}`;
+    const now = Date.now();
+    const lastLogged = opAlertCooldownCache.get(cdBucket);
+    if (lastLogged !== undefined && now - lastLogged < OP_ALERT_COOLDOWN_MS) {
+      return;
+    }
+    if (opAlertCooldownCache.size >= 1_000) {
+      opAlertCooldownCache.clear();
+    }
+    opAlertCooldownCache.set(cdBucket, now);
+
+    const tbl = (supabaseAdmin as unknown as {
+      from?: (name: string) => { insert?: (payload: Record<string, unknown>) => Promise<unknown> };
+    }).from?.('operational_security_events');
+
+    if (tbl && typeof tbl.insert === 'function') {
+      await tbl.insert({
+        event_type: opts.eventType,
+        route: opts.route.slice(0, 80),
+        ip_hash: opts.ipHash ? opts.ipHash.slice(0, 64) : null,
+        user_id_hash: opts.userIdHash ? opts.userIdHash.slice(0, 64) : null,
+        detail: opts.detail ? opts.detail.slice(0, 160) : null,
+      });
+    }
+  } catch {
+    // Monitoring writes must remain strictly non-blocking and defensive.
+  }
+}
+
 export function assertPostRequest(
   req: VercelRequest,
   res: VercelResponse,
   maxBytes?: number,
   checkOrigin = true
 ): boolean {
+  setNoStoreHeaders(res);
   if (req.method !== 'POST') {
     res.setHeader('Allow', 'POST');
     res.status(405).json({ error: 'Method not allowed' });

@@ -1,0 +1,58 @@
+name: LOK Security & Verification Checks
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  security-and-tests:
+    name: Typecheck, Unit Tests, Build & Dependency Audit
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Install dependencies
+        run: npm install --no-audit
+
+      - name: TypeScript static check
+        run: npm run lint
+
+      - name: Run unit test suite
+        run: npm test
+
+      - name: Production build & SEO prerender
+        run: npm run build
+
+      - name: Check production dependencies for high/critical advisories
+        run: |
+          npm install --package-lock-only --no-audit
+          npm audit --omit=dev --audit-level=high
+
+      - name: Static security hygiene scan
+        run: |
+          if grep -rnE "ghp_[A-Za-z0-9]{20,}|sk-[A-Za-z0-9]{20,}|AIza[0-9A-Za-z_-]{30,}" src api docs README.md index.html; then
+            echo "Potential hardcoded credential detected!"
+            exit 1
+          fi
+          if grep -rnE "dangerouslySetInnerHTML|innerHTML|eval\(|new Function\(" src api; then
+            echo "Disallowed unsafe DOM/eval sink found!"
+            exit 1
+          fi
+          if grep -q "unsafe-inline" vercel.json | true; then
+            if grep -E '"Content-Security-Policy".*script-src[^;]*unsafe-inline' vercel.json; then
+              echo "script-src must not allow unsafe-inline in vercel.json!"
+              exit 1
+            fi
+          fi

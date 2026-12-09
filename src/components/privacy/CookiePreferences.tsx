@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { Check, SlidersHorizontal, X } from 'lucide-react';
 import type { CookieConsentState } from '../../lib/privacy/cookieConsent';
+import { useEscapeLayer } from '../../hooks/useKeyboardShortcuts';
 
 interface CookieNoticeBannerProps {
   consent: CookieConsentState;
@@ -223,14 +224,7 @@ export const CookiePreferencesModal: React.FC<CookiePreferencesModalProps> = ({
 }) => {
   const reduce = useReducedMotion();
 
-  useEffect(() => {
-    if (!open) return;
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
-    };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [open, onClose]);
+  useEscapeLayer('cookie-preferences-modal', open, 60, onClose);
 
   return (
     <AnimatePresence>

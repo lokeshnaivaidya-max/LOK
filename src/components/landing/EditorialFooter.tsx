@@ -150,6 +150,13 @@ export const EditorialFooter: React.FC<EditorialFooterProps> = ({
               >
                 Acceptable Use Policy
               </a>
+              <a
+                href="/copyright"
+                onClick={(e) => handleSpaLink(e, '/copyright')}
+                className={linkClass}
+              >
+                Copyright &amp; IP
+              </a>
             </div>
 
             <div className="col-span-2 sm:col-span-1 space-y-1.5 flex flex-col items-start">
@@ -183,14 +190,21 @@ export const EditorialFooter: React.FC<EditorialFooterProps> = ({
 
         {/* Compact Copyright & Third-Party Trademark Notice */}
         <div className="flex flex-col gap-3 py-6 lg:flex-row lg:items-baseline lg:justify-between">
-          <p className="text-xs font-medium text-[#171D30] dark:text-[#F4F4F5] shrink-0">
-            © {year} LOK. All rights reserved.
-          </p>
-          <p className="max-w-3xl text-[11px] leading-relaxed text-[#5E657A] dark:text-[#A1A1AA]">
-            Third-party company names, logos, service marks, and trademarks displayed in LOK belong
-            strictly to their respective owners and are used solely to identify the corresponding
-            services. Inclusion does not imply any affiliation, sponsorship, endorsement, or
-            ownership.
+          <div className="space-y-1 max-w-md">
+            <p className="text-xs font-medium text-[#171D30] dark:text-[#F4F4F5]">
+              © {year} LOK. All rights reserved.
+            </p>
+            <p className="text-[11px] leading-relaxed text-[#5E657A] dark:text-[#A1A1AA]">
+              The original source code, branding, illustrations, visual assets, written content and
+              creative design elements owned by LOK are protected under applicable intellectual
+              property laws.
+            </p>
+          </div>
+          <p className="max-w-xl text-[11px] leading-relaxed text-[#5E657A] dark:text-[#A1A1AA]">
+            Unauthorized reproduction, redistribution, modification or commercial use is prohibited
+            except where permitted by applicable law or relevant licenses. Third-party company names,
+            logos, service marks, and trademarks displayed in LOK belong strictly to their respective
+            owners and imply no affiliation, endorsement, or ownership.
           </p>
         </div>
 

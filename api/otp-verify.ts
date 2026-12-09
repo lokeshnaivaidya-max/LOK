@@ -11,7 +11,9 @@ import {
   getOtpHmacSecret,
   getSupabaseServiceClient,
   hmacSha256Hex,
+  recordOperationalSecurityEvent,
   requireMfaAal2IfEnrolled,
+  sendRateLimitExceeded,
   verifyActiveAuthenticatedUser,
   verifySupabaseBearerUser,
 } from './_lib/securityServer';
@@ -71,13 +73,27 @@ export async function handleOtpVerify(
   const rateLimitFn = deps.rateLimit ?? enforcePersistentRateLimit;
   const ipHash = getClientIpHash(req, hmacSecret);
 
+  const userIdHash = hmacSha256Hex(hmacSecret, verifiedUser.id);
   try {
-    const [chalLimit, ipLimit] = await Promise.all([
-      rateLimitFn(supabaseAdmin, `otp_verify:ch:${parsed.data.challengeId}`, 300, 10),
-      rateLimitFn(supabaseAdmin, `otp_verify:ip:${ipHash}`, 300, 20),
+    const [chalLimit, acctLimit, ipLimit] = await Promise.all([
+      rateLimitFn(supabaseAdmin, `otp_verify:ch:${parsed.data.challengeId}`, 300, 5),
+      rateLimitFn(supabaseAdmin, `otp_verify:user:${verifiedUser.id}`, 300, 5),
+      rateLimitFn(supabaseAdmin, `otp_verify:ip:${ipHash}`, 300, 15),
     ]);
-    if (!chalLimit.allowed || !ipLimit.allowed) {
-      res.status(429).json({ error: 'Too many verification attempts. Request a new code.' });
+    if (!chalLimit.allowed || !acctLimit.allowed || !ipLimit.allowed) {
+      const retryAfter = Math.max(
+        chalLimit.retryAfterSeconds,
+        acctLimit.retryAfterSeconds,
+        ipLimit.retryAfterSeconds
+      );
+      await recordOperationalSecurityEvent(supabaseAdmin, {
+        eventType: 'rate_limit_exceeded',
+        route: '/api/otp-verify',
+        ipHash,
+        userIdHash,
+        detail: 'otp_verify_bucket_exceeded',
+      });
+      sendRateLimitExceeded(res, retryAfter, 'Too many verification attempts. Request a new code.');
       return;
     }
   } catch {
@@ -129,8 +145,24 @@ export async function handleOtpVerify(
           : 'Maximum verification attempts exceeded. Request a new code.',
     };
 
-    const status = code === 'max_attempts_exceeded' ? 429 : 400;
-    res.status(status).json({
+    await recordOperationalSecurityEvent(supabaseAdmin, {
+      eventType: 'otp_verification_failed',
+      route: '/api/otp-verify',
+      ipHash,
+      userIdHash,
+      detail: code,
+    });
+
+    if (code === 'max_attempts_exceeded') {
+      sendRateLimitExceeded(res, 300, messageByCode[code] || 'Maximum verification attempts exceeded.', {
+        ok: false,
+        code,
+        remainingAttempts: Number(row?.remaining_attempts ?? 0),
+      });
+      return;
+    }
+
+    res.status(400).json({
       ok: false,
       code,
       remainingAttempts: Number(row?.remaining_attempts ?? 0),

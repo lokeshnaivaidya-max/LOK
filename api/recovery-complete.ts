@@ -12,7 +12,9 @@ import {
   getSupabaseServiceClient,
   hmacSha256Hex,
   mapRpcVaultConfigRow,
+  recordOperationalSecurityEvent,
   requireMfaAal2IfEnrolled,
+  sendRateLimitExceeded,
   sendSecurityEventEmailBestEffort,
   verifyActiveAuthenticatedUser,
   verifySupabaseBearerUser,
@@ -74,13 +76,22 @@ export async function handleRecoveryComplete(
 
   const rateLimitFn = deps.rateLimit ?? enforcePersistentRateLimit;
   const ipHash = getClientIpHash(req, hmacSecret);
+  const userIdHash = hmacSha256Hex(hmacSecret, verifiedUser.id);
   try {
     const [acctRate, ipRate] = await Promise.all([
-      rateLimitFn(supabaseAdmin, `rec_comp:user:${verifiedUser.id}`, 900, 10),
-      rateLimitFn(supabaseAdmin, `rec_comp:ip:${ipHash}`, 900, 20),
+      rateLimitFn(supabaseAdmin, `rec_comp:user:${verifiedUser.id}`, 3600, 5),
+      rateLimitFn(supabaseAdmin, `rec_comp:ip:${ipHash}`, 3600, 15),
     ]);
     if (!acctRate.allowed || !ipRate.allowed) {
-      res.status(429).json({ error: 'Too many recovery attempts. Wait and try again.' });
+      const retryAfter = Math.max(acctRate.retryAfterSeconds, ipRate.retryAfterSeconds);
+      await recordOperationalSecurityEvent(supabaseAdmin, {
+        eventType: 'rate_limit_exceeded',
+        route: '/api/recovery-complete',
+        ipHash,
+        userIdHash,
+        detail: 'recovery_complete_bucket_exceeded',
+      });
+      sendRateLimitExceeded(res, retryAfter, 'Too many recovery attempts. Wait and try again.');
       return;
     }
   } catch {
@@ -147,6 +158,13 @@ export async function handleRecoveryComplete(
       });
       return;
     }
+    await recordOperationalSecurityEvent(supabaseAdmin, {
+      eventType: 'authorization_rejected',
+      route: '/api/recovery-complete',
+      ipHash,
+      userIdHash,
+      detail: errCode,
+    });
     res.status(403).json({
       code: 'invalid_authorization',
       error: 'Recovery authorization token is missing, expired, or already used.',
@@ -175,6 +193,14 @@ export async function handleRecoveryComplete(
     'passphrase_recovered',
     verifiedUser
   );
+
+  await recordOperationalSecurityEvent(supabaseAdmin, {
+    eventType: 'vault_recovery_completed',
+    route: '/api/recovery-complete',
+    ipHash,
+    userIdHash,
+    detail: `revoked_sessions:${revokedCount}`,
+  });
 
   res.status(200).json({
     ok: true,

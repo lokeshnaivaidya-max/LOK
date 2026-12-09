@@ -10,8 +10,11 @@ import {
   getClientIpHash,
   getRuntimeRateSalt,
   getSupabaseServiceClient,
+  hmacSha256Hex,
   mapRpcVaultConfigRow,
+  recordOperationalSecurityEvent,
   requireMfaAal2IfEnrolled,
+  sendRateLimitExceeded,
   sendSecurityEventEmailBestEffort,
   verifyActiveAuthenticatedUser,
   verifySupabaseBearerUser,
@@ -94,15 +97,25 @@ export async function handleVaultConfigMutation(
   const mfaOk = await requireMfaAal2IfEnrolled(res, supabaseAdmin, verifiedUser, deps.hasMfa);
   if (!mfaOk) return;
 
-  const ipHash = getClientIpHash(req, getRuntimeRateSalt());
+  const rateSalt = getRuntimeRateSalt();
+  const ipHash = getClientIpHash(req, rateSalt);
+  const userIdHash = hmacSha256Hex(rateSalt, verifiedUser.id);
   const rateLimitFn = deps.rateLimit ?? enforcePersistentRateLimit;
   try {
     const [acctRate, ipRate] = await Promise.all([
-      rateLimitFn(supabaseAdmin, `vault_cfg:user:${verifiedUser.id}`, 900, 20),
-      rateLimitFn(supabaseAdmin, `vault_cfg:ip:${ipHash}`, 900, 40),
+      rateLimitFn(supabaseAdmin, `vault_cfg:user:${verifiedUser.id}`, 900, 10),
+      rateLimitFn(supabaseAdmin, `vault_cfg:ip:${ipHash}`, 900, 25),
     ]);
     if (!acctRate.allowed || !ipRate.allowed) {
-      res.status(429).json({ error: 'Too many vault configuration requests. Wait and try again.' });
+      const retryAfter = Math.max(acctRate.retryAfterSeconds, ipRate.retryAfterSeconds);
+      await recordOperationalSecurityEvent(supabaseAdmin, {
+        eventType: 'rate_limit_exceeded',
+        route: '/api/vault-config',
+        ipHash,
+        userIdHash,
+        detail: parsed.data.action,
+      });
+      sendRateLimitExceeded(res, retryAfter, 'Too many vault configuration requests. Wait and try again.');
       return;
     }
   } catch {

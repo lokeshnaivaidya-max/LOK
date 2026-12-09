@@ -3,6 +3,7 @@ import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { CornerDownLeft, Search, X } from 'lucide-react';
 import type { VaultItem } from '../../types/vault';
 import { smartSearchVault } from '../../lib/search/smartSearch';
+import { useEscapeLayer } from '../../hooks/useKeyboardShortcuts';
 import { LokBrandLogo } from '../branding/LokBrandMark';
 import { ServiceIcon } from '../branding/LokLogo';
 import { CATEGORY_LABELS } from './VaultSidebar';
@@ -25,6 +26,8 @@ export const UniversalSearch: React.FC<UniversalSearchProps> = ({
   const inputRef = useRef<HTMLInputElement>(null);
   const reduce = useReducedMotion();
 
+  useEscapeLayer('universal-search-overlay', open, 75, onClose);
+
   const matches = useMemo(() => smartSearchVault(items, query).slice(0, 10), [items, query]);
 
   useEffect(() => {
@@ -41,11 +44,6 @@ export const UniversalSearch: React.FC<UniversalSearchProps> = ({
   }, [query]);
 
   const handleKeyDown = (e: React.KeyboardEvent) => {
-    if (e.key === 'Escape') {
-      e.preventDefault();
-      onClose();
-      return;
-    }
     if (e.key === 'ArrowDown') {
       e.preventDefault();
       setSelectedIndex((prev) => (matches.length ? (prev + 1) % matches.length : 0));

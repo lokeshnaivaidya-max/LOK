@@ -32,6 +32,12 @@ import {
   logNonSensitiveSecurityEvent,
   markSecurityEventsRead,
 } from '../../lib/supabase/vaultSync';
+import {
+  useEscapeLayer,
+  useShortcutPlatform,
+  useVaultShortcuts,
+} from '../../hooks/useKeyboardShortcuts';
+import { getShortcutCompactBadge } from '../../lib/keyboard/shortcuts';
 import { LokBrandLogo } from '../branding/LokBrandMark';
 import { ThemeToggle } from '../ThemeToggle';
 import { CATEGORY_LABELS, VaultSidebar } from './VaultSidebar';
@@ -80,6 +86,7 @@ interface VaultDashboardProps {
   onSignOut: () => void;
   onLockVault: () => void;
   onRetrySync?: () => void;
+  onOpenShortcuts?: () => void;
 }
 
 export const VaultDashboard: React.FC<VaultDashboardProps> = ({
@@ -107,7 +114,10 @@ export const VaultDashboard: React.FC<VaultDashboardProps> = ({
   onSignOut,
   onLockVault,
   onRetrySync,
+  onOpenShortcuts,
 }) => {
+  const shortcutPlatform = useShortcutPlatform();
+  const searchShortcutBadge = getShortcutCompactBadge('open_search', shortcutPlatform);
   const restoredNavRef = useRef(readSafeNavigationState('/vault'));
   const [activeSection, setActiveSection] = useState<SidebarSection>(() => {
     if (initialSection !== 'all') return initialSection;
@@ -125,6 +135,8 @@ export const VaultDashboard: React.FC<VaultDashboardProps> = ({
 
   // Inline create / edit / import modes inside workspace main area
   const [formOpen, setFormOpen] = useState(false);
+  const [formDirty, setFormDirty] = useState(false);
+  const [pendingNavAction, setPendingNavAction] = useState<(() => void) | null>(null);
   const [importOpen, setImportOpen] = useState(false);
   const [settingsInitialTab, setSettingsInitialTab] = useState<SettingsTab>(
     () => restoredNavRef.current?.settingsTab ?? 'security'
@@ -165,26 +177,65 @@ export const VaultDashboard: React.FC<VaultDashboardProps> = ({
     return () => window.clearTimeout(t);
   }, [toast]);
 
-  // Global keyboard shortcuts (Cmd/Ctrl+K, Cmd/Ctrl+Shift+N, Cmd/Ctrl+Shift+L)
-  useEffect(() => {
-    const onKeyDown = (e: KeyboardEvent) => {
-      const mod = e.metaKey || e.ctrlKey;
-      if (mod && e.key.toLowerCase() === 'k') {
-        e.preventDefault();
-        setSearchOpen((v) => !v);
-      } else if (mod && e.shiftKey && e.key.toLowerCase() === 'n') {
-        e.preventDefault();
+  const runAfterUnsavedCheck = useCallback(
+    (action: () => void) => {
+      if (formOpen && formDirty) {
+        setPendingNavAction(() => action);
+        return;
+      }
+      action();
+    },
+    [formOpen, formDirty]
+  );
+
+  // Centralized Escape layers for workspace overlays and drawers
+  useEscapeLayer('vault-discard-nav-confirm', Boolean(pendingNavAction), 65, () =>
+    setPendingNavAction(null)
+  );
+  useEscapeLayer('vault-activity-drawer', activityDrawerOpen, 50, () =>
+    setActivityDrawerOpen(false)
+  );
+  useEscapeLayer('vault-mobile-nav', mobileNavOpen, 45, () => setMobileNavOpen(false));
+  useEscapeLayer('vault-import-view', importOpen, 30, () => setImportOpen(false));
+
+  // Centralized unlocked vault keyboard shortcuts
+  useVaultShortcuts(true, {
+    onOpenSearch: () => setSearchOpen((v) => !v),
+    onNewCredential: () =>
+      runAfterUnsavedCheck(() => {
+        setImportOpen(false);
         setEditingItem(null);
         setPrefilledPwd(undefined);
+        setFormDirty(false);
         setFormOpen(true);
-      } else if (mod && e.shiftKey && e.key.toLowerCase() === 'l') {
-        e.preventDefault();
-        onLockVault();
-      }
-    };
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, [onLockVault]);
+      }),
+    onLockVault: () => onLockVault(),
+    onOpenGenerator: () =>
+      runAfterUnsavedCheck(() => {
+        setFormOpen(false);
+        setImportOpen(false);
+        setActiveSection('generator');
+        setMobileNavOpen(false);
+      }),
+    onOpenFavorites: () =>
+      runAfterUnsavedCheck(() => {
+        setFormOpen(false);
+        setImportOpen(false);
+        setActiveSection('favorites');
+        setMobileNavOpen(false);
+      }),
+    onOpenSecurityCenter: () =>
+      runAfterUnsavedCheck(() => {
+        setFormOpen(false);
+        setImportOpen(false);
+        setActiveSection('security');
+        setMobileNavOpen(false);
+      }),
+    onSyncVault: () => {
+      onRetrySync?.();
+      showToast('Syncing vault...');
+    },
+  });
 
   const securityReport = useMemo(() => analyzeVaultSecurity(items), [items]);
 
@@ -414,11 +465,11 @@ export const VaultDashboard: React.FC<VaultDashboardProps> = ({
           </button>
         </div>
 
-        {/* Center search trigger (⌘K) */}
+        {/* Center search trigger */}
         <button
           type="button"
           onClick={() => setSearchOpen(true)}
-          aria-label="Search anything (Command or Control plus K)"
+          aria-label={`Search anything (${searchShortcutBadge})`}
           className="flex flex-1 max-w-sm items-center justify-between gap-3 border-b border-[#171D30]/15 dark:border-white/16 py-1.5 text-xs text-[#5E657A] dark:text-[#A1A1AA] hover:border-[#304DA8] dark:hover:border-[#8FA6FF] transition-colors cursor-pointer"
         >
           <span className="inline-flex items-center gap-2 truncate">
@@ -426,7 +477,7 @@ export const VaultDashboard: React.FC<VaultDashboardProps> = ({
             <span className="truncate">Search anything...</span>
           </span>
           <span className="hidden sm:inline font-mono text-[10px] text-[#5E657A] dark:text-[#A1A1AA] shrink-0">
-            ⌘K
+            {searchShortcutBadge}
           </span>
         </button>
 
@@ -535,6 +586,37 @@ export const VaultDashboard: React.FC<VaultDashboardProps> = ({
 
       {/* Main Three-Panel Body */}
       <div className="relative flex flex-1 min-h-0 overflow-hidden">
+        {pendingNavAction && (
+          <div
+            role="alertdialog"
+            aria-label="Unsaved credential changes"
+            className="absolute inset-x-0 top-0 z-40 flex flex-wrap items-center justify-between gap-3 border-b border-[#E77A48]/35 bg-[#FCE0CC] dark:bg-[#231814] px-4 py-2.5 text-xs text-[#171D30] dark:text-[#F4F4F5] lg:px-6"
+          >
+            <span>You have unsaved changes in this credential form.</span>
+            <div className="flex items-center gap-4">
+              <button
+                type="button"
+                onClick={() => setPendingNavAction(null)}
+                className="font-medium text-[#171D30] dark:text-[#F4F4F5] hover:underline cursor-pointer"
+              >
+                Keep editing
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  const next = pendingNavAction;
+                  setPendingNavAction(null);
+                  setFormDirty(false);
+                  next();
+                }}
+                className="font-medium text-[#B94A48] dark:text-[#F87171] hover:underline cursor-pointer"
+              >
+                Discard &amp; continue
+              </button>
+            </div>
+          </div>
+        )}
+
         {/* Left Sidebar */}
         <div
           className={`${
@@ -544,22 +626,26 @@ export const VaultDashboard: React.FC<VaultDashboardProps> = ({
           <VaultSidebar
             activeSection={activeSection}
             onSelectSection={(sec) => {
-              setFormOpen(false);
-              setImportOpen(false);
-              setActiveSection(sec);
-              setMobileNavOpen(false);
-              setMobileDetailOpen(false);
+              runAfterUnsavedCheck(() => {
+                setFormOpen(false);
+                setImportOpen(false);
+                setActiveSection(sec);
+                setMobileNavOpen(false);
+                setMobileDetailOpen(false);
+              });
             }}
             collections={collections}
             onCreateCollection={onCreateCollection}
             counts={counts}
             onLockVault={onLockVault}
             onOpenSettings={() => {
-              setFormOpen(false);
-              setImportOpen(false);
-              setSettingsInitialTab('security');
-              setActiveSection('settings');
-              setMobileNavOpen(false);
+              runAfterUnsavedCheck(() => {
+                setFormOpen(false);
+                setImportOpen(false);
+                setSettingsInitialTab('security');
+                setActiveSection('settings');
+                setMobileNavOpen(false);
+              });
             }}
           />
         </div>
@@ -575,13 +661,16 @@ export const VaultDashboard: React.FC<VaultDashboardProps> = ({
               breadcrumbSection={sectionTitle}
               passwordHistoryEnabled={preferences.passwordHistoryEnabled}
               passwordHistoryLimit={preferences.passwordHistoryLimit}
+              onDirtyChange={setFormDirty}
               onCancel={() => {
+                setFormDirty(false);
                 setFormOpen(false);
                 setEditingItem(null);
               }}
               onSave={async (saved) => {
                 await onSaveItem(saved);
                 setSelectedItemId(saved.id);
+                setFormDirty(false);
                 setFormOpen(false);
                 setEditingItem(null);
                 showToast(editingItem ? `Updated "${saved.title}"` : `Saved "${saved.title}"`);
@@ -648,6 +737,7 @@ export const VaultDashboard: React.FC<VaultDashboardProps> = ({
                 onImportItems={onImportItems}
                 onRefreshSecurityState={onRefreshSecurityState}
                 onOpenPasswordImport={() => setImportOpen(true)}
+                onOpenShortcuts={onOpenShortcuts}
                 onVaultDeleted={onVaultDeleted}
                 onAccountDeleted={onAccountDeleted}
                 onSignOut={onSignOut}
