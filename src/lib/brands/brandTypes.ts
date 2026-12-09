@@ -1,76 +1,79 @@
 import type { BuiltInCategory } from '../../types/vault';
 
+export type BrandAssetFolder =
+  | 'ai'
+  | 'banking'
+  | 'payments'
+  | 'social'
+  | 'developer'
+  | 'cloud'
+  | 'email'
+  | 'education'
+  | 'government'
+  | 'shopping'
+  | 'entertainment'
+  | 'gaming'
+  | 'telecom'
+  | 'travel'
+  | 'healthcare'
+  | 'productivity'
+  | 'utilities';
+
 export type BrandCategory =
-  | 'Indian Banking'
-  | 'Indian Payments & Fintech'
-  | 'Indian Government'
-  | 'Indian Telecom'
-  | 'International Banking'
-  | 'Email & Productivity'
-  | 'Developer & Cloud'
-  | 'AI Platforms'
+  | 'AI'
+  | 'Banking'
+  | 'Payments'
   | 'Social Media'
-  | 'Shopping & Food'
-  | 'Streaming & Media'
-  | 'Gaming'
+  | 'Developer Tools'
+  | 'Cloud'
+  | 'Email'
   | 'Education'
-  | 'Travel & Mobility'
+  | 'Government'
+  | 'Shopping'
+  | 'Entertainment'
+  | 'Gaming'
+  | 'Telecom'
+  | 'Travel'
   | 'Healthcare'
-  | 'Utilities & Security';
+  | 'Productivity'
+  | 'Utilities';
 
-export interface VectorLayer {
-  d: string;
-  fill?: string;
-  stroke?: string;
-  strokeWidth?: number;
-  fillRule?: 'evenodd' | 'nonzero';
-}
-
-export interface BrandGradientSpec {
-  id: string;
-  type: 'linear' | 'radial';
-  x1?: string;
-  y1?: string;
-  x2?: string;
-  y2?: string;
-  cx?: string;
-  cy?: string;
-  r?: string;
-  stops: Array<{ offset: string; color: string }>;
-}
-
-export type BrandLogoSpec =
-  | {
-      kind: 'simple-icon';
-      path: string;
-      hex: string;
-      viewBox?: string;
-    }
-  | {
-      kind: 'vector';
-      viewBox: string;
-      background?: string;
-      gradients?: BrandGradientSpec[];
-      layers: VectorLayer[];
-    };
+export type BrandSurfaceHint = 'light' | 'dark' | 'any';
 
 export interface BrandEntry {
   id: string;
   displayName: string;
   aliases: string[];
+  abbreviations?: string[];
+  historicalNames?: string[];
   verifiedDomains: string[];
   primaryDomain: string;
   category: BrandCategory;
+  assetCategory: BrandAssetFolder;
   vaultCategory: BuiltInCategory;
   brandColor: string;
-  logo: BrandLogoSpec;
-  ambiguousKeys?: string[];
+  assetPath: string;
+  assetFormat: 'svg' | 'png' | 'webp';
+  surfaceHint: BrandSurfaceHint;
+  source: string;
+  license: string;
   attribution: string;
+  ambiguousKeys?: string[];
+  legacyIds?: string[];
+  status?: 'active' | 'rebranded' | 'discontinued';
+  statusNote?: string;
 }
 
 export interface BrandMatchResult {
   brand: BrandEntry;
   score: number;
-  matchType: 'exact_name' | 'exact_alias' | 'domain' | 'prefix' | 'contains' | 'fuzzy';
+  matchType:
+    | 'exact_name'
+    | 'exact_alias'
+    | 'subdomain'
+    | 'domain'
+    | 'prefix'
+    | 'contains'
+    | 'fuzzy';
   matchedToken: string;
 }

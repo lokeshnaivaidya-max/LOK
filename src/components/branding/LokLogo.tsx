@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   Code2,
   CreditCard,
@@ -25,7 +25,7 @@ interface LokBrandLogoProps {
 }
 
 /**
- * Renders the official user-uploaded LOK brand logo asset strictly preserving
+ * Renders the official LOK brand logo asset strictly preserving
  * its original aspect ratio, proportions, colors, typography, and artwork.
  */
 export const LokBrandLogo: React.FC<LokBrandLogoProps> = ({
@@ -65,104 +65,57 @@ export const LokBrandLogo: React.FC<LokBrandLogoProps> = ({
 };
 
 const ICON_SIZE_MAP = {
-  sm: { box: 'h-7 w-7 rounded-md', glyph: 'h-3.5 w-3.5', svg: 'h-4 w-4', text: 'text-[10px]' },
-  md: { box: 'h-8 w-8 rounded-md', glyph: 'h-4 w-4', svg: 'h-4.5 w-4.5', text: 'text-[11px]' },
-  lg: { box: 'h-11 w-11 rounded-lg', glyph: 'h-5 w-5', svg: 'h-6 w-6', text: 'text-xs' },
+  sm: { box: 'h-7 w-7 rounded-md p-1', glyph: 'h-3.5 w-3.5', text: 'text-[10px]' },
+  md: { box: 'h-8 w-8 rounded-md p-1', glyph: 'h-4 w-4', text: 'text-[11px]' },
+  lg: { box: 'h-11 w-11 rounded-lg p-1.5', glyph: 'h-5 w-5', text: 'text-xs' },
 } as const;
 
 export const BrandLogoMark: React.FC<{
   brand: BrandEntry;
   size?: 'sm' | 'md' | 'lg';
-}> = ({ brand, size = 'md' }) => {
-  const reactUid = React.useId().replace(/[^a-zA-Z0-9_-]/g, '');
+  className?: string;
+}> = ({ brand, size = 'md', className = '' }) => {
   const dims = ICON_SIZE_MAP[size];
-  const spec = brand.logo;
+  const [imgFailed, setImgFailed] = useState(false);
 
-  if (spec.kind === 'simple-icon') {
-    const isDarkFill =
-      spec.hex.toLowerCase() === '#000000' ||
-      spec.hex.toLowerCase() === '#181717' ||
-      spec.hex.toLowerCase() === '#111827';
+  useEffect(() => {
+    setImgFailed(false);
+  }, [brand.assetPath]);
+
+  const surfaceClasses =
+    brand.surfaceHint === 'dark'
+      ? 'bg-[#18213B] border-[#171D30]/15 dark:bg-[#0E1426] dark:border-white/20'
+      : 'bg-white border-[#171D30]/10 dark:bg-white/95 dark:border-white/20';
+
+  if (imgFailed) {
     return (
       <span
-        className={`inline-flex shrink-0 items-center justify-center border border-[#171D30]/10 bg-white ${dims.box}`}
+        data-brand-id={brand.id}
+        data-icon-kind="fallback-monogram"
+        className={`inline-flex shrink-0 items-center justify-center border font-sans font-semibold tracking-tight bg-[#F6F7FA] text-[#18213B] border-[#171D30]/12 dark:bg-[#222D4F] dark:text-[#EEF1FC] dark:border-white/15 ${dims.box} ${dims.text} ${className}`}
         aria-hidden="true"
       >
-        <svg
-          viewBox={spec.viewBox ?? '0 0 24 24'}
-          className={dims.svg}
-          fill={isDarkFill ? '#171D30' : spec.hex}
-          role="img"
-        >
-          <path d={spec.path} />
-        </svg>
+        {deriveBrandMonogram(brand.displayName)}
       </span>
     );
   }
 
-  const hasCustomBg = Boolean(spec.background);
-  const gradientPrefix = `lok-${brand.id}-${reactUid}-`;
-  const resolveFill = (rawFill?: string): string => {
-    if (!rawFill) return 'none';
-    if (rawFill.startsWith('url(#') && rawFill.endsWith(')')) {
-      const innerId = rawFill.slice(5, -1);
-      return `url(#${gradientPrefix}${innerId})`;
-    }
-    return rawFill;
-  };
-
   return (
     <span
-      className={`inline-flex shrink-0 items-center justify-center overflow-hidden border border-[#171D30]/10 ${dims.box}`}
-      style={hasCustomBg ? { backgroundColor: spec.background } : { backgroundColor: '#FFFFFF' }}
+      data-brand-id={brand.id}
+      data-icon-kind="brand"
+      className={`inline-flex shrink-0 items-center justify-center overflow-hidden border select-none ${surfaceClasses} ${dims.box} ${className}`}
       aria-hidden="true"
     >
-      <svg viewBox={spec.viewBox} className={dims.svg}>
-        {spec.gradients && spec.gradients.length > 0 && (
-          <defs>
-            {spec.gradients.map((grad) =>
-              grad.type === 'radial' ? (
-                <radialGradient
-                  key={grad.id}
-                  id={`${gradientPrefix}${grad.id}`}
-                  cx={grad.cx ?? '50%'}
-                  cy={grad.cy ?? '50%'}
-                  r={grad.r ?? '50%'}
-                >
-                  {grad.stops.map((stop, sIdx) => (
-                    <stop key={sIdx} offset={stop.offset} stopColor={stop.color} />
-                  ))}
-                </radialGradient>
-              ) : (
-                <linearGradient
-                  key={grad.id}
-                  id={`${gradientPrefix}${grad.id}`}
-                  x1={grad.x1 ?? '0%'}
-                  y1={grad.y1 ?? '0%'}
-                  x2={grad.x2 ?? '100%'}
-                  y2={grad.y2 ?? '100%'}
-                >
-                  {grad.stops.map((stop, sIdx) => (
-                    <stop key={sIdx} offset={stop.offset} stopColor={stop.color} />
-                  ))}
-                </linearGradient>
-              )
-            )}
-          </defs>
-        )}
-        {spec.layers.map((layer, idx) => (
-          <path
-            key={idx}
-            d={layer.d}
-            fill={resolveFill(layer.fill)}
-            stroke={layer.stroke}
-            strokeWidth={layer.strokeWidth}
-            fillRule={layer.fillRule}
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          />
-        ))}
-      </svg>
+      <img
+        src={brand.assetPath}
+        alt=""
+        loading="lazy"
+        decoding="async"
+        onError={() => setImgFailed(true)}
+        className="h-full w-full object-contain block"
+        draggable={false}
+      />
     </span>
   );
 };
@@ -181,14 +134,15 @@ export const ServiceIcon: React.FC<{
   if (customLogoDataUrl && SAFE_RASTER_DATA_URL_REGEX.test(customLogoDataUrl)) {
     return (
       <span
-        className={`inline-flex shrink-0 items-center justify-center overflow-hidden border border-[#171D30]/12 bg-white ${dims.box}`}
+        data-icon-kind="custom"
+        className={`inline-flex shrink-0 items-center justify-center overflow-hidden border border-[#171D30]/12 bg-white dark:bg-white/95 dark:border-white/20 ${dims.box}`}
         aria-hidden="true"
       >
         <img
           src={customLogoDataUrl}
           alt=""
           referrerPolicy="no-referrer"
-          className="h-full w-full object-contain p-0.5"
+          className="h-full w-full object-contain block"
           draggable={false}
         />
       </span>
@@ -201,24 +155,21 @@ export const ServiceIcon: React.FC<{
     return <BrandLogoMark brand={matchedBrand} size={size} />;
   }
 
-  // 3. Fallback styling
+  // 3. Neutral fallback monogram / category glyph for unknown or non-brand items
   const cleanTitle = title.trim();
   const swatch =
     category === 'developer'
-      ? 'bg-[#18213B] text-[#F6F7FA]'
+      ? 'bg-[#18213B] text-[#F6F7FA] dark:bg-[#222D4F]'
       : category === 'api_keys'
-        ? 'bg-[#FCE0CC] text-[#E77A48]'
+        ? 'bg-[#FCE0CC] text-[#B85324] dark:bg-[#3A2824] dark:text-[#FCE0CC]'
         : category === 'wifi'
-          ? 'bg-[#DEE3FF] text-[#304DA8]'
+          ? 'bg-[#DEE3FF] text-[#304DA8] dark:bg-[#222D4F] dark:text-[#DEE3FF]'
           : category === 'social'
-            ? 'bg-[#FCE0CC] text-[#E77A48]'
+            ? 'bg-[#FCE0CC] text-[#B85324] dark:bg-[#3A2824] dark:text-[#FCE0CC]'
             : category === 'banking' || category === 'cards'
-              ? 'bg-[#DEE3FF] text-[#18213B]'
-              : category === 'notes'
-                ? 'bg-[#F6F7FA] text-[#5E657A] border border-[#171D30]/12'
-                : 'bg-[#DEE3FF] text-[#304DA8]';
+              ? 'bg-[#DEE3FF] text-[#18213B] dark:bg-[#222D4F] dark:text-[#DEE3FF]'
+              : 'bg-[#F6F7FA] text-[#5E657A] border border-[#171D30]/12 dark:bg-[#222D4F] dark:text-[#C5CCE3] dark:border-white/15';
 
-  // Functional icons for non-brand categories (Wi-Fi networks, secure notes, standalone cards)
   const isNonBrandFunctionalCategory =
     category === 'wifi' || category === 'notes' || category === 'cards';
 
@@ -226,6 +177,7 @@ export const ServiceIcon: React.FC<{
     const monogram = deriveBrandMonogram(cleanTitle);
     return (
       <span
+        data-icon-kind="monogram"
         className={`inline-flex shrink-0 items-center justify-center font-sans font-semibold tracking-tight ${dims.box} ${dims.text} ${swatch}`}
         aria-hidden="true"
       >
@@ -252,6 +204,7 @@ export const ServiceIcon: React.FC<{
 
   return (
     <span
+      data-icon-kind="category"
       className={`inline-flex shrink-0 items-center justify-center ${dims.box} ${swatch}`}
       aria-hidden="true"
     >

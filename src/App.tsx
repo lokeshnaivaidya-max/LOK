@@ -78,6 +78,11 @@ const LegalPageView = lazy(() =>
 const HelpPage = lazy(() =>
   import('./components/help/HelpPage').then((m) => ({ default: m.HelpPage }))
 );
+const BrandAuditPage = import.meta.env.DEV
+  ? lazy(() =>
+      import('./components/dev/BrandAuditPage').then((m) => ({ default: m.BrandAuditPage }))
+    )
+  : null;
 
 const RouteLoadingFallback = () => (
   <div className="min-h-screen bg-[#F6F7FA] flex items-center justify-center text-xs text-[#5E657A]">
@@ -481,6 +486,10 @@ function LokApplicationShell() {
     (searchParams.has('code') || searchParams.has('error_description'));
 
   const renderRouteContent = () => {
+    if (import.meta.env.DEV && pathname === '/__dev/brand-audit' && BrandAuditPage) {
+      return <BrandAuditPage />;
+    }
+
     if (pathname === '/auth/callback' || hasRootOAuthCallback) {
       return <AuthCallbackPage onNavigate={navigate} />;
     }
@@ -815,7 +824,7 @@ function LokApplicationShell() {
 
   return (
     <>
-      <SeoHeadSync pathname={pathname} />
+      <SeoHeadSync pathname={pathname === '/__dev/brand-audit' ? '/not-found' : pathname} />
       <AnimatePresence mode="wait">
         <motion.div
           key={pathname}

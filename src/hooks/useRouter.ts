@@ -17,7 +17,8 @@ export type AppRoute =
   | '/contact'
   | '/403'
   | '/offline'
-  | '/not-found';
+  | '/not-found'
+  | '/__dev/brand-audit';
 
 export function normalizePath(rawPathname: string): AppRoute {
   const pathname = rawPathname !== '/' && rawPathname.endsWith('/')
@@ -25,6 +26,7 @@ export function normalizePath(rawPathname: string): AppRoute {
     : rawPathname;
 
   if (pathname === '' || pathname === '/') return '/';
+  if (import.meta.env?.DEV && pathname === '/__dev/brand-audit') return '/__dev/brand-audit';
   if (pathname === '/auth/callback') return '/auth/callback';
   if (pathname === '/auth') return '/auth';
   if (pathname === '/onboarding') return '/onboarding';

@@ -5,6 +5,7 @@ import {
   SITE_NAME,
   buildStructuredDataGraph,
   getRouteSeoMetadata,
+  type AnySeoRoute,
 } from '../../lib/seo/seoMetadata';
 
 function upsertMetaByName(name: string, content: string | null) {
@@ -74,8 +75,9 @@ export function isNonProductionPreviewHost(hostname: string): boolean {
 export function SeoHeadSync({ pathname }: { pathname: AppRoute }) {
   useEffect(() => {
     if (typeof document === 'undefined' || typeof window === 'undefined') return;
+    const seoRoute: AnySeoRoute = pathname === '/__dev/brand-audit' ? '/not-found' : pathname;
     const forceNoIndex = isNonProductionPreviewHost(window.location.hostname);
-    const seo = getRouteSeoMetadata(pathname, forceNoIndex);
+    const seo = getRouteSeoMetadata(seoRoute, forceNoIndex);
 
     document.documentElement.lang = 'en';
     document.title = seo.title;
@@ -106,7 +108,7 @@ export function SeoHeadSync({ pathname }: { pathname: AppRoute }) {
     if (googleVerify) upsertMetaByName('google-site-verification', googleVerify);
     if (bingVerify) upsertMetaByName('msvalidate.01', bingVerify);
 
-    upsertStructuredData(forceNoIndex ? null : buildStructuredDataGraph(pathname));
+    upsertStructuredData(forceNoIndex ? null : buildStructuredDataGraph(seoRoute));
   }, [pathname]);
 
   return null;

@@ -7,8 +7,66 @@ function normalizeText(raw: string): string {
     .toLowerCase()
     .replace(/^https?:\/\//, '')
     .replace(/^www\./, '')
-    .replace(/\/.*$/, '')
+    .replace(/\/+$/, '')
     .replace(/\s+/g, ' ');
+}
+
+function splitHostAndPath(raw: string): { host: string; full: string } {
+  const cleaned = normalizeText(raw);
+  const slashIdx = cleaned.indexOf('/');
+  const host = (slashIdx === -1 ? cleaned : cleaned.slice(0, slashIdx)).split(':')[0];
+  const pathPart = slashIdx === -1 ? '' : cleaned.slice(slashIdx);
+  return { host, full: `${host}${pathPart}` };
+}
+
+function scoreDomainMatch(
+  inputHost: string,
+  inputFull: string,
+  brand: BrandEntry
+): { score: number; matchType: 'subdomain' | 'domain'; matchedToken: string } | null {
+  if (!inputHost) return null;
+
+  let best: { score: number; matchType: 'subdomain' | 'domain'; matchedToken: string } | null = null;
+
+  for (const rawDomain of brand.verifiedDomains) {
+    const dLower = rawDomain.toLowerCase();
+    if (dLower.includes('/')) {
+      if (inputFull === dLower || inputFull.startsWith(`${dLower}/`) || inputFull.startsWith(`${dLower}?`)) {
+        const score = 140 + dLower.length * 0.05;
+        if (!best || score > best.score) {
+          best = { score, matchType: 'subdomain', matchedToken: rawDomain };
+        }
+      }
+      continue;
+    }
+
+    if (inputHost === dLower) {
+      const isSub = dLower.split('.').length >= 3;
+      const score = isSub ? 132 + dLower.length * 0.05 : 126 + dLower.length * 0.05;
+      if (!best || score > best.score) {
+        best = {
+          score,
+          matchType: isSub ? 'subdomain' : 'domain',
+          matchedToken: rawDomain,
+        };
+      }
+      continue;
+    }
+
+    if (inputHost.endsWith(`.${dLower}`)) {
+      const isSub = dLower.split('.').length >= 3;
+      const score = 116 + dLower.length * 0.1;
+      if (!best || score > best.score) {
+        best = {
+          score,
+          matchType: isSub ? 'subdomain' : 'domain',
+          matchedToken: rawDomain,
+        };
+      }
+    }
+  }
+
+  return best;
 }
 
 function damerauLevenshtein(a: string, b: string): number {
@@ -22,11 +80,7 @@ function damerauLevenshtein(a: string, b: string): number {
   for (let i = 1; i <= m; i++) {
     for (let j = 1; j <= n; j++) {
       const cost = a[i - 1] === b[j - 1] ? 0 : 1;
-      dp[i][j] = Math.min(
-        dp[i - 1][j] + 1,
-        dp[i][j - 1] + 1,
-        dp[i - 1][j - 1] + cost
-      );
+      dp[i][j] = Math.min(dp[i - 1][j] + 1, dp[i][j - 1] + 1, dp[i - 1][j - 1] + cost);
       if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) {
         dp[i][j] = Math.min(dp[i][j], dp[i - 2][j - 2] + cost);
       }
@@ -35,38 +89,82 @@ function damerauLevenshtein(a: string, b: string): number {
   return dp[m][n];
 }
 
-function scoreCandidate(query: string, brand: BrandEntry): BrandMatchResult | null {
+function scoreCandidate(rawQuery: string, brand: BrandEntry): BrandMatchResult | null {
+  const { host, full } = splitHostAndPath(rawQuery);
+  const queryNoPath = host;
+  const query = normalizeText(rawQuery);
+
+  // 1. Exact domain / subdomain / host+path check first if input resembles URL or domain
+  if (query.includes('.') || query.includes('/')) {
+    const domHit = scoreDomainMatch(host, full, brand);
+    if (domHit) {
+      return {
+        brand,
+        score: domHit.score,
+        matchType: domHit.matchType,
+        matchedToken: domHit.matchedToken,
+      };
+    }
+  }
+
   const nameLower = brand.displayName.toLowerCase();
   const compactQuery = query.replace(/[^a-z0-9]/g, '');
   const compactName = nameLower.replace(/[^a-z0-9]/g, '');
 
-  if (nameLower === query || compactName === compactQuery) {
-    return { brand, score: 120, matchType: 'exact_name', matchedToken: brand.displayName };
+  // 2. Exact display name
+  if (nameLower === query || (compactQuery && compactName === compactQuery)) {
+    return { brand, score: 124, matchType: 'exact_name', matchedToken: brand.displayName };
   }
 
-  for (const alias of brand.aliases) {
+  // 3. Exact alias or abbreviation
+  const exactAliasTokens = [...brand.aliases, ...(brand.abbreviations ?? [])];
+  for (const alias of exactAliasTokens) {
     const aliasLower = alias.toLowerCase();
     const compactAlias = aliasLower.replace(/[^a-z0-9]/g, '');
-    if (aliasLower === query || compactAlias === compactQuery) {
-      return { brand, score: 112, matchType: 'exact_alias', matchedToken: alias };
+    if (aliasLower === query || (compactQuery && compactAlias === compactQuery)) {
+      return { brand, score: 116, matchType: 'exact_alias', matchedToken: alias };
     }
   }
 
+  // 4. Exact historical name (e.g., Bard -> Google Gemini, Twitter -> X, Hotstar -> JioHotstar)
+  for (const hist of brand.historicalNames ?? []) {
+    const histLower = hist.toLowerCase();
+    const compactHist = histLower.replace(/[^a-z0-9]/g, '');
+    if (histLower === query || (compactQuery && compactHist === compactQuery)) {
+      return { brand, score: 112, matchType: 'exact_alias', matchedToken: hist };
+    }
+  }
+
+  // 5. Domain root match (e.g. "hdfcbank.com", "github", "chatgpt.com")
+  const domHit = scoreDomainMatch(host, full, brand);
+  if (domHit) {
+    return {
+      brand,
+      score: domHit.score,
+      matchType: domHit.matchType,
+      matchedToken: domHit.matchedToken,
+    };
+  }
   for (const domain of brand.verifiedDomains) {
     const dLower = domain.toLowerCase();
     const hostRoot = dLower.split('.')[0];
-    if (dLower === query || dLower.endsWith(`.${query}`) || hostRoot === query) {
+    if (hostRoot === queryNoPath && hostRoot.length >= 2) {
       return { brand, score: 108, matchType: 'domain', matchedToken: domain };
     }
   }
 
-  // Prefix matches (high priority for interactive autocomplete)
+  // 6. Prefix matches (high priority for interactive autocomplete)
   if (nameLower.startsWith(query)) {
-    return { brand, score: 92, matchType: 'prefix', matchedToken: brand.displayName };
+    return { brand, score: 94, matchType: 'prefix', matchedToken: brand.displayName };
   }
-  for (const alias of brand.aliases) {
+  for (const alias of exactAliasTokens) {
     if (alias.toLowerCase().startsWith(query)) {
-      return { brand, score: 86, matchType: 'prefix', matchedToken: alias };
+      return { brand, score: 88, matchType: 'prefix', matchedToken: alias };
+    }
+  }
+  for (const hist of brand.historicalNames ?? []) {
+    if (hist.toLowerCase().startsWith(query)) {
+      return { brand, score: 82, matchType: 'prefix', matchedToken: hist };
     }
   }
   for (const domain of brand.verifiedDomains) {
@@ -75,20 +173,20 @@ function scoreCandidate(query: string, brand: BrandEntry): BrandMatchResult | nu
     }
   }
 
-  // Substring containment
+  // 7. Substring containment
   if (nameLower.includes(query)) {
     return { brand, score: 72, matchType: 'contains', matchedToken: brand.displayName };
   }
-  for (const alias of brand.aliases) {
+  for (const alias of [...exactAliasTokens, ...(brand.historicalNames ?? [])]) {
     if (alias.toLowerCase().includes(query)) {
       return { brand, score: 68, matchType: 'contains', matchedToken: alias };
     }
   }
 
-  // Fuzzy typo tolerance (only for queries >= 4 chars so short abbreviations stay clean)
+  // 8. Fuzzy typo tolerance (queries >= 4 chars so short abbreviations stay clean)
   if (compactQuery.length >= 4) {
     const maxAllowed = compactQuery.length >= 7 ? 2 : 1;
-    const candidates = [brand.displayName, ...brand.aliases];
+    const candidates = [brand.displayName, ...brand.aliases, ...(brand.historicalNames ?? [])];
     let bestDist = 99;
     let bestTok = '';
     for (const cand of candidates) {
@@ -113,11 +211,39 @@ function scoreCandidate(query: string, brand: BrandEntry): BrandMatchResult | nu
   return null;
 }
 
+const FLAGSHIP_DISAMBIGUATION_IDS = new Set([
+  'google',
+  'gmail',
+  'google-gemini',
+  'google-drive',
+  'google-cloud',
+  'google-photos',
+  'google-pay',
+  'youtube',
+  'sbi',
+  'yono-sbi',
+  'amazon',
+  'amazon-in',
+  'aws',
+  'prime-video',
+  'openai',
+  'chatgpt',
+  'anthropic',
+  'claude',
+  'microsoft',
+  'outlook',
+  'onedrive',
+  'azure',
+  'microsoft-copilot',
+  'github',
+  'github-copilot',
+]);
+
 /**
- * Pure local browser-side search over the curated brand catalog.
- * Returns ranked matches without contacting any third-party endpoint.
+ * Pure local search over the curated brand registry.
+ * Ranks exact product subdomains before broader parent domains.
  */
-export function searchBrands(rawQuery: string, limit = 8): BrandMatchResult[] {
+export function searchBrands(rawQuery: string, limit = 10): BrandMatchResult[] {
   const query = normalizeText(rawQuery);
   if (!query) {
     return [];
@@ -125,8 +251,13 @@ export function searchBrands(rawQuery: string, limit = 8): BrandMatchResult[] {
 
   const matches: BrandMatchResult[] = [];
   for (const brand of BRAND_CATALOG) {
-    const m = scoreCandidate(query, brand);
-    if (m) matches.push(m);
+    const m = scoreCandidate(rawQuery, brand);
+    if (m) {
+      if (brand.ambiguousKeys?.includes(query)) {
+        m.score += FLAGSHIP_DISAMBIGUATION_IDS.has(brand.id) ? 14 : 6;
+      }
+      matches.push(m);
+    }
   }
 
   matches.sort((a, b) => {
@@ -139,8 +270,8 @@ export function searchBrands(rawQuery: string, limit = 8): BrandMatchResult[] {
 
 /**
  * Detects whether a search query matches multiple sibling or ambiguous services
- * (e.g. "sbi" -> SBI / YONO SBI; "google" -> Google / Gmail / Google Pay; "amazon" -> Amazon / Amazon India / AWS)
- * so the UI always invites explicit disambiguation instead of silent guesswork.
+ * (e.g. "sbi" -> SBI / YONO SBI; "google" -> Google / Gmail / Gemini; "openai" -> OpenAI / ChatGPT)
+ * so the UI invites explicit disambiguation instead of silent guesswork.
  */
 export function isAmbiguousQuery(rawQuery: string, results: BrandMatchResult[]): boolean {
   const query = normalizeText(rawQuery);
@@ -152,8 +283,9 @@ export function isAmbiguousQuery(rawQuery: string, results: BrandMatchResult[]):
 }
 
 /**
- * Resolves a stored brandId or performs conservative unambiguous resolution
- * for legacy items created before brandId existed. Never guesses on ambiguous names.
+ * Resolves a stored brandId or performs highest-specificity domain/title resolution.
+ * Product subdomains (e.g. gemini.google.com, mail.google.com, drive.google.com,
+ * cloud.google.com, github.com/features/copilot) always beat broader parent domains.
  */
 export function resolveItemBrand(
   brandId: string | undefined,
@@ -164,35 +296,46 @@ export function resolveItemBrand(
     return getBrandById(brandId);
   }
 
-  // Exact domain host match is unambiguous (e.g. yonosbi.sbi vs onlinesbi.sbi)
   if (websiteUrl) {
-    const cleanHost = normalizeText(websiteUrl);
-    if (cleanHost) {
-      const byDomain = BRAND_CATALOG.find((b) =>
-        b.verifiedDomains.some((d) => cleanHost === d || cleanHost.endsWith(`.${d}`))
-      );
-      if (byDomain) return byDomain;
+    const { host, full } = splitHostAndPath(websiteUrl);
+    if (host) {
+      let bestBrand: BrandEntry | null = null;
+      let bestScore = -1;
+      for (const brand of BRAND_CATALOG) {
+        const hit = scoreDomainMatch(host, full, brand);
+        if (hit && hit.score > bestScore) {
+          bestScore = hit.score;
+          bestBrand = brand;
+        }
+      }
+      if (bestBrand) return bestBrand;
     }
   }
 
   const cleanTitle = normalizeText(title);
   if (!cleanTitle) return null;
 
-  // Never auto-guess an ambiguous root name without an explicit brandId or domain
   const exactHits = BRAND_CATALOG.filter(
     (b) =>
       b.displayName.toLowerCase() === cleanTitle ||
-      b.aliases.some((a) => a.toLowerCase() === cleanTitle)
+      b.aliases.some((a) => a.toLowerCase() === cleanTitle) ||
+      (b.abbreviations ?? []).some((a) => a.toLowerCase() === cleanTitle) ||
+      (b.historicalNames ?? []).some((h) => h.toLowerCase() === cleanTitle)
   );
+
   if (exactHits.length === 1) {
     const hit = exactHits[0];
     if (hit.ambiguousKeys?.includes(cleanTitle)) {
-      // Allow e.g. exact displayName match ("Google" or "Amazon") only if full displayName matched,
-      // while generic shorthand like "sbi" waits for explicit selection
       if (hit.displayName.toLowerCase() === cleanTitle) return hit;
       return null;
     }
     return hit;
+  }
+
+  // If multiple hits share a historical name or alias, prefer exact displayName match
+  const displayHit = exactHits.find((b) => b.displayName.toLowerCase() === cleanTitle);
+  if (displayHit) {
+    return displayHit;
   }
 
   return null;

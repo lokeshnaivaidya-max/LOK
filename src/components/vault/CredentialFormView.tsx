@@ -8,8 +8,8 @@ import type {
   CustomField,
   VaultItem,
 } from '../../types/vault';
-import type { BrandEntry } from '../../lib/brands/brandTypes';
-import { BRAND_CATALOG, getBrandById } from '../../lib/brands/brandCatalog';
+import type { BrandCategory, BrandEntry } from '../../lib/brands/brandTypes';
+import { BRAND_CATALOG, BRAND_CATEGORIES, getBrandById } from '../../lib/brands/brandCatalog';
 import {
   isAmbiguousQuery,
   resolveItemBrand,
@@ -119,6 +119,7 @@ export const CredentialFormView: React.FC<CredentialFormViewProps> = ({
   const [highlightedIdx, setHighlightedIdx] = useState(0);
   const [catalogOpen, setCatalogOpen] = useState(false);
   const [catalogFilter, setCatalogFilter] = useState('');
+  const [catalogCategory, setCatalogCategory] = useState<'All' | BrandCategory>('All');
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   // API key / developer
@@ -169,9 +170,17 @@ export const CredentialFormView: React.FC<CredentialFormViewProps> = ({
 
   const activeBrand = useMemo(() => getBrandById(brandId), [brandId]);
 
+  const resolvedDisplayBrand = useMemo(
+    () =>
+      customLogoDataUrl
+        ? undefined
+        : (activeBrand ?? resolveItemBrand(undefined, title, websiteUrl)),
+    [customLogoDataUrl, activeBrand, title, websiteUrl]
+  );
+
   const brandMatches = useMemo(() => {
     if (!title.trim() || activeTab === 'note' || activeTab === 'wifi') return [];
-    return searchBrands(title, 6);
+    return searchBrands(title, 8);
   }, [title, activeTab]);
 
   const ambiguousQuery = useMemo(
@@ -190,9 +199,18 @@ export const CredentialFormView: React.FC<CredentialFormViewProps> = ({
   }, [title]);
 
   const catalogList = useMemo(() => {
-    if (!catalogFilter.trim()) return BRAND_CATALOG.slice(0, 36);
-    return searchBrands(catalogFilter, 36).map((m) => m.brand);
-  }, [catalogFilter]);
+    const q = catalogFilter.trim();
+    if (q) {
+      const results = searchBrands(q, 120).map((m) => m.brand);
+      return catalogCategory === 'All'
+        ? results
+        : results.filter((b) => b.category === catalogCategory);
+    }
+    if (catalogCategory !== 'All') {
+      return BRAND_CATALOG.filter((b) => b.category === catalogCategory);
+    }
+    return BRAND_CATALOG.slice(0, 96);
+  }, [catalogFilter, catalogCategory]);
 
   const applyBrandSelection = (brand: BrandEntry, updateTitle = true) => {
     setBrandId(brand.id);
@@ -222,11 +240,19 @@ export const CredentialFormView: React.FC<CredentialFormViewProps> = ({
     // If user clears or diverges significantly from an explicit selection, allow fresh disambiguation
     if (activeBrand && !nextTitle.trim()) {
       setBrandId(undefined);
+      if (autoFilledDomain && websiteUrl.trim() === autoFilledDomain) {
+        setWebsiteUrl('');
+        setAutoFilledDomain(null);
+      }
     } else if (
       activeBrand &&
       nextTitle.trim().toLowerCase() !== activeBrand.displayName.toLowerCase() &&
       !activeBrand.aliases.some((a) => a.toLowerCase() === nextTitle.trim().toLowerCase())
     ) {
+      if (autoFilledDomain && websiteUrl.trim() === autoFilledDomain) {
+        setWebsiteUrl('');
+        setAutoFilledDomain(null);
+      }
       // Auto-resolve only if exact and non-ambiguous; otherwise invite explicit choice
       const results = searchBrands(nextTitle, 3);
       if (
@@ -457,7 +483,7 @@ export const CredentialFormView: React.FC<CredentialFormViewProps> = ({
               Multiple matching services — choose one
             </div>
           )}
-          <div className="max-h-60 overflow-y-auto divide-y divide-[#171D30]/8">
+          <div className="max-h-64 overflow-y-auto divide-y divide-[#171D30]/8">
             {brandMatches.map((match, idx) => {
               const selected = idx === highlightedIdx;
               return (
@@ -550,10 +576,12 @@ export const CredentialFormView: React.FC<CredentialFormViewProps> = ({
                 <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-[#5E657A]">
                   <span>
                     {customLogoDataUrl
-                      ? 'Custom raster logo (encrypted locally)'
+                      ? 'Custom uploaded logo · Encrypted locally'
                       : activeBrand
-                        ? `${activeBrand.displayName} · ${activeBrand.primaryDomain}`
-                        : 'Local monogram · Recognized offline'}
+                        ? `Verified brand logo · ${activeBrand.displayName} · ${activeBrand.primaryDomain}`
+                        : resolvedDisplayBrand
+                          ? `Auto-matched logo · ${resolvedDisplayBrand.displayName} · ${resolvedDisplayBrand.primaryDomain}`
+                          : 'Neutral fallback monogram · Offline'}
                   </span>
                   <span aria-hidden="true">·</span>
                   <button
@@ -561,7 +589,7 @@ export const CredentialFormView: React.FC<CredentialFormViewProps> = ({
                     onClick={() => setCatalogOpen((v) => !v)}
                     className="text-[#304DA8] hover:underline cursor-pointer"
                   >
-                    {catalogOpen ? 'Close catalog' : 'Browse brands'}
+                    {catalogOpen ? 'Close catalog' : `Browse brands (${BRAND_CATALOG.length})`}
                   </button>
                   <button
                     type="button"
@@ -569,7 +597,7 @@ export const CredentialFormView: React.FC<CredentialFormViewProps> = ({
                     className="inline-flex items-center gap-1 text-[#304DA8] hover:underline cursor-pointer"
                   >
                     <ImagePlus className="h-3 w-3" aria-hidden="true" />
-                    <span>Upload PNG</span>
+                    <span>Upload logo</span>
                   </button>
                   {(brandId || customLogoDataUrl) && (
                     <button
@@ -594,7 +622,7 @@ export const CredentialFormView: React.FC<CredentialFormViewProps> = ({
               accept="image/png,image/jpeg,image/webp"
               onChange={handleCustomLogoUpload}
               className="hidden"
-              aria-label="Upload custom PNG logo"
+              aria-label="Upload custom PNG, JPEG, or WebP logo"
             />
           </div>
 
@@ -608,14 +636,27 @@ export const CredentialFormView: React.FC<CredentialFormViewProps> = ({
                 transition={{ duration: 0.2 }}
                 className="overflow-hidden border-t border-b border-[#171D30]/12 py-4 space-y-3"
               >
-                <div className="flex items-center justify-between gap-3">
+                <div className="flex flex-wrap items-center justify-between gap-3">
                   <input
                     type="text"
                     value={catalogFilter}
                     onChange={(e) => setCatalogFilter(e.target.value)}
-                    placeholder="Filter local services (SBI, HDFC, IRCTC, GitHub, Steam...)"
-                    className="w-full bg-transparent border-b border-[#171D30]/18 pb-1.5 text-xs text-[#171D30] placeholder:text-[#5E657A]/70 focus:border-[#304DA8] focus:outline-none"
+                    placeholder="Filter verified services (Gemini, ChatGPT, SBI, HDFC, GitHub...)"
+                    className="flex-1 min-w-[200px] bg-transparent border-b border-[#171D30]/18 pb-1.5 text-xs text-[#171D30] placeholder:text-[#5E657A]/70 focus:border-[#304DA8] focus:outline-none"
                   />
+                  <select
+                    aria-label="Filter by brand category"
+                    value={catalogCategory}
+                    onChange={(e) => setCatalogCategory(e.target.value as 'All' | BrandCategory)}
+                    className="bg-transparent border-b border-[#171D30]/18 pb-1.5 text-xs text-[#171D30] focus:outline-none cursor-pointer"
+                  >
+                    <option value="All">All categories ({BRAND_CATALOG.length})</option>
+                    {BRAND_CATEGORIES.map((cat) => (
+                      <option key={cat} value={cat}>
+                        {cat}
+                      </option>
+                    ))}
+                  </select>
                   <button
                     type="button"
                     onClick={() => setCatalogOpen(false)}
@@ -625,7 +666,7 @@ export const CredentialFormView: React.FC<CredentialFormViewProps> = ({
                     <X className="h-4 w-4" aria-hidden="true" />
                   </button>
                 </div>
-                <div className="grid grid-cols-2 sm:grid-cols-3 gap-1.5 max-h-48 overflow-y-auto pr-1">
+                <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-1.5 max-h-60 overflow-y-auto pr-1">
                   {catalogList.map((brand) => (
                     <button
                       key={brand.id}
@@ -638,10 +679,25 @@ export const CredentialFormView: React.FC<CredentialFormViewProps> = ({
                       }`}
                     >
                       <BrandLogoMark brand={brand} size="sm" />
-                      <span className="truncate">{brand.displayName}</span>
+                      <div className="min-w-0 flex-1">
+                        <div className="truncate">{brand.displayName}</div>
+                        <div className="text-[10px] font-mono text-[#5E657A] truncate">
+                          {brand.primaryDomain}
+                        </div>
+                      </div>
                     </button>
                   ))}
+                  {catalogList.length === 0 && (
+                    <div className="col-span-full py-6 text-center text-xs text-[#5E657A]">
+                      No verified brand matches "{catalogFilter}". Close catalog to use a neutral monogram or upload your own PNG/JPEG/WebP logo.
+                    </div>
+                  )}
                 </div>
+                {!catalogFilter.trim() && catalogCategory === 'All' && (
+                  <p className="text-[10px] text-[#5E657A]">
+                    Showing 96 of {BRAND_CATALOG.length} verified services — search or pick a category above to view all.
+                  </p>
+                )}
               </motion.div>
             )}
           </AnimatePresence>
