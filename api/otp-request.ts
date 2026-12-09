@@ -1,6 +1,7 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 import { z } from 'zod';
 import {
+  assertPostRequest,
   assertSessionNotRevoked,
   checkUserHasVerifiedMfa,
   computeSessionBindingHash,
@@ -11,8 +12,8 @@ import {
   getOtpHmacSecret,
   getSupabaseServiceClient,
   hmacSha256Hex,
-  isPayloadWithinLimit,
-  validateRequestOrigin,
+  requireMfaAal2IfEnrolled,
+  verifyActiveAuthenticatedUser,
   verifySupabaseBearerUser,
 } from './_lib/securityServer';
 
@@ -43,21 +44,7 @@ export async function handleOtpRequest(
   res: VercelResponse,
   deps: OtpRequestDeps = {}
 ): Promise<void> {
-  if (req.method !== 'POST') {
-    res.setHeader('Allow', 'POST');
-    res.status(405).json({ error: 'Method not allowed' });
-    return;
-  }
-
-  if (!isPayloadWithinLimit(req, 4096)) {
-    res.status(413).json({ error: 'Request payload too large.' });
-    return;
-  }
-
-  if (!validateRequestOrigin(req)) {
-    res.status(403).json({ error: 'Untrusted request origin.' });
-    return;
-  }
+  if (!assertPostRequest(req, res, 4096)) return;
 
   const hmacSecret = (deps.getHmacSecret ?? getOtpHmacSecret)();
   const supabaseAdmin = (deps.getServiceClient ?? getSupabaseServiceClient)();
@@ -66,30 +53,13 @@ export async function handleOtpRequest(
     return;
   }
 
-  const verifiedUser = await (deps.verifyUser ?? verifySupabaseBearerUser)(
-    req.headers.authorization
-  );
-  if (!verifiedUser) {
-    res.status(401).json({ error: 'Authentication required before requesting a verification code.' });
-    return;
-  }
-
-  if (!verifiedUser.emailConfirmed) {
-    res.status(403).json({ error: 'A verified account email address is required.' });
-    return;
-  }
-
-  const sessionActive = await (deps.checkSessionActive ?? assertSessionNotRevoked)(
-    supabaseAdmin,
-    verifiedUser
-  );
-  if (!sessionActive) {
-    res.status(401).json({
-      code: 'session_revoked',
-      error: 'Your current session has been revoked. Sign in again.',
-    });
-    return;
-  }
+  const verifiedUser = await verifyActiveAuthenticatedUser(req, res, supabaseAdmin, {
+    verifyUser: deps.verifyUser,
+    checkSessionActive: deps.checkSessionActive,
+    unauthMessage: 'Authentication required before requesting a verification code.',
+    requireEmailConfirmed: true,
+  });
+  if (!verifiedUser) return;
 
   const parsed = otpRequestSchema.safeParse(req.body);
   if (!parsed.success) {
@@ -98,17 +68,14 @@ export async function handleOtpRequest(
   }
 
   // Enforce MFA AAL2 before issuing OTP when user has verified TOTP enrolled
-  const mfaEnrolled = await (deps.hasMfa ?? checkUserHasVerifiedMfa)(
+  const mfaOk = await requireMfaAal2IfEnrolled(
+    res,
     supabaseAdmin,
-    verifiedUser.id
+    verifiedUser,
+    deps.hasMfa,
+    'Complete two-factor authenticator verification before requesting an email code.'
   );
-  if (mfaEnrolled && verifiedUser.aal !== 'aal2') {
-    res.status(403).json({
-      code: 'mfa_required',
-      error: 'Complete two-factor authenticator verification before requesting an email code.',
-    });
-    return;
-  }
+  if (!mfaOk) return;
 
   const rateLimitFn = deps.rateLimit ?? enforcePersistentRateLimit;
   const ipHash = getClientIpHash(req, hmacSecret);

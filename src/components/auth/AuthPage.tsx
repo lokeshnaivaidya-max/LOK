@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { motion } from 'motion/react';
-import { AlertCircle, ArrowLeft, ArrowRight, ArrowUpRight, ChevronDown, Loader2 } from 'lucide-react';
+import { AlertCircle, ArrowLeft, ArrowRight, ChevronDown, Loader2 } from 'lucide-react';
 import type { OAuthProviderId } from '../../types/vault';
 import {
   getMissingSupabaseVars,
@@ -9,7 +9,7 @@ import {
   isSupabaseConfigured,
 } from '../../lib/supabase/client';
 import { LokBrandLogo } from '../branding/LokLogo';
-import { ThemeToggle } from '../Liquid';
+import { ThemeToggle } from '../ThemeToggle';
 import { HeroSketchbookSVG, OrangeUnderlineSVG } from '../landing/SketchIllustrations';
 
 interface AuthPageProps {
@@ -103,7 +103,7 @@ export const AuthPage: React.FC<AuthPageProps> = ({ onNavigate }) => {
           <LokBrandLogo size="sm" surface="light" />
         </a>
         <div className="flex items-center gap-4 shrink-0">
-          <ThemeToggle compact />
+          <ThemeToggle />
           <a
             href="/"
             onClick={(e) => {

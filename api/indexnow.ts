@@ -1,4 +1,3 @@
-import crypto from 'node:crypto';
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 import { z } from 'zod';
 import {
@@ -6,6 +5,7 @@ import {
   PUBLIC_INDEXABLE_ROUTES,
   isPublicIndexableRoute,
 } from '../src/lib/seo/seoMetadata';
+import { assertPostRequest, constantTimeMatch } from './_lib/securityServer';
 
 const ALLOWED_INDEXNOW_HOSTS = new Set([
   'api.indexnow.org',
@@ -19,14 +19,6 @@ const indexNowBodySchema = z.object({
   dryRun: z.boolean().optional(),
 });
 
-function constantTimeMatch(provided: string | undefined, expected: string | undefined): boolean {
-  if (!provided || !expected) return false;
-  const a = Buffer.from(provided);
-  const b = Buffer.from(expected);
-  if (a.length !== b.length) return false;
-  return crypto.timingSafeEqual(a, b);
-}
-
 function validateIndexNowEndpoint(raw: string | undefined): string {
   const candidate = (raw || 'https://api.indexnow.org/indexnow').trim();
   const parsed = new URL(candidate);
@@ -37,11 +29,7 @@ function validateIndexNowEndpoint(raw: string | undefined): string {
 }
 
 export default async function handler(req: VercelRequest, res: VercelResponse): Promise<void> {
-  if (req.method !== 'POST') {
-    res.setHeader('Allow', 'POST');
-    res.status(405).json({ error: 'Method not allowed' });
-    return;
-  }
+  if (!assertPostRequest(req, res, undefined, false)) return;
 
   const expectedSecret = process.env.LOK_INDEXNOW_TRIGGER_SECRET?.trim();
   const providedHeader = req.headers['x-lok-internal-secret'];

@@ -33,7 +33,7 @@ import {
   markSecurityEventsRead,
 } from '../../lib/supabase/vaultSync';
 import { LokBrandLogo } from '../branding/LokLogo';
-import { ThemeToggle } from '../Liquid';
+import { ThemeToggle } from '../ThemeToggle';
 import { CATEGORY_LABELS, VaultSidebar } from './VaultSidebar';
 import { CredentialList, type ListSortMode } from './CredentialList';
 import { CredentialDetail } from './CredentialDetail';
@@ -496,7 +496,7 @@ export const VaultDashboard: React.FC<VaultDashboardProps> = ({
             <span className="hidden sm:inline">New item</span>
           </button>
 
-          <ThemeToggle compact />
+          <ThemeToggle />
           <button
             type="button"
             onClick={() => {

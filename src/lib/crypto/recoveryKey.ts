@@ -3,30 +3,16 @@ import {
   VaultUnlockError,
   fromBase64,
   getRandomBytes,
+  getSubtle,
   toBase64,
   unlockVaultKey,
   unwrapVekExtractableWithPassphrase,
+  utf8Encode,
   wrapVekWithPassphrase,
 } from './vaultCrypto';
 
 const BASE32_ALPHABET = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
 const RECOVERY_KEY_BYTES = 32; // 256-bit cryptographically random key
-
-function getSubtle(): SubtleCrypto {
-  const cryptoObj = globalThis.crypto;
-  if (!cryptoObj || !cryptoObj.subtle) {
-    throw new Error('Web Crypto API is unavailable in this environment.');
-  }
-  return cryptoObj.subtle;
-}
-
-function utf8Encode(text: string): Uint8Array<ArrayBuffer> {
-  const encoded = new TextEncoder().encode(text);
-  const buffer = new ArrayBuffer(encoded.byteLength);
-  const view = new Uint8Array(buffer);
-  view.set(encoded);
-  return view;
-}
 
 function encodeBase32(bytes: Uint8Array): string {
   let bits = 0;

@@ -1,10 +1,8 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 import { z } from 'zod';
+import type { ServerSecurityEmailEventKey } from '../src/lib/email/templates';
 import {
-  SERVER_SECURITY_EVENT_CATALOG,
-  type ServerSecurityEmailEventKey,
-} from '../src/lib/email/templates';
-import {
+  assertPostRequest,
   assertSessionNotRevoked,
   checkUserHasVerifiedMfa,
   dispatchLokEmailViaSmtp,
@@ -12,9 +10,10 @@ import {
   getClientIpHash,
   getRuntimeRateSalt,
   getSupabaseServiceClient,
-  isPayloadWithinLimit,
   mapRpcVaultConfigRow,
-  validateRequestOrigin,
+  requireMfaAal2IfEnrolled,
+  sendSecurityEventEmailBestEffort,
+  verifyActiveAuthenticatedUser,
   verifySupabaseBearerUser,
 } from './_lib/securityServer';
 
@@ -70,21 +69,7 @@ export async function handleVaultConfigMutation(
   res: VercelResponse,
   deps: VaultConfigDeps = {}
 ): Promise<void> {
-  if (req.method !== 'POST') {
-    res.setHeader('Allow', 'POST');
-    res.status(405).json({ error: 'Method not allowed' });
-    return;
-  }
-
-  if (!isPayloadWithinLimit(req, 8192)) {
-    res.status(413).json({ error: 'Request payload too large.' });
-    return;
-  }
-
-  if (!validateRequestOrigin(req)) {
-    res.status(403).json({ error: 'Untrusted request origin.' });
-    return;
-  }
+  if (!assertPostRequest(req, res, 8192)) return;
 
   const supabaseAdmin = (deps.getServiceClient ?? getSupabaseServiceClient)();
   if (!supabaseAdmin) {
@@ -92,25 +77,11 @@ export async function handleVaultConfigMutation(
     return;
   }
 
-  const verifiedUser = await (deps.verifyUser ?? verifySupabaseBearerUser)(
-    req.headers.authorization
-  );
-  if (!verifiedUser) {
-    res.status(401).json({ error: 'Authentication required.' });
-    return;
-  }
-
-  const sessionActive = await (deps.checkSessionActive ?? assertSessionNotRevoked)(
-    supabaseAdmin,
-    verifiedUser
-  );
-  if (!sessionActive) {
-    res.status(401).json({
-      code: 'session_revoked',
-      error: 'Your current session has been revoked. Sign in again.',
-    });
-    return;
-  }
+  const verifiedUser = await verifyActiveAuthenticatedUser(req, res, supabaseAdmin, {
+    verifyUser: deps.verifyUser,
+    checkSessionActive: deps.checkSessionActive,
+  });
+  if (!verifiedUser) return;
 
   const parsed = vaultConfigMutationSchema.safeParse(req.body);
   if (!parsed.success) {
@@ -120,17 +91,8 @@ export async function handleVaultConfigMutation(
     return;
   }
 
-  const mfaEnrolled = await (deps.hasMfa ?? checkUserHasVerifiedMfa)(
-    supabaseAdmin,
-    verifiedUser.id
-  );
-  if (mfaEnrolled && verifiedUser.aal !== 'aal2') {
-    res.status(403).json({
-      code: 'mfa_required',
-      error: 'Two-factor verification required.',
-    });
-    return;
-  }
+  const mfaOk = await requireMfaAal2IfEnrolled(res, supabaseAdmin, verifiedUser, deps.hasMfa);
+  if (!mfaOk) return;
 
   const ipHash = getClientIpHash(req, getRuntimeRateSalt());
   const rateLimitFn = deps.rateLimit ?? enforcePersistentRateLimit;
@@ -166,23 +128,9 @@ export async function handleVaultConfigMutation(
       return;
     }
 
-    let emailSent = false;
-    if (shouldSendEmail) {
-      try {
-        const spec = SERVER_SECURITY_EVENT_CATALOG.vault_reset;
-        await (deps.dispatchEmail ?? dispatchLokEmailViaSmtp)({
-          template: spec.template,
-          recipientEmail: verifiedUser.email,
-          recipientName: verifiedUser.name,
-          alertAction: spec.alertAction,
-          noticeHeading: spec.noticeHeading,
-          noticeBody: spec.noticeBody,
-        });
-        emailSent = true;
-      } catch {
-        emailSent = false;
-      }
-    }
+    const emailSent = shouldSendEmail
+      ? await sendSecurityEventEmailBestEffort(deps.dispatchEmail, 'vault_reset', verifiedUser, true)
+      : false;
 
     res.status(200).json({ ok: true, vaultReset: true, emailSent });
     return;
@@ -258,21 +206,10 @@ export async function handleVaultConfigMutation(
   };
   const emailKey = emailEventKeyMap[recordedEvent];
 
-  let emailSent = false;
-  if (shouldSendEmail && emailKey) {
-    try {
-      const spec = SERVER_SECURITY_EVENT_CATALOG[emailKey];
-      await (deps.dispatchEmail ?? dispatchLokEmailViaSmtp)({
-        template: spec.template,
-        recipientEmail: verifiedUser.email,
-        recipientName: verifiedUser.name,
-        alertAction: spec.alertAction,
-      });
-      emailSent = true;
-    } catch {
-      emailSent = false;
-    }
-  }
+  const emailSent =
+    shouldSendEmail && emailKey
+      ? await sendSecurityEventEmailBestEffort(deps.dispatchEmail, emailKey, verifiedUser)
+      : false;
 
   res.status(200).json({
     ok: true,

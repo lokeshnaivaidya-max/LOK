@@ -40,7 +40,3 @@ export function getBrandById(brandId?: string | null): BrandEntry | null {
   if (!brandId) return null;
   return BRAND_BY_ID.get(brandId) ?? null;
 }
-
-export function getBrandsByCategory(category: BrandCategory): BrandEntry[] {
-  return BRAND_CATALOG.filter((b) => b.category === category);
-}

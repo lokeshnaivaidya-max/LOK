@@ -51,7 +51,7 @@ import {
   saveUserPreferences,
 } from '../../lib/supabase/vaultSync';
 import { useTheme } from '../../hooks/useTheme';
-import { Toggle } from '../Liquid';
+import { ThemeToggle } from '../ThemeToggle';
 import { RecoveryKitSheet } from './RecoveryKitModal';
 
 export type SettingsTab = 'profile' | 'appearance' | 'security' | 'sessions' | 'backups';
@@ -391,6 +391,24 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
     }
   };
 
+  const verifyTotpFactor = async (factorId: string, normalizedCode: string) => {
+    const supabase = getSupabaseClient();
+    if (!supabase) return null;
+    const { data: challenge, error: chErr } = await supabase.auth.mfa.challenge({ factorId });
+    if (chErr || !challenge) {
+      throw new Error(chErr?.message || 'Unable to verify authenticator code.');
+    }
+    const { error: verErr } = await supabase.auth.mfa.verify({
+      factorId,
+      challengeId: challenge.id,
+      code: normalizedCode,
+    });
+    if (verErr) {
+      throw new Error(verErr.message || 'Invalid authenticator code.');
+    }
+    return supabase;
+  };
+
   const handleVerifyMfaEnroll = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!mfaEnrolling) return;
@@ -402,26 +420,10 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
       return;
     }
 
-    const supabase = getSupabaseClient();
-    if (!supabase) return;
-
     setMfaBusy(true);
     try {
-      const { data: challenge, error: chErr } = await supabase.auth.mfa.challenge({
-        factorId: mfaEnrolling.factorId,
-      });
-      if (chErr || !challenge) {
-        throw new Error(chErr?.message || 'Unable to verify authenticator code.');
-      }
-
-      const { error: verErr } = await supabase.auth.mfa.verify({
-        factorId: mfaEnrolling.factorId,
-        challengeId: challenge.id,
-        code: normalized,
-      });
-      if (verErr) {
-        throw new Error(verErr.message || 'Invalid 6-digit code.');
-      }
+      const verifiedClient = await verifyTotpFactor(mfaEnrolling.factorId, normalized);
+      if (!verifiedClient) return;
 
       await logNonSensitiveSecurityEvent(userId, 'mfa_enabled', {
         eventSummary: `Two-factor authenticator enrolled (${mfaEnrolling.friendlyName}).`,
@@ -468,26 +470,10 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
       return;
     }
 
-    const supabase = getSupabaseClient();
-    if (!supabase) return;
-
     setMfaBusy(true);
     try {
-      // Fresh factor verification before unenrolling
-      const { data: ch, error: chErr } = await supabase.auth.mfa.challenge({
-        factorId: unenrollTargetId,
-      });
-      if (chErr || !ch) {
-        throw new Error(chErr?.message || 'Unable to verify current authenticator.');
-      }
-      const { error: verErr } = await supabase.auth.mfa.verify({
-        factorId: unenrollTargetId,
-        challengeId: ch.id,
-        code: normalized,
-      });
-      if (verErr) {
-        throw new Error(verErr.message || 'Invalid authenticator code.');
-      }
+      const supabase = await verifyTotpFactor(unenrollTargetId, normalized);
+      if (!supabase) return;
 
       const { error: unErr } = await supabase.auth.mfa.unenroll({ factorId: unenrollTargetId });
       if (unErr) {
@@ -784,83 +770,56 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
         {/* Security Tab */}
         {activeTab === 'security' && (
           <div className="divide-y divide-[#171D30]/10 dark:divide-white/12">
-            <div className="flex items-center justify-between gap-4 py-5">
-              <div>
-                <div className="text-sm font-medium text-[#171D30] dark:text-[#F4F4F5]">Auto-lock</div>
-                <div className="mt-0.5 text-xs text-[#5E657A] dark:text-[#A1A1AA]">
-                  After {preferences.autoLockMinutes} minutes of inactivity
+            {(
+              [
+                {
+                  title: 'Auto-lock',
+                  subtitle: `After ${preferences.autoLockMinutes} minutes of inactivity`,
+                  ariaLabel: 'Auto-lock inactivity minutes',
+                  value: preferences.autoLockMinutes,
+                  options: [1, 5, 10, 15, 30, 60].map((m) => ({
+                    value: m,
+                    label: `${m} ${m === 1 ? 'minute' : 'minutes'}`,
+                  })),
+                  onSelect: (v: number) => ({ ...preferences, autoLockMinutes: v }),
+                },
+                {
+                  title: 'Password reveal',
+                  subtitle: 'Hide sensitive fields automatically',
+                  ariaLabel: 'Password reveal timeout',
+                  value: preferences.revealDurationSeconds,
+                  options: [10, 20, 30, 60].map((s) => ({ value: s, label: `${s} seconds` })),
+                  onSelect: (v: number) => ({ ...preferences, revealDurationSeconds: v }),
+                },
+                {
+                  title: 'Clipboard clear',
+                  subtitle: 'Attempt browser clipboard clear when focused',
+                  ariaLabel: 'Clipboard clear timeout',
+                  value: preferences.clipboardClearSeconds,
+                  options: [10, 20, 30, 60].map((s) => ({ value: s, label: `${s} seconds` })),
+                  onSelect: (v: number) => ({ ...preferences, clipboardClearSeconds: v }),
+                },
+              ] as const
+            ).map((row) => (
+              <div key={row.ariaLabel} className="flex items-center justify-between gap-4 py-5">
+                <div>
+                  <div className="text-sm font-medium text-[#171D30] dark:text-[#F4F4F5]">{row.title}</div>
+                  <div className="mt-0.5 text-xs text-[#5E657A] dark:text-[#A1A1AA]">{row.subtitle}</div>
                 </div>
+                <select
+                  aria-label={row.ariaLabel}
+                  value={row.value}
+                  onChange={(e) => handleSavePrefs(row.onSelect(Number(e.target.value)))}
+                  className="bg-transparent text-xs font-medium text-[#304DA8] dark:text-[#8FA6FF] focus:outline-none cursor-pointer"
+                >
+                  {row.options.map((opt) => (
+                    <option key={opt.value} value={opt.value}>
+                      {opt.label}
+                    </option>
+                  ))}
+                </select>
               </div>
-              <select
-                aria-label="Auto-lock inactivity minutes"
-                value={preferences.autoLockMinutes}
-                onChange={(e) =>
-                  handleSavePrefs({
-                    ...preferences,
-                    autoLockMinutes: Number(e.target.value),
-                  })
-                }
-                className="bg-transparent text-xs font-medium text-[#304DA8] dark:text-[#8FA6FF] focus:outline-none cursor-pointer"
-              >
-                {[1, 5, 10, 15, 30, 60].map((m) => (
-                  <option key={m} value={m}>
-                    {m} {m === 1 ? 'minute' : 'minutes'}
-                  </option>
-                ))}
-              </select>
-            </div>
-
-            <div className="flex items-center justify-between gap-4 py-5">
-              <div>
-                <div className="text-sm font-medium text-[#171D30] dark:text-[#F4F4F5]">Password reveal</div>
-                <div className="mt-0.5 text-xs text-[#5E657A] dark:text-[#A1A1AA]">
-                  Hide sensitive fields automatically
-                </div>
-              </div>
-              <select
-                aria-label="Password reveal timeout"
-                value={preferences.revealDurationSeconds}
-                onChange={(e) =>
-                  handleSavePrefs({
-                    ...preferences,
-                    revealDurationSeconds: Number(e.target.value),
-                  })
-                }
-                className="bg-transparent text-xs font-medium text-[#304DA8] dark:text-[#8FA6FF] focus:outline-none cursor-pointer"
-              >
-                {[10, 20, 30, 60].map((s) => (
-                  <option key={s} value={s}>
-                    {s} seconds
-                  </option>
-                ))}
-              </select>
-            </div>
-
-            <div className="flex items-center justify-between gap-4 py-5">
-              <div>
-                <div className="text-sm font-medium text-[#171D30] dark:text-[#F4F4F5]">Clipboard clear</div>
-                <div className="mt-0.5 text-xs text-[#5E657A] dark:text-[#A1A1AA]">
-                  Attempt browser clipboard clear when focused
-                </div>
-              </div>
-              <select
-                aria-label="Clipboard clear timeout"
-                value={preferences.clipboardClearSeconds}
-                onChange={(e) =>
-                  handleSavePrefs({
-                    ...preferences,
-                    clipboardClearSeconds: Number(e.target.value),
-                  })
-                }
-                className="bg-transparent text-xs font-medium text-[#304DA8] dark:text-[#8FA6FF] focus:outline-none cursor-pointer"
-              >
-                {[10, 20, 30, 60].map((s) => (
-                  <option key={s} value={s}>
-                    {s} seconds
-                  </option>
-                ))}
-              </select>
-            </div>
+            ))}
 
             {/* Password History Retention */}
             <div className="flex flex-wrap items-center justify-between gap-4 py-5">
@@ -1640,9 +1599,8 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                     : 'Editorial light active — toggle on for black theme'}
                 </div>
               </div>
-              <Toggle
+              <ThemeToggle
                 checked={resolvedTheme === 'dark'}
-                compact
                 ariaLabel="Toggle black and light theme"
                 onChange={(on) => handleSavePrefs({ ...preferences, theme: on ? 'dark' : 'light' })}
               />

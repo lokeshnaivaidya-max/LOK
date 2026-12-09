@@ -25,7 +25,7 @@ export class CiphertextIntegrityError extends Error {
   }
 }
 
-function getSubtle(): SubtleCrypto {
+export function getSubtle(): SubtleCrypto {
   const cryptoObj = globalThis.crypto;
   if (!cryptoObj || !cryptoObj.subtle) {
     throw new Error('Web Crypto API is unavailable in this environment.');
@@ -60,7 +60,7 @@ export function fromBase64(b64: string): Uint8Array<ArrayBuffer> {
   return bytes;
 }
 
-function utf8Encode(text: string): Uint8Array<ArrayBuffer> {
+export function utf8Encode(text: string): Uint8Array<ArrayBuffer> {
   const encoded = new TextEncoder().encode(text);
   const buffer = new ArrayBuffer(encoded.byteLength);
   const view = new Uint8Array(buffer);
@@ -485,31 +485,4 @@ export async function importEncryptedBackup(
   } catch {
     throw new VaultUnlockError('Incorrect backup passphrase or backup file has been altered.');
   }
-}
-
-export async function generateCipherPreview(
-  plaintext: string,
-  aadLabel: string = 'lok:preview:v1'
-): Promise<{ iv: string; ciphertext: string; keyFingerprint: string }> {
-  const subtle = getSubtle();
-  const key = await subtle.generateKey({ name: 'AES-GCM', length: 256 }, true, ['encrypt']);
-  const iv = getRandomBytes(12);
-  const encrypted = await subtle.encrypt(
-    {
-      name: 'AES-GCM',
-      iv,
-      additionalData: utf8Encode(aadLabel),
-    },
-    key,
-    utf8Encode(plaintext)
-  );
-  const rawKey = new Uint8Array(await subtle.exportKey('raw', key));
-  const digest = new Uint8Array(await subtle.digest('SHA-256', rawKey));
-  return {
-    iv: toBase64(iv),
-    ciphertext: toBase64(new Uint8Array(encrypted)),
-    keyFingerprint: Array.from(digest.slice(0, 6))
-      .map((b) => b.toString(16).padStart(2, '0'))
-      .join(':'),
-  };
 }

@@ -1,7 +1,7 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 import { z } from 'zod';
-import { SERVER_SECURITY_EVENT_CATALOG } from '../src/lib/email/templates';
 import {
+  assertPostRequest,
   assertSessionNotRevoked,
   checkUserHasVerifiedMfa,
   computeSessionBindingHash,
@@ -11,8 +11,9 @@ import {
   getOtpHmacSecret,
   getSupabaseServiceClient,
   hmacSha256Hex,
-  isPayloadWithinLimit,
-  validateRequestOrigin,
+  requireMfaAal2IfEnrolled,
+  sendSecurityEventEmailBestEffort,
+  verifyActiveAuthenticatedUser,
   verifySupabaseBearerUser,
 } from './_lib/securityServer';
 
@@ -36,21 +37,7 @@ export async function handleDeleteAccount(
   res: VercelResponse,
   deps: DeleteAccountDeps = {}
 ): Promise<void> {
-  if (req.method !== 'POST') {
-    res.setHeader('Allow', 'POST');
-    res.status(405).json({ error: 'Method not allowed' });
-    return;
-  }
-
-  if (!isPayloadWithinLimit(req, 4096)) {
-    res.status(413).json({ error: 'Request payload too large.' });
-    return;
-  }
-
-  if (!validateRequestOrigin(req)) {
-    res.status(403).json({ error: 'Untrusted request origin.' });
-    return;
-  }
+  if (!assertPostRequest(req, res, 4096)) return;
 
   const hmacSecret = (deps.getHmacSecret ?? getOtpHmacSecret)();
   const supabaseAdmin = (deps.getServiceClient ?? getSupabaseServiceClient)();
@@ -59,25 +46,12 @@ export async function handleDeleteAccount(
     return;
   }
 
-  const verifiedUser = await (deps.verifyUser ?? verifySupabaseBearerUser)(
-    req.headers.authorization
-  );
-  if (!verifiedUser) {
-    res.status(401).json({ error: 'Authentication required before deleting your account.' });
-    return;
-  }
-
-  const sessionActive = await (deps.checkSessionActive ?? assertSessionNotRevoked)(
-    supabaseAdmin,
-    verifiedUser
-  );
-  if (!sessionActive) {
-    res.status(401).json({
-      code: 'session_revoked',
-      error: 'Your current session has been revoked. Sign in again.',
-    });
-    return;
-  }
+  const verifiedUser = await verifyActiveAuthenticatedUser(req, res, supabaseAdmin, {
+    verifyUser: deps.verifyUser,
+    checkSessionActive: deps.checkSessionActive,
+    unauthMessage: 'Authentication required before deleting your account.',
+  });
+  if (!verifiedUser) return;
 
   const parsed = deleteAccountSchema.safeParse(req.body);
   if (!parsed.success) {
@@ -87,17 +61,14 @@ export async function handleDeleteAccount(
     return;
   }
 
-  const mfaEnrolled = await (deps.hasMfa ?? checkUserHasVerifiedMfa)(
+  const mfaOk = await requireMfaAal2IfEnrolled(
+    res,
     supabaseAdmin,
-    verifiedUser.id
+    verifiedUser,
+    deps.hasMfa,
+    'Complete two-factor authenticator verification before deleting your account.'
   );
-  if (mfaEnrolled && verifiedUser.aal !== 'aal2') {
-    res.status(403).json({
-      code: 'mfa_required',
-      error: 'Complete two-factor authenticator verification before deleting your account.',
-    });
-    return;
-  }
+  if (!mfaOk) return;
 
   const ipHash = getClientIpHash(req, hmacSecret);
   try {
@@ -176,20 +147,12 @@ export async function handleDeleteAccount(
     return;
   }
 
-  let emailSent = false;
-  try {
-    const spec = SERVER_SECURITY_EVENT_CATALOG.account_deleted;
-    await (deps.dispatchEmail ?? dispatchLokEmailViaSmtp)({
-      template: spec.template,
-      recipientEmail,
-      recipientName,
-      noticeHeading: spec.noticeHeading,
-      noticeBody: spec.noticeBody,
-    });
-    emailSent = true;
-  } catch {
-    emailSent = false;
-  }
+  const emailSent = await sendSecurityEventEmailBestEffort(
+    deps.dispatchEmail,
+    'account_deleted',
+    { email: recipientEmail, name: recipientName },
+    true
+  );
 
   res.status(200).json({
     ok: true,

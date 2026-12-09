@@ -36,13 +36,6 @@
   --lok-ink: #171D30;
   --lok-muted: #5E657A;
   --lok-border: rgba(23, 29, 48, 0.1);
-
-  --board: #F6F7FA;
-  --card: #FFFFFF;
-  --ink: #171D30;
-  --fill-slab: #FFFFFF;
-  --fill-on: #171D30;
-  --pane-edge: rgba(23, 29, 48, 0.16);
   color-scheme: light;
 }
 
@@ -57,13 +50,6 @@
   --lok-ink: #F4F4F5;
   --lok-muted: #A1A1AA;
   --lok-border: rgba(255, 255, 255, 0.14);
-
-  --board: #060606;
-  --card: #121214;
-  --ink: #F4F4F5;
-  --fill-slab: #121214;
-  --fill-on: #F4F4F5;
-  --pane-edge: rgba(255, 255, 255, 0.18);
   color-scheme: dark;
 }
 
@@ -107,18 +93,7 @@ body {
   background: rgba(255, 255, 255, 0.22);
 }
 
-.lok-range::-webkit-slider-thumb {
-  -webkit-appearance: none;
-  appearance: none;
-  width: 16px;
-  height: 16px;
-  border-radius: 9999px;
-  background: #E77A48;
-  border: 2px solid #FFFFFF;
-  box-shadow: 0 1px 3px rgba(24, 33, 59, 0.25);
-  cursor: pointer;
-}
-
+.lok-range::-webkit-slider-thumb,
 .lok-range::-moz-range-thumb {
   width: 16px;
   height: 16px;
@@ -129,92 +104,14 @@ body {
   cursor: pointer;
 }
 
-/* ── stroke rules ─────────────────────────────────────────── */
-[data-stroke="on"] .liq-sw {
-  box-shadow: 0 0 0 1px var(--pane-edge);
-}
-
-[data-stroke="on"] .nod-card {
-  box-shadow: 0 0 0 1px var(--pane-edge);
-  border-radius: var(--nod-r, 20px);
-}
-
-/* ════ liquid ════════════════════════════════════════════════
-   1 · liquid toggle
-*/
-.liq-well {
-  width: 200px;
-  height: 110px;
-  display: grid;
-  place-items: center;
-}
-
-.liq-well--compact {
-  width: auto;
-  height: auto;
-  display: inline-grid;
-  place-items: center;
-}
-
-.liq-sw {
-  position: relative;
-  width: 76px;
-  height: 38px;
-  padding: 0;
-  border: 0;
-  border-radius: 999px;
-  background: var(--fill-slab, var(--card));
-  cursor: pointer;
-  touch-action: none;
-  transition: background 420ms ease;
-}
-
-/* Preserve >=44px accessible clickable/touch area on mobile without enlarging the visual pill */
-.liq-sw::after {
-  content: "";
-  position: absolute;
-  inset: -5px -4px;
-  border-radius: 999px;
-}
-
-.liq-sw:focus-visible {
-  outline: 2px solid var(--lok-cobalt);
-  outline-offset: 3px;
-}
-
-.liq-sw[data-on="true"] {
-  background: var(--fill-on, var(--ink));
-}
-
-.liq-sw-blobs {
-  position: absolute;
-  inset: 0;
-}
-
-.liq-thumb {
-  position: absolute;
-  left: 0;
-  top: 50%;
-  width: var(--liq-thumb, 30px);
-  height: var(--liq-thumb, 30px);
-  margin-top: calc(var(--liq-thumb, 30px) / -2);
-  border-radius: 999px;
-  background: color-mix(in srgb, var(--fill-on, var(--ink)) 19%, var(--fill-slab, var(--card)));
-  transition: background 420ms ease;
-}
-
-.liq-sw[data-on="true"] .liq-thumb {
-  background: var(--fill-slab, var(--board));
+.lok-range::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
 }
 
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;
-  }
-
-  .liq-thumb,
-  .liq-sw {
-    transition-duration: 160ms;
   }
 
   *,

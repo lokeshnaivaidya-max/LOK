@@ -176,6 +176,28 @@ export async function isCurrentSessionRevoked(
   }
 }
 
+async function postJsonApi(
+  url: string,
+  accessToken: string,
+  payload: unknown,
+  fallbackError: string
+): Promise<Record<string, unknown>> {
+  const res = await fetch(url, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      Authorization: `Bearer ${accessToken}`,
+    },
+    body: JSON.stringify(payload),
+  });
+
+  const body = (await res.json().catch(() => ({}))) as Record<string, unknown>;
+  if (!res.ok) {
+    throw new Error(typeof body.error === 'string' ? body.error : fallbackError);
+  }
+  return body;
+}
+
 export async function dispatchClientSecurityEmail(
   accessToken: string,
   payload:
@@ -206,22 +228,12 @@ export async function requestOtpChallengeApi(
   expiresInMinutes: number;
   cooldownSeconds: number;
 }> {
-  const res = await fetch('/api/otp-request', {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      Authorization: `Bearer ${accessToken}`,
-    },
-    body: JSON.stringify({ purpose }),
-  });
-
-  const body = (await res.json().catch(() => ({}))) as Record<string, unknown>;
-  if (!res.ok) {
-    throw new Error(
-      typeof body.error === 'string' ? body.error : 'Unable to send verification code.'
-    );
-  }
-
+  const body = await postJsonApi(
+    '/api/otp-request',
+    accessToken,
+    { purpose },
+    'Unable to send verification code.'
+  );
   return {
     challengeId: String(body.challengeId),
     expiresAt: String(body.expiresAt),
@@ -234,20 +246,12 @@ export async function verifyOtpChallengeApi(
   accessToken: string,
   opts: { challengeId: string; purpose: OtpPurpose; code: string }
 ): Promise<{ authorizationToken: string; expiresAt: string }> {
-  const res = await fetch('/api/otp-verify', {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      Authorization: `Bearer ${accessToken}`,
-    },
-    body: JSON.stringify(opts),
-  });
-
-  const body = (await res.json().catch(() => ({}))) as Record<string, unknown>;
-  if (!res.ok) {
-    throw new Error(typeof body.error === 'string' ? body.error : 'Verification code invalid.');
-  }
-
+  const body = await postJsonApi(
+    '/api/otp-verify',
+    accessToken,
+    opts,
+    'Verification code invalid.'
+  );
   return {
     authorizationToken: String(body.authorizationToken),
     expiresAt: String(body.expiresAt),
@@ -273,24 +277,12 @@ export async function finalizeVaultRecoveryApi(
   otherSessionsRevokedCount: number;
   emailSent: boolean;
 }> {
-  const res = await fetch('/api/recovery-complete', {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      Authorization: `Bearer ${accessToken}`,
-    },
-    body: JSON.stringify(opts),
-  });
-
-  const body = (await res.json().catch(() => ({}))) as Record<string, unknown>;
-  if (!res.ok) {
-    throw new Error(
-      typeof body.error === 'string'
-        ? body.error
-        : 'Unable to complete recovery authorization on server.'
-    );
-  }
-
+  const body = await postJsonApi(
+    '/api/recovery-complete',
+    accessToken,
+    opts,
+    'Unable to complete recovery authorization on server.'
+  );
   return {
     config: body.config as VaultConfigRecord,
     otherSessionsRevoked: Boolean(body.otherSessionsRevoked),
@@ -328,22 +320,15 @@ export async function updateVaultConfigApi(
   accessToken: string,
   payload: ServerVaultConfigMutationPayload
 ): Promise<VaultConfigRecord> {
-  const res = await fetch('/api/vault-config', {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      Authorization: `Bearer ${accessToken}`,
-    },
-    body: JSON.stringify(payload),
-  });
-
-  const body = (await res.json().catch(() => ({}))) as Record<string, unknown>;
-  if (!res.ok || !body.config) {
-    throw new Error(
-      typeof body.error === 'string' ? body.error : 'Unable to save encrypted vault configuration.'
-    );
+  const body = await postJsonApi(
+    '/api/vault-config',
+    accessToken,
+    payload,
+    'Unable to save encrypted vault configuration.'
+  );
+  if (!body.config) {
+    throw new Error('Unable to save encrypted vault configuration.');
   }
-
   return body.config as VaultConfigRecord;
 }
 
@@ -351,25 +336,12 @@ export async function resetVaultApi(
   accessToken: string,
   confirmationPhrase: 'RESET MY VAULT' | 'DELETE MY VAULT'
 ): Promise<{ vaultReset: boolean; emailSent: boolean }> {
-  const res = await fetch('/api/vault-config', {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      Authorization: `Bearer ${accessToken}`,
-    },
-    body: JSON.stringify({
-      action: 'vault_reset',
-      confirmationPhrase,
-    }),
-  });
-
-  const body = (await res.json().catch(() => ({}))) as Record<string, unknown>;
-  if (!res.ok) {
-    throw new Error(
-      typeof body.error === 'string' ? body.error : 'Unable to reset encrypted vault.'
-    );
-  }
-
+  const body = await postJsonApi(
+    '/api/vault-config',
+    accessToken,
+    { action: 'vault_reset', confirmationPhrase },
+    'Unable to reset encrypted vault.'
+  );
   return {
     vaultReset: Boolean(body.vaultReset),
     emailSent: Boolean(body.emailSent),
@@ -380,22 +352,12 @@ export async function deleteAccountPermanentlyApi(
   accessToken: string,
   opts: { authorizationToken: string; confirmationPhrase: 'DELETE MY ACCOUNT' }
 ): Promise<{ accountDeleted: boolean; emailSent: boolean }> {
-  const res = await fetch('/api/delete-account', {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      Authorization: `Bearer ${accessToken}`,
-    },
-    body: JSON.stringify(opts),
-  });
-
-  const body = (await res.json().catch(() => ({}))) as Record<string, unknown>;
-  if (!res.ok) {
-    throw new Error(
-      typeof body.error === 'string' ? body.error : 'Unable to permanently delete account.'
-    );
-  }
-
+  const body = await postJsonApi(
+    '/api/delete-account',
+    accessToken,
+    opts,
+    'Unable to permanently delete account.'
+  );
   return {
     accountDeleted: Boolean(body.accountDeleted),
     emailSent: Boolean(body.emailSent),

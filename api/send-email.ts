@@ -5,6 +5,7 @@ import {
   type ServerSecurityEmailEventKey,
 } from '../src/lib/email/templates';
 import {
+  assertPostRequest,
   assertSessionNotRevoked,
   checkUserHasVerifiedMfa,
   constantTimeMatch,
@@ -13,7 +14,7 @@ import {
   getClientIpHash,
   getRuntimeRateSalt,
   getSupabaseServiceClient,
-  isPayloadWithinLimit,
+  requireMfaAal2IfEnrolled,
   validateRequestOrigin,
   verifySupabaseBearerUser,
 } from './_lib/securityServer';
@@ -66,16 +67,7 @@ export async function handleSendEmail(
   res: VercelResponse,
   deps: SendEmailDeps = {}
 ): Promise<void> {
-  if (req.method !== 'POST') {
-    res.setHeader('Allow', 'POST');
-    res.status(405).json({ error: 'Method not allowed' });
-    return;
-  }
-
-  if (!isPayloadWithinLimit(req, 16_384)) {
-    res.status(413).json({ error: 'Request payload exceeds safety limit.' });
-    return;
-  }
+  if (!assertPostRequest(req, res, 16_384, false)) return;
 
   const internalSecret = process.env.LOK_EMAIL_INTERNAL_SECRET?.trim();
   const providedSecret = req.headers['x-lok-internal-secret'];
@@ -149,13 +141,9 @@ export async function handleSendEmail(
     return;
   }
 
-  const hasMfa = deps.hasMfa ?? checkUserHasVerifiedMfa;
   if (parsedClient.data.template === 'security_alert') {
-    const mfaEnrolled = await hasMfa(supabaseAdmin, verifiedUser.id);
-    if (mfaEnrolled && verifiedUser.aal !== 'aal2') {
-      res.status(403).json({ error: 'Two-factor verification required.' });
-      return;
-    }
+    const mfaOk = await requireMfaAal2IfEnrolled(res, supabaseAdmin, verifiedUser, deps.hasMfa);
+    if (!mfaOk) return;
   }
 
   const rateLimitFn = deps.rateLimit ?? enforcePersistentRateLimit;

@@ -93,6 +93,20 @@ export async function createInitialVaultConfig(
   return mapVaultConfigRow(data as Record<string, unknown>);
 }
 
+function mapEncryptedRecordRow(row: Record<string, unknown>): EncryptedVaultRecord {
+  return {
+    id: String(row.id),
+    userId: String(row.user_id),
+    ciphertext: String(row.ciphertext),
+    iv: String(row.iv),
+    encryptionVersion: Number(row.encryption_version),
+    revision: Number(row.revision),
+    deletedAt: (row.deleted_at as string | null) ?? null,
+    createdAt: String(row.created_at),
+    updatedAt: String(row.updated_at),
+  };
+}
+
 export async function fetchEncryptedItems(userId: string): Promise<EncryptedVaultRecord[]> {
   const supabase = requireClient();
   const { data, error } = await supabase
@@ -102,17 +116,7 @@ export async function fetchEncryptedItems(userId: string): Promise<EncryptedVaul
     .order('updated_at', { ascending: false });
 
   if (error) throw new Error(error.message);
-  return (data ?? []).map((row) => ({
-    id: row.id,
-    userId: row.user_id,
-    ciphertext: row.ciphertext,
-    iv: row.iv,
-    encryptionVersion: row.encryption_version,
-    revision: row.revision,
-    deletedAt: row.deleted_at,
-    createdAt: row.created_at,
-    updatedAt: row.updated_at,
-  }));
+  return (data ?? []).map((row) => mapEncryptedRecordRow(row as Record<string, unknown>));
 }
 
 export async function syncEncryptedItem(
@@ -165,17 +169,7 @@ export async function fetchEncryptedCollections(
     .is('deleted_at', null);
 
   if (error) throw new Error(error.message);
-  return (data ?? []).map((row) => ({
-    id: row.id,
-    userId: row.user_id,
-    ciphertext: row.ciphertext,
-    iv: row.iv,
-    encryptionVersion: row.encryption_version,
-    revision: row.revision,
-    deletedAt: row.deleted_at,
-    createdAt: row.created_at,
-    updatedAt: row.updated_at,
-  }));
+  return (data ?? []).map((row) => mapEncryptedRecordRow(row as Record<string, unknown>));
 }
 
 export async function upsertEncryptedCollection(
@@ -191,19 +185,6 @@ export async function upsertEncryptedCollection(
     revision: record.revision,
     deleted_at: record.deletedAt,
   });
-  if (error) throw new Error(error.message);
-}
-
-export async function deleteEncryptedCollection(
-  userId: string,
-  collectionId: string
-): Promise<void> {
-  const supabase = requireClient();
-  const { error } = await supabase
-    .from('vault_collections')
-    .delete()
-    .eq('id', collectionId)
-    .eq('user_id', userId);
   if (error) throw new Error(error.message);
 }
 

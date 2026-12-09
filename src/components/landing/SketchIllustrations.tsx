@@ -322,53 +322,6 @@ export const MagnifyingGlassSVG: React.FC<{
   );
 };
 
-export const FooterWavesSVG: React.FC<{ className?: string }> = ({ className = '' }) => {
-  const reduce = useReducedMotion();
-
-  return (
-    <svg
-      viewBox="0 0 1440 160"
-      fill="none"
-      preserveAspectRatio="none"
-      className={className}
-      aria-hidden="true"
-    >
-      <motion.path
-        d="M-40 105C180 30 390 145 640 72C890 -1 1140 120 1480 38"
-        stroke="#E77A48"
-        strokeWidth="3"
-        strokeLinecap="round"
-        initial={reduce ? false : { pathLength: 0.2, opacity: 0.7 }}
-        whileInView={{ pathLength: 1, opacity: 1 }}
-        viewport={{ once: true }}
-        transition={{ duration: 1.4, ease: [0.16, 1, 0.3, 1] }}
-      />
-      <motion.path
-        d="M-40 124C210 68 440 132 720 82C1000 32 1220 108 1480 62"
-        stroke="#FFFFFF"
-        strokeWidth="2.2"
-        strokeLinecap="round"
-        opacity="0.9"
-        initial={reduce ? false : { pathLength: 0.25, opacity: 0.6 }}
-        whileInView={{ pathLength: 1, opacity: 0.9 }}
-        viewport={{ once: true }}
-        transition={{ duration: 1.6, delay: 0.1, ease: [0.16, 1, 0.3, 1] }}
-      />
-      <motion.path
-        d="M-40 82C260 126 520 40 780 96C1040 152 1260 44 1480 92"
-        stroke="#DEE3FF"
-        strokeWidth="1.6"
-        strokeLinecap="round"
-        opacity="0.65"
-        initial={reduce ? false : { pathLength: 0.2, opacity: 0.4 }}
-        whileInView={{ pathLength: 1, opacity: 0.65 }}
-        viewport={{ once: true }}
-        transition={{ duration: 1.7, delay: 0.15, ease: [0.16, 1, 0.3, 1] }}
-      />
-    </svg>
-  );
-};
-
 export const MissingPageSketchSVG: React.FC<{ className?: string }> = ({ className = '' }) => {
   const reduce = useReducedMotion();
   return (

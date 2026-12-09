@@ -50,13 +50,8 @@
             (pref === 'system' &&
               window.matchMedia &&
               window.matchMedia('(prefers-color-scheme: dark)').matches);
-          document.documentElement.setAttribute('data-stroke', 'on');
           document.documentElement.setAttribute('data-theme', isDark ? 'black' : 'light');
-          if (isDark) {
-            document.documentElement.classList.add('dark');
-          } else {
-            document.documentElement.classList.remove('dark');
-          }
+          document.documentElement.classList.toggle('dark', isDark);
         } catch (e) {}
       })();
     </script>

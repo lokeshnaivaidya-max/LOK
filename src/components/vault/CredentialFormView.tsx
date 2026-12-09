@@ -53,19 +53,32 @@ const CUSTOM_SUBTYPES: Array<{ value: CredentialType; label: string; defaultCat:
   { value: 'license', label: 'Software License Key', defaultCat: 'developer' },
 ];
 
+const TAB_CONFIG: Record<
+  FormTab,
+  { type: CredentialType; defaultCat: BuiltInCategory; heading: string }
+> = {
+  login: { type: 'login', defaultCat: 'email', heading: 'Create a login.' },
+  api_key: { type: 'developer', defaultCat: 'api_keys', heading: 'Create an API key.' },
+  note: { type: 'note', defaultCat: 'notes', heading: 'Create a secure note.' },
+  wifi: { type: 'wifi', defaultCat: 'wifi', heading: 'Save a Wi-Fi network.' },
+  card: { type: 'card', defaultCat: 'cards', heading: 'Save a card.' },
+  custom: { type: 'financial', defaultCat: 'banking', heading: 'Create a custom entry.' },
+};
+
 function tabFromItem(item: VaultItem | null, defaultCategory: BuiltInCategory): FormTab {
   if (!item) {
-    if (defaultCategory === 'api_keys' || defaultCategory === 'developer') return 'api_key';
-    if (defaultCategory === 'notes') return 'note';
-    if (defaultCategory === 'wifi') return 'wifi';
-    if (defaultCategory === 'cards') return 'card';
-    return 'login';
+    const match = (Object.entries(TAB_CONFIG) as Array<[FormTab, (typeof TAB_CONFIG)[FormTab]]>).find(
+      ([tab]) =>
+        tab !== 'custom' &&
+        (TAB_CONFIG[tab].defaultCat === defaultCategory ||
+          (tab === 'api_key' && defaultCategory === 'developer'))
+    );
+    return match ? match[0] : 'login';
   }
   if (item.type === 'developer') return 'api_key';
-  if (item.type === 'note') return 'note';
-  if (item.type === 'wifi') return 'wifi';
-  if (item.type === 'card') return 'card';
-  if (item.type === 'login') return 'login';
+  if (item.type === 'note' || item.type === 'wifi' || item.type === 'card' || item.type === 'login') {
+    return item.type;
+  }
   return 'custom';
 }
 
@@ -321,30 +334,17 @@ export const CredentialFormView: React.FC<CredentialFormViewProps> = ({
     setActiveTab(tab);
     setError(null);
     if (!initialItem) {
-      if (tab === 'login') setCategory('email');
-      else if (tab === 'api_key') setCategory('api_keys');
-      else if (tab === 'note') setCategory('notes');
-      else if (tab === 'wifi') setCategory('wifi');
-      else if (tab === 'card') setCategory('cards');
-      else {
+      if (tab === 'custom') {
         const sub = CUSTOM_SUBTYPES.find((s) => s.value === customSubtype);
         if (sub) setCategory(sub.defaultCat);
+      } else {
+        setCategory(TAB_CONFIG[tab].defaultCat);
       }
     }
   };
 
   const resolvedType: CredentialType =
-    activeTab === 'api_key'
-      ? 'developer'
-      : activeTab === 'note'
-        ? 'note'
-        : activeTab === 'wifi'
-          ? 'wifi'
-          : activeTab === 'card'
-            ? 'card'
-            : activeTab === 'custom'
-              ? customSubtype
-              : 'login';
+    activeTab === 'custom' ? customSubtype : TAB_CONFIG[activeTab].type;
 
   const handleCopyInlineKey = async () => {
     if (!apiKey) return;
@@ -454,17 +454,7 @@ export const CredentialFormView: React.FC<CredentialFormViewProps> = ({
 
   const headingText = initialItem
     ? `Edit ${initialItem.title}.`
-    : activeTab === 'api_key'
-      ? 'Create an API key.'
-      : activeTab === 'note'
-        ? 'Create a secure note.'
-        : activeTab === 'wifi'
-          ? 'Save a Wi-Fi network.'
-          : activeTab === 'card'
-            ? 'Save a card.'
-            : activeTab === 'custom'
-              ? 'Create a custom entry.'
-              : 'Create a login.';
+    : TAB_CONFIG[activeTab].heading;
 
   const renderBrandDropdown = () => (
     <AnimatePresence>
@@ -529,6 +519,28 @@ export const CredentialFormView: React.FC<CredentialFormViewProps> = ({
     : brandId
       ? `brand:${brandId}`
       : `monogram:${title.slice(0, 2).toUpperCase() || category}`;
+
+  const renderBrandTitleField = (id: string, label: string, placeholder: string) => (
+    <div className="relative">
+      <label htmlFor={id} className={labelClass}>
+        {label}
+      </label>
+      <input
+        id={id}
+        type="text"
+        required
+        autoComplete="off"
+        value={title}
+        onFocus={() => setTitleFocused(true)}
+        onBlur={() => window.setTimeout(() => setTitleFocused(false), 120)}
+        onKeyDown={handleTitleKeyDown}
+        onChange={(e) => handleTitleChange(e.target.value)}
+        placeholder={placeholder}
+        className={underlineField}
+      />
+      {renderBrandDropdown()}
+    </div>
+  );
 
   return (
     <div className="h-full overflow-y-auto bg-[#FFFFFF] dark:bg-[#121214] px-6 py-7 sm:px-12">
@@ -738,25 +750,7 @@ export const CredentialFormView: React.FC<CredentialFormViewProps> = ({
           {activeTab === 'login' && (
             <>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-8 gap-y-6">
-                <div className="relative">
-                  <label htmlFor="form-title" className={labelClass}>
-                    Account name
-                  </label>
-                  <input
-                    id="form-title"
-                    type="text"
-                    required
-                    autoComplete="off"
-                    value={title}
-                    onFocus={() => setTitleFocused(true)}
-                    onBlur={() => window.setTimeout(() => setTitleFocused(false), 120)}
-                    onKeyDown={handleTitleKeyDown}
-                    onChange={(e) => handleTitleChange(e.target.value)}
-                    placeholder="GitHub, SBI, Netflix..."
-                    className={underlineField}
-                  />
-                  {renderBrandDropdown()}
-                </div>
+                {renderBrandTitleField('form-title', 'Account name', 'GitHub, SBI, Netflix...')}
                 <div>
                   <div className="flex items-center justify-between">
                     <label htmlFor="form-website" className={labelClass}>
@@ -849,25 +843,7 @@ export const CredentialFormView: React.FC<CredentialFormViewProps> = ({
           {activeTab === 'api_key' && (
             <>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-8 gap-y-6">
-                <div className="relative">
-                  <label htmlFor="api-service" className={labelClass}>
-                    Service name
-                  </label>
-                  <input
-                    id="api-service"
-                    type="text"
-                    required
-                    autoComplete="off"
-                    value={title}
-                    onFocus={() => setTitleFocused(true)}
-                    onBlur={() => window.setTimeout(() => setTitleFocused(false), 120)}
-                    onKeyDown={handleTitleKeyDown}
-                    onChange={(e) => handleTitleChange(e.target.value)}
-                    placeholder="Supabase, OpenAI, Stripe..."
-                    className={underlineField}
-                  />
-                  {renderBrandDropdown()}
-                </div>
+                {renderBrandTitleField('api-service', 'Service name', 'Supabase, OpenAI, Stripe...')}
                 <div>
                   <label htmlFor="api-env" className={labelClass}>
                     Environment
@@ -1031,25 +1007,7 @@ export const CredentialFormView: React.FC<CredentialFormViewProps> = ({
           {/* Card (No CVV stored) */}
           {activeTab === 'card' && (
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-8 gap-y-6">
-              <div className="relative">
-                <label htmlFor="card-title" className={labelClass}>
-                  Card label
-                </label>
-                <input
-                  id="card-title"
-                  type="text"
-                  required
-                  autoComplete="off"
-                  value={title}
-                  onFocus={() => setTitleFocused(true)}
-                  onBlur={() => window.setTimeout(() => setTitleFocused(false), 120)}
-                  onKeyDown={handleTitleKeyDown}
-                  onChange={(e) => handleTitleChange(e.target.value)}
-                  placeholder="HDFC Millennia Debit Card"
-                  className={underlineField}
-                />
-                {renderBrandDropdown()}
-              </div>
+              {renderBrandTitleField('card-title', 'Card label', 'HDFC Millennia Debit Card')}
               <div>
                 <label htmlFor="card-holder" className={labelClass}>
                   Cardholder name
@@ -1125,129 +1083,41 @@ export const CredentialFormView: React.FC<CredentialFormViewProps> = ({
                   ))}
                 </select>
               </div>
-              <div className="relative">
-                <label htmlFor="custom-title" className={labelClass}>
-                  Account name
-                </label>
-                <input
-                  id="custom-title"
-                  type="text"
-                  required
-                  autoComplete="off"
-                  value={title}
-                  onFocus={() => setTitleFocused(true)}
-                  onBlur={() => window.setTimeout(() => setTitleFocused(false), 120)}
-                  onKeyDown={handleTitleKeyDown}
-                  onChange={(e) => handleTitleChange(e.target.value)}
-                  placeholder="State Bank of India, IRCTC, Steam..."
-                  className={underlineField}
-                />
-                {renderBrandDropdown()}
-              </div>
+              {renderBrandTitleField('custom-title', 'Account name', 'State Bank of India, IRCTC, Steam...')}
 
-              {customSubtype === 'financial' && (
-                <>
-                  <div>
-                    <label className={labelClass}>Bank name</label>
-                    <input
-                      type="text"
-                      value={bankName}
-                      onChange={(e) => setBankName(e.target.value)}
-                      className={underlineField}
-                    />
-                  </div>
-                  <div>
-                    <label className={labelClass}>Account number</label>
-                    <input
-                      type="text"
-                      value={accountNumber}
-                      onChange={(e) => setAccountNumber(e.target.value)}
-                      className={`${underlineField} font-mono`}
-                    />
-                  </div>
-                </>
-              )}
-
-              {customSubtype === 'college' && (
-                <>
-                  <div>
-                    <label className={labelClass}>Institution</label>
-                    <input
-                      type="text"
-                      value={institution}
-                      onChange={(e) => setInstitution(e.target.value)}
-                      className={underlineField}
-                    />
-                  </div>
-                  <div>
-                    <label className={labelClass}>Student ID</label>
-                    <input
-                      type="text"
-                      value={studentId}
-                      onChange={(e) => setStudentId(e.target.value)}
-                      className={`${underlineField} font-mono`}
-                    />
-                  </div>
-                </>
-              )}
-
-              {customSubtype === 'gaming' && (
-                <>
-                  <div>
-                    <label className={labelClass}>Platform</label>
-                    <input
-                      type="text"
-                      value={gamingPlatform}
-                      onChange={(e) => setGamingPlatform(e.target.value)}
-                      className={underlineField}
-                    />
-                  </div>
-                  <div>
-                    <label className={labelClass}>Gamertag</label>
-                    <input
-                      type="text"
-                      value={gamertag}
-                      onChange={(e) => setGamertag(e.target.value)}
-                      className={`${underlineField} font-mono`}
-                    />
-                  </div>
-                </>
-              )}
-
-              {customSubtype === 'personal' && (
-                <>
-                  <div>
-                    <label className={labelClass}>Full name</label>
-                    <input
-                      type="text"
-                      value={fullName}
-                      onChange={(e) => setFullName(e.target.value)}
-                      className={underlineField}
-                    />
-                  </div>
-                  <div>
-                    <label className={labelClass}>Phone</label>
-                    <input
-                      type="text"
-                      value={phone}
-                      onChange={(e) => setPhone(e.target.value)}
-                      className={`${underlineField} font-mono`}
-                    />
-                  </div>
-                </>
-              )}
-
-              {customSubtype === 'license' && (
-                <div className="sm:col-span-2">
-                  <label className={labelClass}>License key</label>
+              {(
+                {
+                  financial: [
+                    { label: 'Bank name', value: bankName, onChange: setBankName, mono: false, full: false },
+                    { label: 'Account number', value: accountNumber, onChange: setAccountNumber, mono: true, full: false },
+                  ],
+                  college: [
+                    { label: 'Institution', value: institution, onChange: setInstitution, mono: false, full: false },
+                    { label: 'Student ID', value: studentId, onChange: setStudentId, mono: true, full: false },
+                  ],
+                  gaming: [
+                    { label: 'Platform', value: gamingPlatform, onChange: setGamingPlatform, mono: false, full: false },
+                    { label: 'Gamertag', value: gamertag, onChange: setGamertag, mono: true, full: false },
+                  ],
+                  personal: [
+                    { label: 'Full name', value: fullName, onChange: setFullName, mono: false, full: false },
+                    { label: 'Phone', value: phone, onChange: setPhone, mono: true, full: false },
+                  ],
+                  license: [
+                    { label: 'License key', value: licenseKey, onChange: setLicenseKey, mono: true, full: true },
+                  ],
+                }[customSubtype as 'financial' | 'college' | 'gaming' | 'personal' | 'license'] ?? []
+              ).map((f) => (
+                <div key={f.label} className={f.full ? 'sm:col-span-2' : undefined}>
+                  <label className={labelClass}>{f.label}</label>
                   <input
                     type="text"
-                    value={licenseKey}
-                    onChange={(e) => setLicenseKey(e.target.value)}
-                    className={`${underlineField} font-mono`}
+                    value={f.value}
+                    onChange={(e) => f.onChange(e.target.value)}
+                    className={f.mono ? `${underlineField} font-mono` : underlineField}
                   />
                 </div>
-              )}
+              ))}
 
               <div>
                 <label className={labelClass}>Username or email</label>

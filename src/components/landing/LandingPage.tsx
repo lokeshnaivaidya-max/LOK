@@ -16,7 +16,7 @@ import {
 } from 'lucide-react';
 import { getBrandById } from '../../lib/brands/brandCatalog';
 import { BrandLogoMark, LokBrandLogo } from '../branding/LokLogo';
-import { ThemeToggle } from '../Liquid';
+import { ThemeToggle } from '../ThemeToggle';
 import { MagneticButton, MaskedHeadline } from '../motion/MotionPrimitives';
 import { EditorialFooter } from './EditorialFooter';
 import { EncryptionShowcase } from './EncryptionShowcase';
@@ -304,7 +304,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
           <LokBrandLogo size="sm" surface="light" />
         </a>
         <div className="flex items-center gap-4 shrink-0">
-          <ThemeToggle compact />
+          <ThemeToggle />
           <a
             href={openVaultTarget}
             onClick={(e) => handleSpaLink(e, openVaultTarget)}

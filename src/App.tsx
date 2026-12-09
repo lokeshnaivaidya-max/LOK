@@ -1,4 +1,4 @@
-import React, { Suspense, lazy, useCallback, useEffect, useRef, useState } from 'react';
+import { Suspense, lazy, useCallback, useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import type { Session } from '@supabase/supabase-js';
 import type {
@@ -1017,25 +1017,6 @@ export default function App() {
   return (
     <LokErrorBoundary>
       <ThemeProvider>
-        <svg width="0" height="0" style={{ position: 'absolute' }} aria-hidden="true">
-          <defs>
-            <filter
-              id="liq-goo"
-              x="-50%"
-              y="-50%"
-              width="200%"
-              height="200%"
-              colorInterpolationFilters="sRGB"
-            >
-              <feGaussianBlur in="SourceGraphic" stdDeviation={7} result="smear" />
-              <feColorMatrix
-                in="smear"
-                type="matrix"
-                values="1 0 0 0 0 0 1 0 0 0 0 0 1 0 0 0 0 0 20 -10"
-              />
-            </filter>
-          </defs>
-        </svg>
         <LokApplicationShell />
       </ThemeProvider>
     </LokErrorBoundary>

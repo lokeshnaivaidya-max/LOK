@@ -1,14 +1,16 @@
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
-import type { VercelRequest } from '@vercel/node';
+import type { VercelRequest, VercelResponse } from '@vercel/node';
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import nodemailer from 'nodemailer';
 import {
   LOK_CID_LOGO,
   LOK_OFFICIAL_EMAIL,
+  SERVER_SECURITY_EVENT_CATALOG,
   renderLokEmailTemplate,
   type EmailTemplatePayload,
+  type ServerSecurityEmailEventKey,
 } from '../../src/lib/email/templates';
 
 export interface VerifiedBearerUser {
@@ -358,4 +360,104 @@ export async function dispatchLokEmailViaSmtp(
   });
 
   return { messageId: info.messageId };
+}
+
+export function assertPostRequest(
+  req: VercelRequest,
+  res: VercelResponse,
+  maxBytes?: number,
+  checkOrigin = true
+): boolean {
+  if (req.method !== 'POST') {
+    res.setHeader('Allow', 'POST');
+    res.status(405).json({ error: 'Method not allowed' });
+    return false;
+  }
+  if (maxBytes && !isPayloadWithinLimit(req, maxBytes)) {
+    res.status(413).json({ error: 'Request payload too large.' });
+    return false;
+  }
+  if (checkOrigin && !validateRequestOrigin(req)) {
+    res.status(403).json({ error: 'Untrusted request origin.' });
+    return false;
+  }
+  return true;
+}
+
+export async function verifyActiveAuthenticatedUser(
+  req: VercelRequest,
+  res: VercelResponse,
+  supabaseAdmin: SupabaseClient,
+  opts: {
+    verifyUser?: typeof verifySupabaseBearerUser;
+    checkSessionActive?: typeof assertSessionNotRevoked;
+    unauthMessage?: string;
+    requireEmailConfirmed?: boolean;
+    sessionRevokedMessage?: string;
+  } = {}
+): Promise<VerifiedBearerUser | null> {
+  const verifiedUser = await (opts.verifyUser ?? verifySupabaseBearerUser)(
+    req.headers.authorization
+  );
+  if (!verifiedUser) {
+    res.status(401).json({ error: opts.unauthMessage ?? 'Authentication required.' });
+    return null;
+  }
+  if (opts.requireEmailConfirmed && !verifiedUser.emailConfirmed) {
+    res.status(403).json({ error: 'A verified account email address is required.' });
+    return null;
+  }
+  const sessionActive = await (opts.checkSessionActive ?? assertSessionNotRevoked)(
+    supabaseAdmin,
+    verifiedUser
+  );
+  if (!sessionActive) {
+    res.status(401).json({
+      code: 'session_revoked',
+      error: opts.sessionRevokedMessage ?? 'Your current session has been revoked. Sign in again.',
+    });
+    return null;
+  }
+  return verifiedUser;
+}
+
+export async function requireMfaAal2IfEnrolled(
+  res: VercelResponse,
+  supabaseAdmin: SupabaseClient,
+  user: VerifiedBearerUser,
+  hasMfaFn: typeof checkUserHasVerifiedMfa = checkUserHasVerifiedMfa,
+  errorMessage = 'Two-factor verification required.'
+): Promise<boolean> {
+  const mfaEnrolled = await hasMfaFn(supabaseAdmin, user.id);
+  if (mfaEnrolled && user.aal !== 'aal2') {
+    res.status(403).json({
+      code: 'mfa_required',
+      error: errorMessage,
+    });
+    return false;
+  }
+  return true;
+}
+
+export async function sendSecurityEventEmailBestEffort(
+  dispatchEmail: typeof dispatchLokEmailViaSmtp | undefined,
+  eventKey: ServerSecurityEmailEventKey,
+  user: Pick<VerifiedBearerUser, 'email' | 'name'>,
+  includeNoticeFields = false
+): Promise<boolean> {
+  try {
+    const spec = SERVER_SECURITY_EVENT_CATALOG[eventKey];
+    await (dispatchEmail ?? dispatchLokEmailViaSmtp)({
+      template: spec.template,
+      recipientEmail: user.email,
+      recipientName: user.name,
+      alertAction: spec.alertAction,
+      ...(includeNoticeFields
+        ? { noticeHeading: spec.noticeHeading, noticeBody: spec.noticeBody }
+        : {}),
+    });
+    return true;
+  } catch {
+    return false;
+  }
 }

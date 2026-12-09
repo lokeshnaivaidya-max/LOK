@@ -44,7 +44,7 @@ export default defineConfig(() => {
             if (id.includes('node_modules/motion/') || id.includes('node_modules/gsap/')) {
               return 'vendor-motion';
             }
-            if (id.includes('node_modules/simple-icons/') || id.includes('/src/lib/brands/')) {
+            if (id.includes('/src/lib/brands/')) {
               return 'vendor-brands';
             }
             return undefined;
