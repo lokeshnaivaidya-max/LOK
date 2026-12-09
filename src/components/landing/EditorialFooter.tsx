@@ -1,7 +1,8 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useId, useRef, useState } from 'react';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { LokBrandLogo } from '../branding/LokBrandMark';
+import { computeHiddenFooterFrame } from './hiddenFooterMotion';
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -19,8 +20,16 @@ export const EditorialFooter: React.FC<EditorialFooterProps> = ({
   const anchorRef = useRef<HTMLDivElement>(null);
   const footerRef = useRef<HTMLElement>(null);
   const stageRef = useRef<HTMLDivElement>(null);
-  const wordmarkFillRef = useRef<HTMLSpanElement>(null);
+  const navRef = useRef<HTMLElement>(null);
+  const brandColRef = useRef<HTMLDivElement>(null);
+  const legalBarRef = useRef<HTMLDivElement>(null);
+  const wordmarkStageRef = useRef<HTMLDivElement>(null);
+  const outlineTextRef = useRef<SVGTextElement>(null);
+  const clipRectRef = useRef<SVGRectElement>(null);
+
   const [canStick, setCanStick] = useState(true);
+  const rawClipId = useId();
+  const clipId = `lok-footer-ink-${rawClipId.replace(/[^a-zA-Z0-9_-]/g, '')}`;
   const year = new Date().getFullYear();
 
   useEffect(() => {
@@ -58,110 +67,99 @@ export const EditorialFooter: React.FC<EditorialFooterProps> = ({
       !anchorRef.current ||
       !footerRef.current ||
       !stageRef.current ||
-      !wordmarkFillRef.current
+      !clipRectRef.current
     ) {
       return;
     }
 
+    const measureGlyphVerticalBounds = () => {
+      try {
+        const bbox = outlineTextRef.current?.getBBox();
+        if (bbox && bbox.height > 20) {
+          const top = bbox.y - 4;
+          const bottom = bbox.y + bbox.height + 4;
+          return { top, bottom, span: bottom - top };
+        }
+      } catch {
+        // Fallback when SVG bounding box is not measurable yet
+      }
+      return { top: 0, bottom: 320, span: 320 };
+    };
+
+    const applyFrame = (rawProgress: number) => {
+      const frame = computeHiddenFooterFrame(rawProgress);
+      const stageEl = stageRef.current;
+      const navEl = navRef.current;
+      const brandEl = brandColRef.current;
+      const legalEl = legalBarRef.current;
+      const wordmarkEl = wordmarkStageRef.current;
+      const rectEl = clipRectRef.current;
+
+      if (stageEl) {
+        stageEl.style.transformOrigin = '50% 100%';
+        stageEl.style.transform = `perspective(1100px) translate3d(0, ${frame.footerOffset.toFixed(
+          3
+        )}px, 0) rotateX(${frame.rotation.toFixed(3)}deg) scale(${frame.scale.toFixed(5)})`;
+      }
+
+      if (navEl) {
+        navEl.style.transform = `translate3d(0, ${frame.navigationOffset.toFixed(3)}px, 0)`;
+      }
+
+      if (brandEl) {
+        brandEl.style.transform = `translate3d(0, ${(frame.navigationOffset * 0.85).toFixed(
+          3
+        )}px, 0)`;
+      }
+
+      if (legalEl) {
+        legalEl.style.transform = `translate3d(0, ${(frame.navigationOffset * 0.65).toFixed(
+          3
+        )}px, 0)`;
+      }
+
+      if (wordmarkEl) {
+        wordmarkEl.style.transform = `translate3d(0, ${frame.wordmarkOffset.toFixed(3)}px, 0)`;
+      }
+
+      if (rectEl) {
+        const { bottom, span } = measureGlyphVerticalBounds();
+        const fillHeight = span * frame.ink;
+        const fillY = bottom - fillHeight;
+        rectEl.setAttribute('y', fillY.toFixed(2));
+        rectEl.setAttribute('height', Math.max(0, fillHeight).toFixed(2));
+      }
+    };
+
     const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     if (reduce) {
-      gsap.set(stageRef.current, { clearProps: 'all' });
-      gsap.set(wordmarkFillRef.current, { clipPath: 'inset(0% 0% 0% 0%)' });
+      applyFrame(1);
       return;
     }
 
+    let triggerInstance: ScrollTrigger | null = null;
     const ctx = gsap.context(() => {
-      const cols = gsap.utils.toArray<HTMLElement>('.footer-parallax-col', footerRef.current);
-      const legalBar = footerRef.current?.querySelector<HTMLElement>('.footer-legal-parallax');
-
-      const tl = gsap.timeline({
-        defaults: { ease: 'none' },
-        scrollTrigger: {
-          trigger: anchorRef.current,
-          start: 'top bottom',
-          end: () => {
-            const h = footerRef.current?.offsetHeight || 560;
-            return `+=${Math.max(h - 8, 280)}`;
-          },
-          scrub: 0.35,
-          invalidateOnRefresh: true,
+      triggerInstance = ScrollTrigger.create({
+        trigger: anchorRef.current,
+        start: 'top bottom',
+        end: () => {
+          const h = footerRef.current?.offsetHeight || 520;
+          return `+=${Math.max(h - 2, 240)}`;
         },
+        scrub: true,
+        invalidateOnRefresh: true,
+        onUpdate: (self) => applyFrame(self.progress),
+        onRefresh: (self) => applyFrame(self.progress),
       });
 
-      // Subtle architectural perspective depth settling smoothly into flat plane
-      tl.fromTo(
-        stageRef.current,
-        {
-          rotateX: 5.5,
-          scale: 0.955,
-          yPercent: 4,
-          opacity: 0.9,
-        },
-        {
-          rotateX: 0,
-          scale: 1,
-          yPercent: 0,
-          opacity: 1,
-          duration: 0.85,
-          ease: 'power2.out',
-        },
-        0
-      );
-
-      // Navigation columns emerge organically via staggered parallax
-      if (cols.length) {
-        cols.forEach((col, index) => {
-          tl.fromTo(
-            col,
-            {
-              y: 26 + index * 9,
-              opacity: 0.35,
-            },
-            {
-              y: 0,
-              opacity: 1,
-              duration: 0.68,
-              ease: 'power2.out',
-            },
-            0.08 + index * 0.04
-          );
-        });
-      }
-
-      if (legalBar) {
-        tl.fromTo(
-          legalBar,
-          {
-            y: 20,
-            opacity: 0.45,
-          },
-          {
-            y: 0,
-            opacity: 1,
-            duration: 0.62,
-            ease: 'power2.out',
-          },
-          0.22
-        );
-      }
-
-      // Monumental LOK wordmark transitions smoothly from thin outline to bottom-to-top solid ink
-      tl.fromTo(
-        wordmarkFillRef.current,
-        {
-          clipPath: 'inset(100% 0% 0% 0%)',
-        },
-        {
-          clipPath: 'inset(0% 0% 0% 0%)',
-          duration: 0.78,
-          ease: 'power1.inOut',
-        },
-        0.18
-      );
+      applyFrame(triggerInstance.progress);
     }, footerRef);
 
     const rafId = window.requestAnimationFrame(() => {
       ScrollTrigger.refresh();
+      if (triggerInstance) {
+        applyFrame(triggerInstance.progress);
+      }
     });
 
     return () => {
@@ -179,7 +177,7 @@ export const EditorialFooter: React.FC<EditorialFooterProps> = ({
   const linkClass =
     'text-[12.5px] sm:text-[13px] leading-snug sm:leading-relaxed text-[#171D30]/80 dark:text-[#D4D4D8] hover:text-[#304DA8] dark:hover:text-[#8FA6FF] transition-colors whitespace-nowrap cursor-pointer text-left';
   const headingClass =
-    'text-[10.5px] sm:text-[11px] font-semibold tracking-[0.12em] uppercase text-[#5E657A] dark:text-[#A1A1AA] pb-1 sm:pb-2';
+    'text-[10.5px] sm:text-[11px] font-semibold tracking-[0.12em] uppercase text-[#5E657A] dark:text-[#A1A1AA] pb-1 sm:pb-1.5';
 
   return (
     <>
@@ -191,19 +189,21 @@ export const EditorialFooter: React.FC<EditorialFooterProps> = ({
       <footer
         ref={footerRef}
         data-hidden-footer="true"
-        style={{ perspective: '1400px' }}
         className={`${
           canStick ? 'sticky bottom-0' : 'relative'
         } z-10 w-full bg-[#F6F7FA] dark:bg-[#060606] text-[#171D30] dark:text-[#F4F4F5] border-t border-[#171D30]/10 dark:border-white/12 overflow-hidden`}
       >
         <div
           ref={stageRef}
-          className="footer-depth-stage origin-bottom will-change-transform mx-auto w-full max-w-[1440px] px-5 pt-7 pb-2 sm:px-8 sm:pt-10 lg:px-10"
+          className="footer-depth-stage origin-bottom will-change-transform mx-auto w-full max-w-[1440px] px-5 pt-6 pb-2 sm:px-8 sm:pt-8 lg:px-10"
         >
           {/* Open full-width structured columns */}
-          <div className="grid grid-cols-1 gap-5 pb-5 border-b border-[#171D30]/10 dark:border-white/12 sm:gap-8 sm:pb-7 lg:grid-cols-12">
+          <div className="grid grid-cols-1 gap-4 pb-4 border-b border-[#171D30]/10 dark:border-white/12 sm:gap-7 sm:pb-6 lg:grid-cols-12">
             {/* Official LOK mark + concise identity */}
-            <div className="footer-parallax-col lg:col-span-4 space-y-2.5 sm:space-y-3.5 will-change-transform">
+            <div
+              ref={brandColRef}
+              className="footer-brand-parallax lg:col-span-4 space-y-2 sm:space-y-3 will-change-transform"
+            >
               <a
                 href="/"
                 onClick={(e) => handleSpaLink(e, '/')}
@@ -220,10 +220,11 @@ export const EditorialFooter: React.FC<EditorialFooterProps> = ({
 
             {/* Product / Legal / Support links */}
             <nav
+              ref={navRef}
               aria-label="Footer navigation"
-              className="grid grid-cols-2 gap-x-6 gap-y-5 sm:grid-cols-3 sm:gap-8 lg:col-span-8"
+              className="footer-nav-parallax grid grid-cols-2 gap-x-6 gap-y-4 sm:grid-cols-3 sm:gap-8 lg:col-span-8 will-change-transform"
             >
-              <div className="footer-parallax-col space-y-1 sm:space-y-1.5 flex flex-col items-start will-change-transform">
+              <div className="space-y-1 flex flex-col items-start">
                 <h3 className={headingClass}>Product</h3>
                 <a
                   href={isAuthenticated ? '/vault' : '/auth'}
@@ -250,7 +251,7 @@ export const EditorialFooter: React.FC<EditorialFooterProps> = ({
                 </a>
               </div>
 
-              <div className="footer-parallax-col space-y-1 sm:space-y-1.5 flex flex-col items-start will-change-transform">
+              <div className="space-y-1 flex flex-col items-start">
                 <h3 className={headingClass}>Legal</h3>
                 <a href="/terms" onClick={(e) => handleSpaLink(e, '/terms')} className={linkClass}>
                   Terms of Use
@@ -295,7 +296,7 @@ export const EditorialFooter: React.FC<EditorialFooterProps> = ({
                 </a>
               </div>
 
-              <div className="footer-parallax-col col-span-2 sm:col-span-1 space-y-1 sm:space-y-1.5 flex flex-col items-start will-change-transform">
+              <div className="col-span-2 sm:col-span-1 space-y-1 flex flex-col items-start">
                 <h3 className={headingClass}>Support</h3>
                 <a href="/help" onClick={(e) => handleSpaLink(e, '/help')} className={linkClass}>
                   Help and support
@@ -325,7 +326,10 @@ export const EditorialFooter: React.FC<EditorialFooterProps> = ({
           </div>
 
           {/* Compact Copyright & Third-Party Trademark Notice */}
-          <div className="footer-legal-parallax flex flex-col gap-2 py-3.5 sm:py-4 lg:flex-row lg:items-baseline lg:justify-between will-change-transform">
+          <div
+            ref={legalBarRef}
+            className="footer-legal-parallax flex flex-col gap-1.5 py-3 sm:py-3.5 lg:flex-row lg:items-baseline lg:justify-between will-change-transform"
+          >
             <div className="space-y-0.5 max-w-md">
               <p className="text-xs font-medium text-[#171D30] dark:text-[#F4F4F5]">
                 © {year} LOK. All rights reserved.
@@ -344,50 +348,49 @@ export const EditorialFooter: React.FC<EditorialFooterProps> = ({
             </p>
           </div>
 
-          {/* Monumental Full-Width Upright Wordmark: Seamless Outline -> Bottom-to-Top Solid Ink Fill */}
-          <div className="footer-wordmark-stage relative w-full pt-1 pb-0.5 sm:pt-2 select-none overflow-hidden">
+          {/* Monumental Full-Width Upright Wordmark: Single-SVG Outline + Aligned Clipping Rectangle Fill */}
+          <div
+            ref={wordmarkStageRef}
+            className="footer-wordmark-stage relative w-full pt-0.5 pb-0.5 sm:pt-1 select-none overflow-hidden will-change-transform"
+          >
             <h2 aria-label="LOK" className="relative w-full">
               <span className="sr-only">LOK</span>
               <svg
-                viewBox="0 0 1000 358"
+                viewBox="0 -10 1120 332"
                 aria-hidden="true"
-                className="block w-full h-auto lok-wordmark-outline overflow-visible"
+                className="block w-full h-auto overflow-visible"
               >
+                <defs>
+                  <clipPath id={clipId}>
+                    <rect ref={clipRectRef} x="-80" y="-12" width="1280" height="340" />
+                  </clipPath>
+                </defs>
                 <text
-                  x="500"
-                  y="338"
+                  ref={outlineTextRef}
+                  x="560"
+                  y="302"
                   textAnchor="middle"
                   vectorEffect="non-scaling-stroke"
                   className="lok-wordmark-outline-text font-sans font-extrabold"
-                  fontSize="455"
-                  letterSpacing="-20"
+                  fontSize="415"
+                  letterSpacing="-18"
                 >
                   LOK
                 </text>
-              </svg>
-              <span
-                ref={wordmarkFillRef}
-                aria-hidden="true"
-                className="lok-wordmark-fill pointer-events-none absolute inset-0 block w-full text-[#000000] dark:text-[#FFFFFF]"
-              >
-                <svg
-                  viewBox="0 0 1000 358"
-                  aria-hidden="true"
-                  className="block w-full h-auto overflow-visible"
-                >
+                <g clipPath={`url(#${clipId})`}>
                   <text
-                    x="500"
-                    y="338"
+                    x="560"
+                    y="302"
                     textAnchor="middle"
-                    fill="currentColor"
-                    className="font-sans font-extrabold"
-                    fontSize="455"
-                    letterSpacing="-20"
+                    vectorEffect="non-scaling-stroke"
+                    className="lok-wordmark-solid-text font-sans font-extrabold"
+                    fontSize="415"
+                    letterSpacing="-18"
                   >
                     LOK
                   </text>
-                </svg>
-              </span>
+                </g>
+              </svg>
             </h2>
           </div>
         </div>
