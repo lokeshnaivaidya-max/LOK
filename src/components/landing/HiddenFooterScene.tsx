@@ -20,10 +20,13 @@ export const HiddenFooterScene: React.FC<HiddenFooterSceneProps> = ({
   onOpenCookiePreferences,
   isAuthenticated,
 }) => {
+  const foregroundRef = React.useRef<HTMLDivElement>(null);
+
   return (
     <div data-hidden-footer-scene="true" className="relative w-full">
       <div
         data-footer-foreground="true"
+        ref={foregroundRef}
         className="relative z-20 w-full shadow-[0_20px_48px_rgba(24,33,59,0.22)] dark:shadow-[0_20px_48px_rgba(0,0,0,0.65)]"
       >
         {foreground}
@@ -32,6 +35,7 @@ export const HiddenFooterScene: React.FC<HiddenFooterSceneProps> = ({
         onNavigate={onNavigate}
         onOpenCookiePreferences={onOpenCookiePreferences}
         isAuthenticated={isAuthenticated}
+        foregroundRef={foregroundRef}
       />
     </div>
   );
