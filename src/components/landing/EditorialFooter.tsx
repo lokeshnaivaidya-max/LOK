@@ -91,7 +91,6 @@ export const EditorialFooter: React.FC<EditorialFooterProps> = ({
   const clipRectRef = useRef<SVGRectElement>(null);
   const progressRef = useRef(0);
 
-  const [canStick, setCanStick] = useState(true);
   const [reducedMotion, setReducedMotion] = useState(false);
   const [compactWidth, setCompactWidth] = useState(false);
 
@@ -110,10 +109,6 @@ export const EditorialFooter: React.FC<EditorialFooterProps> = ({
       const isCompact = window.innerWidth < 640;
       setCompactWidth((prev) => (prev === isCompact ? prev : isCompact));
 
-      const footerEl = footerRef.current;
-      if (!footerEl) return;
-      const fitsViewport = !reduce && footerEl.offsetHeight <= window.innerHeight - 12;
-      setCanStick((prev) => (prev === fitsViewport ? prev : fitsViewport));
     };
 
     evaluateFit();
@@ -172,10 +167,9 @@ export const EditorialFooter: React.FC<EditorialFooterProps> = ({
       let rawProgress = 1;
 
       if (scrollable > 4) {
-        const footerHeight = Math.max(1, footerEl.offsetHeight);
         const anchorTop = anchorEl.getBoundingClientRect().top;
-        const uncoveredPx = window.innerHeight - anchorTop;
-        rawProgress = clamp(uncoveredPx / footerHeight);
+        const referenceTravel = Math.max(1, window.innerHeight * 0.5);
+        rawProgress = clamp((window.innerHeight - anchorTop) / referenceTravel);
       }
 
       const frame = computeHiddenFooterFrame(rawProgress);
@@ -206,7 +200,7 @@ export const EditorialFooter: React.FC<EditorialFooterProps> = ({
       window.removeEventListener('resize', scheduleSync);
       resizeObserver?.disconnect();
     };
-  }, [reducedMotion, canStick, compactWidth]);
+  }, [reducedMotion, compactWidth]);
 
   const handleFooterFocusCapture = () => {
     if (reducedMotion || typeof window === 'undefined') return;
@@ -239,7 +233,7 @@ export const EditorialFooter: React.FC<EditorialFooterProps> = ({
         data-hidden-footer="true"
         onFocusCapture={handleFooterFocusCapture}
         className={`${
-          canStick && !reducedMotion ? 'sticky bottom-0' : 'relative'
+          !reducedMotion ? 'sticky bottom-0' : 'relative'
         } z-10 w-full bg-[#F6F7FA] dark:bg-[#060606] text-[#171D30] dark:text-[#F4F4F5] border-t border-[#171D30]/12 dark:border-white/12 overflow-hidden`}
       >
         <div
