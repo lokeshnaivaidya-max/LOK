@@ -56,11 +56,6 @@ const VaultUnlockPage = lazy(() =>
 const VaultDashboard = lazy(() =>
   import('./components/vault/VaultDashboard').then((m) => ({ default: m.VaultDashboard }))
 );
-const BrandAuditPage = import.meta.env.DEV
-  ? lazy(() =>
-      import('./components/dev/BrandAuditPage').then((m) => ({ default: m.BrandAuditPage }))
-    )
-  : null;
 
 const INITIAL_USER_PREFERENCES: UserPreferences = {
   theme: 'light',
@@ -735,10 +730,6 @@ function LokApplicationShell({
   };
 
   const renderRouteContent = () => {
-    if (import.meta.env.DEV && pathname === '/__dev/brand-audit' && BrandAuditPage) {
-      return <BrandAuditPage />;
-    }
-
     if (pathname === '/auth/callback' || hasRootOAuthCallback) {
       return <AuthCallbackPage onNavigate={navigate} />;
     }
@@ -1064,21 +1055,18 @@ function LokApplicationShell({
       );
     }
 
-    const autostartDemo = new URLSearchParams(search).get('autostart') === '1';
-
     return (
       <LandingPage
         onNavigate={navigate}
         onOpenCookiePreferences={() => setCookieModalOpen(true)}
         isAuthenticated={Boolean(session)}
-        autostartDemo={autostartDemo}
       />
     );
   };
 
   return (
     <>
-      <SeoHeadSync pathname={pathname === '/__dev/brand-audit' ? '/not-found' : pathname} />
+      <SeoHeadSync pathname={pathname} />
       <AnimatePresence mode="wait">
         <motion.div
           key={pathname}

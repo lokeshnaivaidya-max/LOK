@@ -151,10 +151,6 @@ html.lok-theme-ready body {
     scroll-behavior: auto;
   }
 
-  .lok-wordmark-fill {
-    clip-path: inset(0% 0% 0% 0%) !important;
-  }
-
   *,
   *::before,
   *::after {

@@ -263,7 +263,7 @@ export const SecurityCenterView: React.FC<SecurityCenterViewProps> = ({
             </div>
           ) : (
             <div className="divide-y divide-[#171D30]/10 dark:divide-white/12 border-t border-b border-[#171D30]/10 dark:border-white/12">
-              {report.weakItems.map(({ item, reason, entropyBits }) => (
+              {report.weakItems.map(({ item, reason }) => (
                 <div key={item.id} className="flex items-center justify-between gap-3 py-3">
                   <div className="flex items-center gap-3 min-w-0">
                     <ServiceIcon

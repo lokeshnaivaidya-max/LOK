@@ -140,30 +140,17 @@ Every login, private note, developer API key, Wi-Fi password, and payment card s
 
 <table>
   <tr>
-    <td align="center" width="140">
+    <td align="center" width="230">
       <img src="https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/nodejs/nodejs-original.svg" width="28" height="28" alt="Node.js" />
       <br /><strong>Node.js Test Runner</strong>
       <br /><sub>Security &amp; Crypto Suites</sub>
     </td>
-    <td align="center" width="140">
-      <img src="https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/vitest/vitest-original.svg" width="28" height="28" alt="Vitest" />
-      <br /><strong>Vitest</strong>
-      <br /><sub>Unit Testing</sub>
-    </td>
-    <td align="center" width="140">
+    <td align="center" width="230">
       <img src="https://cdn.simpleicons.org/tsx/3178C6" width="28" height="28" alt="TSX" />
       <br /><strong>TSX</strong>
       <br /><sub>Scripts &amp; Prerendering</sub>
     </td>
-    <td align="center" width="140">
-      <picture>
-        <source media="(prefers-color-scheme: dark)" srcset="https://cdn.simpleicons.org/express/FFFFFF" />
-        <img src="https://cdn.simpleicons.org/express/111111" width="28" height="28" alt="Express" />
-      </picture>
-      <br /><strong>Express</strong>
-      <br /><sub>Server Runtime</sub>
-    </td>
-    <td align="center" width="140">
+    <td align="center" width="230">
       <picture>
         <source media="(prefers-color-scheme: dark)" srcset="https://cdn.simpleicons.org/vercel/FFFFFF" />
         <img src="https://cdn.simpleicons.org/vercel/111111" width="28" height="28" alt="Vercel" />

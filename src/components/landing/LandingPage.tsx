@@ -31,7 +31,6 @@ interface LandingPageProps {
   onNavigate: (to: string) => void;
   onOpenCookiePreferences: () => void;
   isAuthenticated: boolean;
-  autostartDemo?: boolean;
 }
 
 interface OrganizeRow {
