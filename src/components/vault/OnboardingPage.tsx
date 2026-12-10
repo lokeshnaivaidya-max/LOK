@@ -70,12 +70,12 @@ export const OnboardingPage: React.FC<OnboardingPageProps> = ({
 
       const savedConfig = await createInitialVaultConfig(configWithRecovery);
 
-      // Send one-time welcome notification (deduplicated strictly server-side)
+      // Non-blocking fallback check in case immediate OAuth welcome delivery encountered a retryable error
       const supabase = getSupabaseClient();
       const sessionData = supabase ? await supabase.auth.getSession() : null;
       const accessToken = sessionData?.data.session?.access_token;
       if (accessToken) {
-        await dispatchClientSecurityEmail(accessToken, { template: 'welcome' });
+        void dispatchClientSecurityEmail(accessToken, { template: 'welcome' });
       }
 
       setPassphrase('');

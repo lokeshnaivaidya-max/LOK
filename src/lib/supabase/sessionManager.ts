@@ -208,6 +208,7 @@ export async function dispatchClientSecurityEmail(
   try {
     await fetch('/api/send-email', {
       method: 'POST',
+      keepalive: true,
       headers: {
         'Content-Type': 'application/json',
         Authorization: `Bearer ${accessToken}`,

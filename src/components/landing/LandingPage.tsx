@@ -724,7 +724,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
         foreground={
           <section
             id="privacy"
-            className="h-full w-full flex items-center bg-[#18213B] dark:bg-[#0B0C10] py-10 sm:py-16 text-[#F6F7FA]"
+            className="w-full bg-[#18213B] dark:bg-[#0B0C10] py-16 sm:py-22 text-[#F6F7FA]"
           >
             <div className="mx-auto w-full max-w-6xl px-6 lg:px-8">
               <div className="grid grid-cols-1 items-center gap-8 sm:gap-12 lg:grid-cols-12">

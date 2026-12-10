@@ -438,7 +438,7 @@ function LokApplicationShell({
     setMfaChecked(false);
 
     Promise.all([refreshSecurityAndMfa(activeSession, { silent: false }), loadSyncRuntime()]).then(
-      ([, [{ fetchVaultConfig, fetchUserPreferences }]]) => {
+      ([, [{ fetchVaultConfig, fetchUserPreferences }, { dispatchClientSecurityEmail }]]) => {
         if (!active) return;
         Promise.all([
           fetchVaultConfig(activeSession.user.id),
@@ -449,6 +449,11 @@ function LokApplicationShell({
             setVaultConfig(cfg);
             setPreferences(prefs);
             setConfigLoaded(true);
+            if (!cfg && activeSession.user.email_confirmed_at && activeSession.access_token) {
+              void dispatchClientSecurityEmail(activeSession.access_token, {
+                template: 'welcome',
+              });
+            }
           })
           .catch(() => {
             if (!active) return;

@@ -14,7 +14,7 @@ import {
   TERMS_DOCUMENT,
 } from '../src/lib/legal/legalContent';
 
-test('all 5 LOK custom email templates embed official CID logo without duplicating caption and escape HTML safely', () => {
+test('all 5 LOK custom email templates embed official CID logo safely and welcome email matches exact copy', () => {
   const kinds: LokEmailTemplateType[] = [
     'welcome',
     'recovery_otp',
@@ -27,7 +27,7 @@ test('all 5 LOK custom email templates embed official CID logo without duplicati
     const rendered = renderLokEmailTemplate({
       template,
       recipientEmail: 'owner@example.com',
-      recipientName: '<script>alert(1)</script>',
+      recipientName: '<script>alert(1)</script> Maya',
       otpCode: '482910',
       expiresInMinutes: 10,
       alertAction: 'Signed in from <img src=x onerror=alert(2)>',
@@ -57,16 +57,43 @@ test('all 5 LOK custom email templates embed official CID logo without duplicati
       false,
       `Unescaped img tag in ${template}`
     );
-    // Strip alt="..." attributes and verify caption is NOT duplicated visually next to the logo image
-    const htmlWithoutAlt = rendered.html.replace(/alt="[^"]*"/g, '');
+    // Header section above main content must NOT duplicate "Lock. Organize. Keep." next to the logo image
+    const headerOnly = rendered.html.split('LOK OFFICIAL LOGO')[1]?.split('<h1')[0] ?? '';
     assert.equal(
-      /Lock\. Organize\. Keep\./.test(htmlWithoutAlt),
+      /Lock\. Organize\. Keep\./.test(headerOnly.replace(/alt="[^"]*"/g, '')),
       false,
-      `Duplicated visible caption in HTML for ${template}`
+      `Duplicated visible header caption next to logo for ${template}`
     );
     // Zero decorative emojis or Sparkles glyphs
     assert.equal(/[\u{1F300}-\u{1FAFF}]/u.test(rendered.html), false);
   }
+
+  // Specific welcome email assertions
+  const namedWelcome = renderLokEmailTemplate({
+    template: 'welcome',
+    recipientEmail: 'aarav@example.com',
+    recipientName: 'Aarav Sharma',
+  });
+  assert.equal(namedWelcome.subject, 'Welcome to LOK — Your digital life, organized.');
+  assert.match(namedWelcome.html, /Welcome to LOK, Aarav\./);
+  assert.match(namedWelcome.text, /Welcome to LOK, Aarav\./);
+  assert.match(namedWelcome.html, /A simpler way to keep everything important in one place\./);
+  assert.match(namedWelcome.html, /Open your vault/);
+  assert.match(namedWelcome.html, /https:\/\/lok-snowy\.vercel\.app\//);
+  assert.match(namedWelcome.html, /https:\/\/lok-snowy\.vercel\.app\/help/);
+  assert.match(namedWelcome.html, /https:\/\/lok-snowy\.vercel\.app\/security/);
+  assert.match(namedWelcome.html, /https:\/\/lok-snowy\.vercel\.app\/privacy/);
+  assert.match(namedWelcome.html, /The LOK Team/);
+  assert.match(namedWelcome.html, /&copy; 2026 LOK\. All rights reserved\./);
+  assert.match(namedWelcome.text, /© 2026 LOK\. All rights reserved\./);
+
+  const unnamedWelcome = renderLokEmailTemplate({
+    template: 'welcome',
+    recipientEmail: 'someone@example.com',
+    recipientName: 'someone@example.com',
+  });
+  assert.match(unnamedWelcome.html, /Welcome to LOK\./);
+  assert.equal(/Welcome to LOK, someone/.test(unnamedWelcome.html), false);
 
   // Logo file exists locally at public/brand/logo.png
   const logoPath = path.resolve(process.cwd(), 'public/brand/logo.png');

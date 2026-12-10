@@ -1,9 +1,8 @@
 export interface HiddenFooterFrame {
   progress: number;
-  curtainProgress: number;
+  revealProgress: number;
   settleProgress: number;
   ink: number;
-  foregroundTranslatePercent: number;
   scale: number;
   rotation: number;
   footerOffset: number;
@@ -19,60 +18,40 @@ export const smooth = (x: number): number => {
 };
 
 /**
- * Computes the 5-phase layered hidden-footer animation frame from normalized scroll progress [0..1]:
- * - Phase 1 (0–15%): Footer sits behind the foreground section in recessed perspective (0.91 scale, 7deg tilt).
- * - Phase 2 (15–55%): Foreground glides physically upward (-104%), uncovering the footer as it flattens (0.91->1, 7deg->0deg).
- * - Phase 3 (55–65%): Entire LOK wordmark rests visibly exposed as thin outlined typography (ink stays 0).
- * - Phase 4 (65–95%): Footer stays stationary while all three LOK letters fill smoothly from bottom to top.
- * - Phase 5 (95–100%): Final solid, bold composition settles in place before max scroll.
+ * Computes the compact scroll-driven hidden-footer animation frame from normalized
+ * uncover progress [0..1] = clamp((viewportHeight - footerTop) / footerHeight):
+ * - 0.00–0.46: Preceding section rises, physically uncovering the complete outlined LOK
+ *   wordmark at the bottom of the footer while recessed perspective begins to flatten.
+ * - 0.46–0.58: Full outlined LOK wordmark rests visibly in crisp thin outline as the
+ *   footer and parallax navigation continue settling into place.
+ * - 0.58–0.96: Footer finishes uncovering and settling upright while solid ink fills
+ *   all three LOK letters smoothly from bottom to top.
+ * - 0.96–1.00: Fully revealed, flat, bold solid LOK wordmark.
  */
 export const computeHiddenFooterFrame = (rawProgress: number): HiddenFooterFrame => {
   const progress = clamp(rawProgress);
 
-  const curtainProgress = smooth((progress - 0.12) / 0.43);
-  const settleProgress = smooth((progress - 0.15) / 0.4);
-  const ink = smooth((progress - 0.65) / 0.3);
+  const revealProgress = smooth(progress / 0.56);
+  const settleProgress = smooth(progress / 0.78);
+  const navParallaxProgress = smooth(progress / 0.88);
+  const wordmarkParallaxProgress = smooth(progress / 0.56);
+  const ink = smooth((progress - 0.58) / 0.38);
 
-  const foregroundTranslatePercent = curtainProgress === 0 ? 0 : -104 * curtainProgress;
-  const scale = 0.91 + 0.09 * settleProgress;
-  const rotation = 7 * (1 - settleProgress);
-  const footerOffset = 20 * (1 - settleProgress);
-  const wordmarkOffset = 28 * (1 - settleProgress);
-  const navigationOffset = 14 * (1 - settleProgress);
+  const scale = 0.93 + 0.07 * settleProgress;
+  const rotation = 6 * (1 - settleProgress);
+  const footerOffset = 18 * (1 - settleProgress);
+  const wordmarkOffset = 12 * (1 - wordmarkParallaxProgress);
+  const navigationOffset = 22 * (1 - navParallaxProgress);
 
   return {
     progress,
-    curtainProgress,
+    revealProgress,
     settleProgress,
     ink,
-    foregroundTranslatePercent,
     scale,
     rotation,
     footerOffset,
     wordmarkOffset,
     navigationOffset,
-  };
-};
-
-/**
- * Timing curve for standalone document pages (Help & Legal) where the sticky footer
- * sits directly behind the scrollable article column.
- */
-export const computeStandaloneFooterFrame = (rawProgress: number): HiddenFooterFrame => {
-  const progress = clamp(rawProgress);
-  const settleProgress = smooth(progress / 0.65);
-  const ink = smooth((progress - 0.52) / 0.44);
-
-  return {
-    progress,
-    curtainProgress: settleProgress,
-    settleProgress,
-    ink,
-    foregroundTranslatePercent: 0,
-    scale: 0.91 + 0.09 * settleProgress,
-    rotation: 7 * (1 - settleProgress),
-    footerOffset: 20 * (1 - settleProgress),
-    wordmarkOffset: 28 * (1 - settleProgress),
-    navigationOffset: 12 * (1 - settleProgress),
   };
 };
