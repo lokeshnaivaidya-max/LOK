@@ -1,7 +1,10 @@
 import React, { useState } from 'react';
 import { motion, useReducedMotion } from 'motion/react';
 import { ArrowLeft, ArrowUpRight, Check, Copy, Mail, ShieldAlert } from 'lucide-react';
-import type { CookieConsentState } from '../../lib/privacy/cookieConsent';
+import type {
+  CookieConsentSelection,
+  CookieConsentState,
+} from '../../lib/privacy/cookieConsent';
 import {
   ACCEPTABLE_USE_DOCUMENT,
   COPYRIGHT_DOCUMENT,
@@ -31,7 +34,7 @@ interface LegalPageViewProps {
   kind: LegalPageKind;
   isAuthenticated: boolean;
   cookieConsent: CookieConsentState;
-  onSaveCookieConsent: (functional: boolean) => void;
+  onSaveCookieConsent: (selection: CookieConsentSelection | boolean) => void;
   onOpenCookieModal: () => void;
   onNavigate: (to: string) => void;
 }
@@ -560,12 +563,14 @@ export const LegalPageView: React.FC<LegalPageViewProps> = ({
               <section className="space-y-8 text-[15px] leading-relaxed text-[#171D30]/88 dark:text-[#D4D4D8]">
                 <div className="space-y-2 border-b border-[#171D30]/10 dark:border-white/12 pb-6">
                   <h2 className="font-serif text-2xl text-[#171D30] dark:text-[#F4F4F5]">
-                    01. Essential sign-in, security &amp; preferences
+                    01. Essential sign-in, preferences &amp; opt-in public analytics
                   </h2>
                   <p className="text-sm text-[#5E657A] dark:text-[#A1A1AA]">
-                    LOK runs no third-party analytics tools, behavioral trackers, or advertising
-                    cookies. Browser storage is used only to keep you signed in, remember your light
-                    or dark appearance choice, and save your privacy preferences.
+                    LOK runs zero advertising pixels or marketing trackers. Essential browser storage
+                    keeps you signed in, remembers your appearance theme, and saves your consent
+                    choice. Optional Google Analytics (Measurement ID G-R8QMKMTLV4) loads only after
+                    you explicitly opt in, only on public informational pages, and never on sign-in,
+                    onboarding, recovery, vault workspace, or settings routes.
                   </p>
                 </div>
 
@@ -603,6 +608,17 @@ export const LegalPageView: React.FC<LegalPageViewProps> = ({
                       Optional interface convenience setting (only saved if you opt in).
                     </div>
                   </div>
+                  <div className="grid grid-cols-12 gap-3 py-3.5">
+                    <div className="col-span-4 font-medium text-[#171D30] dark:text-[#F4F4F5]">
+                      Google Analytics (_ga, _ga_*)
+                    </div>
+                    <div className="col-span-3 text-[#171D30] dark:text-[#F4F4F5]">Analytics (opt-in)</div>
+                    <div className="col-span-5 text-[#5E657A] dark:text-[#A1A1AA]">
+                      Measures public informational page views (G-R8QMKMTLV4) only after consent, with
+                      ad personalization disabled, URL parameters stripped, and cookies removed on
+                      withdrawal.
+                    </div>
+                  </div>
                 </div>
 
                 <div className="space-y-3 pt-2">
@@ -610,8 +626,8 @@ export const LegalPageView: React.FC<LegalPageViewProps> = ({
                     02. Manage your preferences
                   </h2>
                   <p className="text-sm text-[#5E657A] dark:text-[#A1A1AA]">
-                    Optional analytics and marketing cookies are never used on LOK. Adjusting
-                    optional preferences never signs you out.
+                    Marketing cookies are never used on LOK. Analytics remains off unless you opt in
+                    below, and withdrawing consent disables tracking immediately without signing you out.
                   </p>
                   <CookiePreferencesPanel
                     consent={cookieConsent}

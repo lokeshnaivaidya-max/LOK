@@ -15,8 +15,10 @@ import type { SettingsFactorItem } from './components/vault/SettingsPage';
 import {
   readCookieConsent,
   saveCookieConsent,
+  type CookieConsentSelection,
   type CookieConsentState,
 } from './lib/privacy/cookieConsent';
+import { syncPublicAnalytics } from './lib/privacy/analytics';
 import { ThemeProvider, useTheme } from './hooks/useTheme';
 import { KeyboardShortcutProvider } from './hooks/useKeyboardShortcuts';
 import { KeyboardShortcutsDialog } from './components/vault/KeyboardShortcutsDialog';
@@ -166,6 +168,17 @@ function LokApplicationShell({
   useEffect(() => {
     hasCompletedInitialMountRef.current = true;
   }, []);
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    syncPublicAnalytics({
+      pathname,
+      search,
+      hash: window.location.hash,
+      analyticsConsent: cookieConsent.categories.analytics,
+      pageTitle: typeof document !== 'undefined' ? document.title : 'LOK',
+    });
+  }, [pathname, search, cookieConsent.categories.analytics]);
 
   sessionRef.current = session;
   currentSessionKeyHashRef.current = currentSessionKeyHash;
@@ -715,8 +728,8 @@ function LokApplicationShell({
     await loadAndDecryptVault(vek, session.user.id);
   };
 
-  const handleUpdateCookieConsent = (functional: boolean) => {
-    setCookieConsent(saveCookieConsent(functional));
+  const handleUpdateCookieConsent = (selection: CookieConsentSelection | boolean) => {
+    setCookieConsent(saveCookieConsent(selection));
   };
 
   const userDisplay = {

@@ -16,7 +16,7 @@ export interface LegalDocumentSpec {
 }
 
 export const LEGAL_EFFECTIVE_DATE = 'December 8, 2026';
-export const LEGAL_UPDATED_DATE = 'December 8, 2026';
+export const LEGAL_UPDATED_DATE = 'December 10, 2026';
 
 export const TERMS_DOCUMENT: LegalDocumentSpec = {
   kicker: 'TERMS OF USE',
@@ -252,8 +252,17 @@ export const PRIVACY_DOCUMENT: LegalDocumentSpec = {
       ],
     },
     {
-      id: 'brand-recognition-privacy',
+      id: 'public-page-analytics',
       number: '08',
+      title: 'Optional Public-Page Analytics',
+      paragraphs: [
+        'LOK uses Google Analytics (Measurement ID G-R8QMKMTLV4) solely on public informational pages—such as the home, security, help, legal, and contact pages—and only after you explicitly opt in to Analytics in Cookie Preferences or the privacy banner.',
+        'Analytics is never loaded or transmitted on sign-in, callback, onboarding, passphrase unlock, recovery, vault workspace, or settings pages, and never on non-production preview deployments. Ad personalization, Google Signals, and cross-site advertising features remain disabled, URL query parameters and hashes are stripped from page views, and withdrawing consent in Cookie Preferences disables tracking and removes Google Analytics cookies.',
+      ],
+    },
+    {
+      id: 'brand-recognition-privacy',
+      number: '09',
       title: 'Service Icons & Private Exposed Password Checks',
       paragraphs: [
         'Service icon matching and file imports (Chrome, Edge, Firefox, Bitwarden, 1Password) run directly inside your browser. LOK never sends your saved account titles, websites, or imported files to external servers. Optional exposed-password scans check for known breaches without ever transmitting your actual passwords.',
@@ -261,7 +270,7 @@ export const PRIVACY_DOCUMENT: LegalDocumentSpec = {
     },
     {
       id: 'email-smtp',
-      number: '09',
+      number: '10',
       title: 'Security Emails & Verification Codes',
       paragraphs: [
         'Transactional emails (welcome notices, 6-digit verification codes for recovery or account deletion, security alerts, and new-device notices) are sent from lokvaultsafe@gmail.com. Verification codes expire quickly and are limited by rate and attempt safeguards. Emails never contain vault passphrases, Personal Recovery Keys, or saved vault entries.',
@@ -269,7 +278,7 @@ export const PRIVACY_DOCUMENT: LegalDocumentSpec = {
     },
     {
       id: 'processing-purposes',
-      number: '10',
+      number: '11',
       title: 'Why We Process Operational Information',
       paragraphs: [
         'Operational metadata is processed solely to confirm your Google or GitHub sign-in, enforce optional two-factor authentication, display and sign out active browser sessions, prevent conflicting updates across devices, and send security notices.',
@@ -277,7 +286,7 @@ export const PRIVACY_DOCUMENT: LegalDocumentSpec = {
     },
     {
       id: 'retention-deletion',
-      number: '11',
+      number: '12',
       title: 'Data Retention, Vault Reset & Permanent Account Deletion',
       paragraphs: [
         'Encrypted vault records persist until you delete entries, reset your encrypted vault, or run Permanent Account Deletion in Settings. Permanent Account Deletion verifies your identity with a 6-digit email code and confirmation phrase before permanently erasing your cloud vault records, preferences, device sessions, security logs, and account record. Any encrypted backup files or printed Recovery Kits saved offline remain under your control.',
@@ -285,7 +294,7 @@ export const PRIVACY_DOCUMENT: LegalDocumentSpec = {
     },
     {
       id: 'privacy-rights',
-      number: '12',
+      number: '13',
       title: 'User Privacy Rights',
       paragraphs: [
         'Depending on your jurisdiction (including India DPDP Act, GDPR, CCPA/CPRA, or UK GDPR), you may have rights to access, export, correct, or delete operational account data, or object to specific processing. You can export backups and delete vault records directly inside Settings, or contact lokvaultsafe@gmail.com.',
@@ -293,15 +302,15 @@ export const PRIVACY_DOCUMENT: LegalDocumentSpec = {
     },
     {
       id: 'subprocessors',
-      number: '13',
+      number: '14',
       title: 'Third-Party Service Providers & International Processing',
       paragraphs: [
-        'Core service providers are Supabase (encrypted cloud storage and sign-in sessions), Vercel (website hosting and server functions), Google (Google sign-in and email delivery), and GitHub (GitHub sign-in). Data may be processed in cloud regions operated by these providers.',
+        'Core service providers are Supabase (encrypted cloud storage and sign-in sessions), Vercel (website hosting and server functions), Google (Google sign-in, email delivery, and strictly opt-in Google Analytics on public informational pages), and GitHub (GitHub sign-in). Data may be processed in cloud regions operated by these providers.',
       ],
     },
     {
       id: 'security-limits',
-      number: '14',
+      number: '15',
       title: 'Security Measures & Limitations',
       paragraphs: [
         'While LOK combines on-device encryption, strict browser security protections, and account access isolation, no software can guarantee immunity against infected devices, malicious browser extensions, or undiscovered bugs. LOK has not completed an independent third-party security audit or formal compliance certification.',
@@ -309,7 +318,7 @@ export const PRIVACY_DOCUMENT: LegalDocumentSpec = {
     },
     {
       id: 'privacy-contact',
-      number: '15',
+      number: '16',
       title: 'Privacy Contact Information',
       paragraphs: [
         'Direct privacy inquiries, data deletion requests, and questions to lokvaultsafe@gmail.com.',

@@ -159,7 +159,7 @@ export function generateLlmsTxt(): string {
     `- [Help Center & Answers](${PRODUCTION_ORIGIN}/help): Direct answers on encryption, supported items, Google/GitHub sign-in, multi-device sync, backups, and data deletion.`,
     `- [Privacy Policy](${PRODUCTION_ORIGIN}/privacy): Transparent separation between encrypted vault items and essential account information.`,
     `- [Terms of Use](${PRODUCTION_ORIGIN}/terms): Account eligibility, user ownership, passphrase responsibility, and liability boundaries.`,
-    `- [Cookie Policy](${PRODUCTION_ORIGIN}/cookies): Essential sign-in session storage and optional theme/preference controls with zero analytics or marketing cookies.`,
+    `- [Cookie Policy](${PRODUCTION_ORIGIN}/cookies): Essential sign-in session storage, appearance preferences, and optional opt-in public-page analytics with zero marketing cookies.`,
     `- [Disclaimer](${PRODUCTION_ORIGIN}/disclaimer): Software limitations, offline backup recommendations, and third-party brand non-affiliation.`,
     `- [Acceptable Use Policy](${PRODUCTION_ORIGIN}/acceptable-use): Rules for lawful use of LOK and its infrastructure.`,
     `- [Copyright & Intellectual Property](${PRODUCTION_ORIGIN}/copyright): Ownership notices, third-party asset acknowledgments, and infringement reporting.`,
@@ -336,7 +336,7 @@ export function renderPublicRouteBodyHtml(route: PublicIndexableRoute): string {
       <article>
         <p style="font-size:0.75rem;letter-spacing:0.12em;text-transform:uppercase;color:var(--lok-cobalt,#304DA8);">COOKIE POLICY &amp; BROWSER STORAGE</p>
         <h1>Transparent browser storage.</h1>
-        <p>LOK runs no third-party analytics tools, behavioral trackers, or advertising cookies. Browser storage is used only to keep you signed in, remember your light or dark appearance choice, and save your privacy preferences.</p>
+        <p>LOK runs zero advertising or marketing cookies. Essential browser storage keeps you signed in, remembers your light or dark appearance choice, and saves your privacy preferences, while optional Google Analytics runs on public informational pages only after you opt in.</p>
       </article>
     </main>
     ${renderSharedPublicFooterHtml()}

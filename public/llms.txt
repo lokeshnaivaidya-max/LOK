@@ -22,7 +22,7 @@ Notice: This llms.txt file is an optional informational convenience index for AI
 - [Help Center & Answers](https://lok-snowy.vercel.app/help): Direct answers on encryption, supported items, Google/GitHub sign-in, multi-device sync, backups, and data deletion.
 - [Privacy Policy](https://lok-snowy.vercel.app/privacy): Transparent separation between encrypted vault items and essential account information.
 - [Terms of Use](https://lok-snowy.vercel.app/terms): Account eligibility, user ownership, passphrase responsibility, and liability boundaries.
-- [Cookie Policy](https://lok-snowy.vercel.app/cookies): Essential sign-in session storage and optional theme/preference controls with zero analytics or marketing cookies.
+- [Cookie Policy](https://lok-snowy.vercel.app/cookies): Essential sign-in session storage, appearance preferences, and optional opt-in public-page analytics with zero marketing cookies.
 - [Disclaimer](https://lok-snowy.vercel.app/disclaimer): Software limitations, offline backup recommendations, and third-party brand non-affiliation.
 - [Acceptable Use Policy](https://lok-snowy.vercel.app/acceptable-use): Rules for lawful use of LOK and its infrastructure.
 - [Copyright & Intellectual Property](https://lok-snowy.vercel.app/copyright): Ownership notices, third-party asset acknowledgments, and infringement reporting.

@@ -21,8 +21,11 @@ test('vercel.json & index.html enforce strict CSP without inline scripts plus CO
 
   const rootHeaders = vercelJson.headers.find((h) => h.source === '/(.*)')?.headers ?? [];
   const csp = rootHeaders.find((h) => h.key === 'Content-Security-Policy')?.value ?? '';
-  assert.match(csp, /script-src 'self';/);
+  assert.match(csp, /script-src 'self' https:\/\/www\.googletagmanager\.com;/);
+  assert.match(csp, /connect-src[^;]*https:\/\/www\.google-analytics\.com/);
+  assert.match(csp, /connect-src[^;]*https:\/\/\*\.google-analytics\.com/);
   assert.equal(/script-src[^;]*'unsafe-inline'/.test(csp), false);
+  assert.equal(/script-src[^;]*'unsafe-eval'/.test(csp), false);
   assert.match(csp, /object-src 'none'/);
   assert.equal(rootHeaders.find((h) => h.key === 'Cross-Origin-Opener-Policy')?.value, 'same-origin-allow-popups');
   assert.equal(rootHeaders.find((h) => h.key === 'Cross-Origin-Resource-Policy')?.value, 'same-origin');

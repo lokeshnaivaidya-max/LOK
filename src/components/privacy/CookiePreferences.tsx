@@ -1,7 +1,10 @@
 import React, { useEffect, useState } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { Check, SlidersHorizontal, X } from 'lucide-react';
-import type { CookieConsentState } from '../../lib/privacy/cookieConsent';
+import type {
+  CookieConsentSelection,
+  CookieConsentState,
+} from '../../lib/privacy/cookieConsent';
 import { useEscapeLayer } from '../../hooks/useKeyboardShortcuts';
 
 interface CookieNoticeBannerProps {
@@ -32,7 +35,7 @@ export const CookieNoticeBanner: React.FC<CookieNoticeBannerProps> = ({
         >
           <p className="text-[11.5px] sm:text-xs leading-snug text-[#5E657A] dark:text-[#A1A1AA]">
             <span className="font-medium text-[#171D30] dark:text-[#F4F4F5]">Private storage.</span> Essential sign-in
-            state only, plus optional local UI preferences. Zero analytics or marketing trackers.
+            state only, plus optional UI preferences and opt-in public-page analytics. Zero marketing trackers.
           </p>
 
           <div className="mt-2 flex items-center justify-between gap-2 pt-2 border-t border-[#171D30]/8 dark:border-white/10">
@@ -70,7 +73,7 @@ export const CookieNoticeBanner: React.FC<CookieNoticeBannerProps> = ({
 
 interface CookiePreferencesPanelProps {
   consent: CookieConsentState;
-  onSave: (functional: boolean) => void;
+  onSave: (selection: CookieConsentSelection | boolean) => void;
   onNavigateCookies?: () => void;
   onClose?: () => void;
 }
@@ -82,15 +85,20 @@ export const CookiePreferencesPanel: React.FC<CookiePreferencesPanelProps> = ({
   onClose,
 }) => {
   const [functional, setFunctional] = useState(consent.categories.functional);
+  const [analytics, setAnalytics] = useState(consent.categories.analytics);
   const [savedFeedback, setSavedFeedback] = useState(false);
 
   useEffect(() => {
     setFunctional(consent.categories.functional);
+    setAnalytics(consent.categories.analytics);
   }, [consent]);
 
-  const handleSave = (nextFunctional: boolean) => {
+  const handleSave = (nextSelection: CookieConsentSelection) => {
+    const nextFunctional = Boolean(nextSelection.functional);
+    const nextAnalytics = Boolean(nextSelection.analytics);
     setFunctional(nextFunctional);
-    onSave(nextFunctional);
+    setAnalytics(nextAnalytics);
+    onSave({ functional: nextFunctional, analytics: nextAnalytics });
     setSavedFeedback(true);
     window.setTimeout(() => setSavedFeedback(false), 1800);
   };
@@ -133,13 +141,22 @@ export const CookiePreferencesPanel: React.FC<CookiePreferencesPanelProps> = ({
         {/* Analytics */}
         <div className="flex items-start justify-between gap-4 py-4">
           <div className="space-y-1">
-            <div className="text-sm font-medium text-[#171D30] dark:text-[#F4F4F5]">Analytics</div>
+            <label htmlFor="pref-analytics-toggle" className="text-sm font-medium text-[#171D30] dark:text-[#F4F4F5]">
+              Analytics
+            </label>
             <p className="text-xs leading-relaxed text-[#5E657A] dark:text-[#A1A1AA]">
-              LOK does not integrate third-party analytics SDKs, behavioral telemetry, or page
-              tracking scripts. Zero analytics requests are sent.
+              Optional Google Analytics (G-R8QMKMTLV4) on public informational pages only, loaded
+              exclusively after opt-in. Never runs on sign-in, vault, onboarding, recovery, or
+              settings pages, and never enables ad personalization.
             </p>
           </div>
-          <span className="shrink-0 font-mono text-[11px] text-[#5E657A] dark:text-[#A1A1AA]">Not used</span>
+          <input
+            id="pref-analytics-toggle"
+            type="checkbox"
+            checked={analytics}
+            onChange={(e) => setAnalytics(e.target.checked)}
+            className="mt-1 h-4 w-4 shrink-0 accent-[#304DA8] cursor-pointer"
+          />
         </div>
 
         {/* Marketing */}
@@ -176,7 +193,7 @@ export const CookiePreferencesPanel: React.FC<CookiePreferencesPanelProps> = ({
         <div className="flex flex-wrap items-center gap-2.5">
           <button
             type="button"
-            onClick={() => handleSave(false)}
+            onClick={() => handleSave({ functional: false, analytics: false })}
             className="rounded-lg border border-[#171D30]/15 dark:border-white/16 px-3.5 py-2 text-xs font-medium text-[#171D30] dark:text-[#F4F4F5] hover:bg-[#F6F7FA] dark:hover:bg-white/8 cursor-pointer"
           >
             Reject optional
@@ -184,7 +201,7 @@ export const CookiePreferencesPanel: React.FC<CookiePreferencesPanelProps> = ({
           <button
             type="button"
             onClick={() => {
-              handleSave(functional);
+              handleSave({ functional, analytics });
               if (onClose) window.setTimeout(onClose, 260);
             }}
             className="rounded-lg bg-[#18213B] dark:bg-[#F4F4F5] px-4 py-2 text-xs font-medium text-[#F6F7FA] dark:text-[#060606] hover:bg-[#304DA8] dark:hover:bg-[#DEE3FF] transition-colors cursor-pointer"
@@ -194,7 +211,7 @@ export const CookiePreferencesPanel: React.FC<CookiePreferencesPanelProps> = ({
           <button
             type="button"
             onClick={() => {
-              handleSave(true);
+              handleSave({ functional: true, analytics: true });
               if (onClose) window.setTimeout(onClose, 260);
             }}
             className="rounded-lg border border-[#304DA8] dark:border-[#8FA6FF] px-3.5 py-2 text-xs font-medium text-[#304DA8] dark:text-[#8FA6FF] hover:bg-[#DEE3FF]/40 dark:hover:bg-[#8FA6FF]/12 cursor-pointer"
@@ -211,7 +228,7 @@ interface CookiePreferencesModalProps {
   open: boolean;
   consent: CookieConsentState;
   onClose: () => void;
-  onSave: (functional: boolean) => void;
+  onSave: (selection: CookieConsentSelection | boolean) => void;
   onNavigateCookies: () => void;
 }
 

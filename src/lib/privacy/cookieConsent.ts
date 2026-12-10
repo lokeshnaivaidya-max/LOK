@@ -1,4 +1,11 @@
+import { clearGoogleAnalyticsCookies } from './analytics';
+
 export type CookieCategoryKey = 'necessary' | 'functional' | 'analytics' | 'marketing';
+
+export interface CookieConsentSelection {
+  functional: boolean;
+  analytics?: boolean;
+}
 
 export interface CookieConsentState {
   version: number;
@@ -7,7 +14,7 @@ export interface CookieConsentState {
   categories: {
     necessary: true;
     functional: boolean;
-    analytics: false;
+    analytics: boolean;
     marketing: false;
   };
 }
@@ -42,8 +49,7 @@ export function readCookieConsent(): CookieConsentState {
       categories: {
         necessary: true,
         functional: Boolean(parsed.categories?.functional),
-        // LOK runs zero third-party analytics or marketing scripts.
-        analytics: false,
+        analytics: Boolean(parsed.categories?.analytics),
         marketing: false,
       },
     };
@@ -52,7 +58,11 @@ export function readCookieConsent(): CookieConsentState {
   }
 }
 
-export function saveCookieConsent(functional: boolean): CookieConsentState {
+export function saveCookieConsent(selection: boolean | CookieConsentSelection): CookieConsentState {
+  const functional = typeof selection === 'boolean' ? selection : Boolean(selection.functional);
+  const analytics =
+    typeof selection === 'boolean' ? selection : Boolean(selection.analytics);
+
   const next: CookieConsentState = {
     version: 1,
     decided: true,
@@ -60,7 +70,7 @@ export function saveCookieConsent(functional: boolean): CookieConsentState {
     categories: {
       necessary: true,
       functional,
-      analytics: false,
+      analytics,
       marketing: false,
     },
   };
@@ -72,6 +82,9 @@ export function saveCookieConsent(functional: boolean): CookieConsentState {
       // never touch Supabase Auth (`sb-*`), PKCE verifiers, or theme preferences.
       if (!functional) {
         window.localStorage.removeItem(OPTIONAL_DEMO_PREF_KEY);
+      }
+      if (!analytics && typeof document !== 'undefined') {
+        clearGoogleAnalyticsCookies(document, window.location?.hostname ?? '');
       }
     } catch {
       // Ignore storage quota errors

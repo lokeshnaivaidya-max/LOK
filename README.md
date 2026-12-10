@@ -240,7 +240,7 @@ All screenshots below are captured directly from the live LOK web application.
 
 ### User Experience
 
-- **Calm Editorial Interface** — Focused three-panel desktop vault layout (`Sidebar`, `List`, `Detail`) and clean mobile responsiveness with zero third-party analytics or advertising trackers.
+- **Calm Editorial Interface** — Focused three-panel desktop vault layout (`Sidebar`, `List`, `Detail`) and clean mobile responsiveness with zero advertising trackers and strictly opt-in analytics on public pages only.
 - **Cross-Platform Keyboard Shortcuts** — Centralized keyboard shortcuts (`Cmd/Ctrl+K`, `Alt+N`, `Alt+L`, `Alt+G`, `Alt+F`, `Alt+H`, `Alt+T`, `Cmd/Ctrl+S`, `Cmd/Ctrl+Enter`, `Shift+?`, and `Esc`) across Windows, macOS, and Linux while preserving native browser reload shortcuts (`Cmd/Ctrl+R`) and respecting active text inputs.
 - **Static SEO &amp; Policy Transparency** — Dedicated prerendered pages for Security Architecture, Help Center, Privacy Policy, Cookie Policy, Terms of Use, Acceptable Use Policy, Disclaimer, Copyright &amp; IP, and Contact.
 
