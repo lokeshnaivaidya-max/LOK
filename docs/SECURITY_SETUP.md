@@ -28,7 +28,7 @@ Set under **Vercel → Project Settings → Environment Variables** (never prefi
 | `LOK_EMAIL_INTERNAL_SECRET` | Constant-time shared secret for internal server-only triggers on `/api/send-email` |
 | `LOK_ALLOWED_ORIGINS` | Optional comma-separated extra allowed origins beyond `https://lok-snowy.vercel.app` |
 
-Public Vite variables (`VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`) remain client-safe.
+Only the Supabase URL and publishable key are intentionally public browser configuration (`VITE_SUPABASE_URL`, `VITE_SUPABASE_PUBLISHABLE_KEY`). A Supabase publishable/legacy anon key is not a secret; protect all data with RLS. Never expose `SUPABASE_SERVICE_ROLE_KEY`, SMTP credentials, HMAC secrets, or internal trigger secrets to the browser.
 
 ---
 
