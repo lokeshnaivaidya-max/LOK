@@ -50,21 +50,8 @@ export const applyFooterVisualFrame = (
   }
 
   if (clipRect) {
-    let top = 4;
-    let bottom = 166;
-    try {
-      const bbox = outlineText?.getBBox();
-      if (bbox && bbox.height > 20) {
-        top = bbox.y - 4;
-        bottom = bbox.y + bbox.height + 4;
-      }
-    } catch {
-      // Fallback bounds when SVG is not measurable yet
-    }
-    const span = bottom - top;
-    const fillHeight = span * frame.ink;
-    const fillY = bottom - fillHeight;
-    clipRect.setAttribute('y', fillY.toFixed(2));
+    const fillHeight = 190 * frame.ink;
+    clipRect.setAttribute('y', (190 - fillHeight).toFixed(2));
     clipRect.setAttribute('height', Math.max(0, fillHeight).toFixed(2));
   }
 };
@@ -418,21 +405,26 @@ export const EditorialFooter: React.FC<EditorialFooterProps> = ({
                   <clipPath id={clipId}>
                     <rect
                       ref={clipRectRef}
-                      x="-40"
-                      y="0"
-                      width="700"
-                      height="190"
+                      x="0"
+                      y="190"
+                      width="640"
+                      height="0"
                     />
                   </clipPath>
                 </defs>
                 <text
                   ref={outlineTextRef}
-                  x="320"
-                  y="166"
-                  textAnchor="middle"
+                  x="5"
+                  y="172"
+                  textAnchor="start"
                   vectorEffect="non-scaling-stroke"
-                  className="lok-wordmark-outline-text font-sans font-extrabold"
+                  className="lok-wordmark-outline-text"
+                  fontFamily="Arial, Helvetica, sans-serif"
                   fontSize="220"
+                  fontWeight="900"
+                  stroke="currentColor"
+                  strokeWidth="1.2"
+                  fill="none"
                   textLength="630"
                   lengthAdjust="spacingAndGlyphs"
                 >
@@ -440,12 +432,15 @@ export const EditorialFooter: React.FC<EditorialFooterProps> = ({
                 </text>
                 <g clipPath={`url(#${clipId})`}>
                   <text
-                    x="320"
-                    y="166"
-                    textAnchor="middle"
+                    x="5"
+                    y="172"
+                    textAnchor="start"
                     vectorEffect="non-scaling-stroke"
-                    className="lok-wordmark-solid-text font-sans font-extrabold"
+                    className="lok-wordmark-solid-text"
+                    fontFamily="Arial, Helvetica, sans-serif"
                     fontSize="220"
+                    fontWeight="900"
+                    fill="currentColor"
                     textLength="630"
                   lengthAdjust="spacingAndGlyphs"
                   >
