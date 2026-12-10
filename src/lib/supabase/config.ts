@@ -24,7 +24,7 @@ export function getSupabasePublishableKey(): string {
 
 export function getSiteUrl(): string {
   const configured = readEnv('NEXT_PUBLIC_SITE_URL') || readEnv('VITE_SITE_URL');
-  if (configured) return configured.replace(/\\/+$/, '');
+  if (configured) return configured.replace(/\/+$/, '');
   if (typeof window !== 'undefined' && window.location?.origin) {
     return window.location.origin;
   }
