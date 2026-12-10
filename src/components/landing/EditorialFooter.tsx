@@ -171,7 +171,9 @@ export const EditorialFooter: React.FC<EditorialFooterProps> = ({
 
       if (scrollable > 4) {
         const anchorTop = anchorEl.getBoundingClientRect().top;
-        const referenceTravel = Math.max(1, window.innerHeight * 0.5);
+        // The natural-scroll travel equals the footer's own height:
+        // at the document end the footer is fully exposed at every viewport size.
+        const referenceTravel = Math.max(1, footerEl.offsetHeight);
         rawProgress = clamp((window.innerHeight - anchorTop) / referenceTravel);
       }
 
