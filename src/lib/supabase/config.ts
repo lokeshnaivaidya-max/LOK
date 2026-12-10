@@ -1,6 +1,16 @@
-function readEnv(key: string): string {
-  const env = (import.meta.env ?? {}) as Record<string, string | undefined>;
-  return (env[key] ?? '').trim();
+type PublicEnvKey =
+  | 'VITE_SUPABASE_URL'
+  | 'VITE_SUPABASE_PUBLISHABLE_KEY'
+  | 'VITE_SITE_URL';
+
+function readEnv(key: PublicEnvKey): string {
+  const value =
+    key === 'VITE_SUPABASE_URL'
+      ? import.meta.env.VITE_SUPABASE_URL
+      : key === 'VITE_SUPABASE_PUBLISHABLE_KEY'
+        ? import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY
+        : import.meta.env.VITE_SITE_URL;
+  return (value ?? '').trim();
 }
 
 export function getSupabaseUrl(): string {
