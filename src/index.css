@@ -81,7 +81,7 @@ body {
 
 /* Upright Extra-Bold LOK wordmark outline layer (thin outline filled bottom-to-top via SVG clipPath) */
 .lok-wordmark-outline-text {
-  fill: var(--lok-paper);
+  fill: none;
   stroke: #000000;
   stroke-width: 1.8px;
   stroke-linejoin: round;
