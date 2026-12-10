@@ -217,56 +217,196 @@ function buildEmailShell(opts: {
 </html>`;
 }
 
+export function extractWelcomeFirstName(recipientName?: string): string | null {
+  if (!recipientName) return null;
+  const cleaned = recipientName.replace(/[\u0000-\u001F\u007F]/g, ' ').trim();
+  if (!cleaned) return null;
+  if (/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleaned)) return null;
+  const firstToken = cleaned.split(/\s+/)[0]?.trim() || '';
+  if (!firstToken) return null;
+  return firstToken.slice(0, 48);
+}
+
 export function renderLokEmailTemplate(payload: EmailTemplatePayload): RenderedEmailTemplate {
   const logoSrc = payload.logoSrc || `cid:${LOK_CID_LOGO}`;
-  const greetingName = payload.recipientName?.trim()
-    ? escapeHtml(payload.recipientName.trim())
-    : 'there';
+  const firstName = extractWelcomeFirstName(payload.recipientName);
   const emailEscaped = escapeHtml(payload.recipientEmail);
   const timestamp = escapeHtml(
     payload.timestampIso || new Date().toISOString().replace('T', ' ').slice(0, 19) + ' UTC'
   );
 
   if (payload.template === 'welcome') {
-    const subject = 'Welcome to LOK — Your personal encrypted vault';
-    const html = buildEmailShell({
-      kicker: 'WELCOME',
-      heading: `Welcome to LOK, ${greetingName}.`,
-      intro:
-        'Your account is connected through OAuth and ready for a client-side vault passphrase. Everything you store is sealed with AES-256-GCM inside your browser before ciphertext reaches Supabase.',
-      logoSrc,
-      bodyRows: `
-        <tr>
-          <td style="padding:12px 0 20px 0;">
-            <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="border-top:1px solid #E4E7F0;border-bottom:1px solid #E4E7F0;">
-              <tr>
-                <td style="padding:12px 0;font-size:12px;color:#5E657A;">Account</td>
-                <td align="right" style="padding:12px 0;font-size:12px;font-family:'Courier New',Courier,monospace;color:#171D30;">${emailEscaped}</td>
-              </tr>
-              <tr>
-                <td style="padding:12px 0;border-top:1px solid #E4E7F0;font-size:12px;color:#5E657A;">Sign-in method</td>
-                <td align="right" style="padding:12px 0;border-top:1px solid #E4E7F0;font-size:12px;color:#304DA8;font-weight:600;">Google or GitHub OAuth</td>
-              </tr>
-              <tr>
-                <td style="padding:12px 0;border-top:1px solid #E4E7F0;font-size:12px;color:#5E657A;">Vault access</td>
-                <td align="right" style="padding:12px 0;border-top:1px solid #E4E7F0;font-size:12px;">
-                  <a href="https://lok-snowy.vercel.app/vault" style="color:#18213B;font-weight:700;text-decoration:underline;">Open your vault</a>
-                </td>
-              </tr>
-            </table>
-          </td>
-        </tr>`,
-      warningTitle: 'Protect your vault passphrase & Recovery Kit',
-      warningBody:
-        'LOK never receives or stores your vault passphrase or Personal Recovery Key. Save your Personal Recovery Kit offline and export encrypted backups (.lok-backup.json) inside Settings.',
-    });
+    const subject = 'Welcome to LOK \u2014 Your digital life, organized.';
+    const plainGreeting = firstName ? `Welcome to LOK, ${firstName}.` : 'Welcome to LOK.';
+    const htmlGreeting = firstName
+      ? `Welcome to LOK, ${escapeHtml(firstName)}.`
+      : 'Welcome to LOK.';
+
+    const html = `<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>${escapeHtml(subject)}</title>
+  </head>
+  <body style="margin:0;padding:0;background-color:#FFFFFF;color:#111827;font-family:'Inter',-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;-webkit-font-smoothing:antialiased;">
+    <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="background-color:#FFFFFF;">
+      <tr>
+        <td align="center" style="padding:28px 16px;">
+          <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="max-width:560px;background-color:#FFFFFF;border-top:2px solid #18213B;border-bottom:1px solid #E4E7F0;">
+            <!-- LOK OFFICIAL LOGO HEADER -->
+            <tr>
+              <td style="padding:22px 0 16px 0;border-bottom:1px solid #E4E7F0;">
+                <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0">
+                  <tr>
+                    <td align="left" style="vertical-align:middle;">
+                      <img
+                        src="${escapeHtml(logoSrc)}"
+                        alt="LOK logo"
+                        width="56"
+                        height="56"
+                        style="display:block;border:0;height:auto;max-width:56px;"
+                      />
+                    </td>
+                    <td align="right" style="vertical-align:bottom;font-size:11px;letter-spacing:0.14em;text-transform:uppercase;color:#304DA8;font-weight:700;">
+                      WELCOME
+                    </td>
+                  </tr>
+                </table>
+              </td>
+            </tr>
+
+            <tr>
+              <td style="padding:24px 0 16px 0;">
+                <h1 style="margin:0 0 8px 0;font-family:'Inter',-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif;font-size:26px;line-height:1.18;letter-spacing:-0.02em;font-weight:700;color:#000000;">
+                  ${htmlGreeting}
+                </h1>
+                <p style="margin:0 0 14px 0;font-size:15px;line-height:1.45;font-weight:600;color:#304DA8;">
+                  A simpler way to keep everything important in one place.
+                </p>
+                <p style="margin:0;font-size:14px;line-height:1.6;color:#1F2937;">
+                  Your LOK account is ready. You can now set up your personal vault and start organizing your passwords, accounts, secure notes and other private information.
+                </p>
+              </td>
+            </tr>
+
+            <tr>
+              <td style="padding:6px 0 18px 0;">
+                <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="background-color:#F6F7FA;border-top:1px solid #DEE3FF;border-bottom:1px solid #E4E7F0;">
+                  <tr>
+                    <td style="padding:16px 18px;">
+                      <p style="margin:0 0 10px 0;font-size:12px;letter-spacing:0.1em;text-transform:uppercase;font-weight:700;color:#18213B;">
+                        Get started
+                      </p>
+                      <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="font-size:13.5px;line-height:1.65;color:#111827;">
+                        <tr>
+                          <td width="16" valign="top" style="color:#E77A48;font-weight:700;padding-bottom:4px;">&bull;</td>
+                          <td style="padding-bottom:4px;">Set up your personal vault.</td>
+                        </tr>
+                        <tr>
+                          <td width="16" valign="top" style="color:#304DA8;font-weight:700;padding-bottom:4px;">&bull;</td>
+                          <td style="padding-bottom:4px;">Save your first password.</td>
+                        </tr>
+                        <tr>
+                          <td width="16" valign="top" style="color:#E77A48;font-weight:700;padding-bottom:4px;">&bull;</td>
+                          <td style="padding-bottom:4px;">Create strong, unique passwords.</td>
+                        </tr>
+                        <tr>
+                          <td width="16" valign="top" style="color:#304DA8;font-weight:700;">&bull;</td>
+                          <td>Keep your recovery information somewhere safe.</td>
+                        </tr>
+                      </table>
+                    </td>
+                  </tr>
+                </table>
+              </td>
+            </tr>
+
+            <tr>
+              <td style="padding:0 0 18px 0;">
+                <p style="margin:0;font-size:13.5px;line-height:1.6;color:#374151;padding-bottom:14px;border-bottom:1px dashed #D7DCE8;">
+                  Your privacy matters to us. LOK is designed to protect your private information on your device before it is synchronized.
+                </p>
+              </td>
+            </tr>
+
+            <tr>
+              <td align="left" style="padding:2px 0 20px 0;">
+                <table role="presentation" cellspacing="0" cellpadding="0" border="0">
+                  <tr>
+                    <td bgcolor="#18213B" style="border-radius:6px;">
+                      <a
+                        href="https://lok-snowy.vercel.app/vault"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        style="display:inline-block;padding:12px 22px;font-size:13px;font-weight:600;color:#FFFFFF;text-decoration:none;letter-spacing:0.01em;"
+                      >
+                        Open your vault
+                      </a>
+                    </td>
+                  </tr>
+                </table>
+                <p style="margin:10px 0 0 0;font-size:12px;color:#5E657A;">
+                  <a href="https://lok-snowy.vercel.app/vault" style="color:#304DA8;text-decoration:underline;">https://lok-snowy.vercel.app/vault</a>
+                </p>
+              </td>
+            </tr>
+
+            <tr>
+              <td style="padding:14px 16px;background-color:#FCE0CC;border-radius:4px;">
+                <p style="margin:0 0 4px 0;font-size:13px;font-weight:700;color:#111827;">
+                  Need help getting started?
+                </p>
+                <p style="margin:0;font-size:12.5px;line-height:1.55;color:#1F2937;">
+                  Visit our <a href="https://lok-snowy.vercel.app/help" style="color:#18213B;font-weight:600;text-decoration:underline;">Help Center</a> or contact us at <a href="mailto:${LOK_OFFICIAL_EMAIL}" style="color:#18213B;font-weight:600;text-decoration:underline;font-family:'Courier New',Courier,monospace;">${LOK_OFFICIAL_EMAIL}</a>.
+                </p>
+              </td>
+            </tr>
+
+            <tr>
+              <td style="padding:20px 0 18px 0;border-bottom:1px solid #E4E7F0;">
+                <p style="margin:0 0 4px 0;font-size:13px;font-weight:700;color:#000000;">
+                  Lock. Organize. Keep.
+                </p>
+                <p style="margin:0;font-size:13px;color:#374151;">
+                  The LOK Team
+                </p>
+              </td>
+            </tr>
+
+            <tr>
+              <td style="padding:14px 0 8px 0;font-size:11.5px;line-height:1.6;color:#5E657A;">
+                <p style="margin:0 0 6px 0;">
+                  <a href="https://lok-snowy.vercel.app/vault" style="color:#304DA8;text-decoration:none;">Open vault</a>
+                  &nbsp;&middot;&nbsp;
+                  <a href="https://lok-snowy.vercel.app/help" style="color:#304DA8;text-decoration:none;">Help Center</a>
+                  &nbsp;&middot;&nbsp;
+                  <a href="https://lok-snowy.vercel.app/security" style="color:#304DA8;text-decoration:none;">Security</a>
+                  &nbsp;&middot;&nbsp;
+                  <a href="https://lok-snowy.vercel.app/privacy" style="color:#304DA8;text-decoration:none;">Privacy Policy</a>
+                </p>
+                <p style="margin:0;color:#111827;">
+                  &copy; 2026 LOK. All rights reserved.
+                </p>
+              </td>
+            </tr>
+          </table>
+        </td>
+      </tr>
+    </table>
+  </body>
+</html>`;
 
     const text = [
-      `Welcome to LOK, ${payload.recipientName?.trim() || 'there'}.`,
-      `Account: ${payload.recipientEmail}`,
-      'Sign in continues strictly through Google or GitHub OAuth.',
-      'Protect your separate vault passphrase, store your Personal Recovery Kit offline, and maintain encrypted backups.',
-      `Support: ${LOK_OFFICIAL_EMAIL}`,
+      plainGreeting,
+      'A simpler way to keep everything important in one place.',
+      'Your LOK account is ready. You can now set up your personal vault and start organizing your passwords, accounts, secure notes and other private information.',
+      'Get started\n- Set up your personal vault.\n- Save your first password.\n- Create strong, unique passwords.\n- Keep your recovery information somewhere safe.',
+      'Your privacy matters to us. LOK is designed to protect your private information on your device before it is synchronized.',
+      'Open your vault: https://lok-snowy.vercel.app/vault',
+      `Need help getting started?\nVisit our Help Center (https://lok-snowy.vercel.app/help) or contact us at ${LOK_OFFICIAL_EMAIL}.`,
+      'Security: https://lok-snowy.vercel.app/security\nPrivacy Policy: https://lok-snowy.vercel.app/privacy',
+      'Lock. Organize. Keep.\nThe LOK Team\n© 2026 LOK. All rights reserved.',
     ].join('\n\n');
 
     return { subject, html, text };

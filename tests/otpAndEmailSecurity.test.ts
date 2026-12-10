@@ -776,8 +776,8 @@ test('/api/delete-account rejects missing phrase and purges tables + auth user b
   }
 });
 
-test('/api/send-email blocks arbitrary client HTML/OTP/recipient injection and deduplicates welcome emails', async () => {
-  // Client requesting 'recovery_otp' or custom body is rejected
+test('/api/send-email blocks arbitrary client HTML/OTP/recipient injection and enforces atomic welcome email delivery rules', async () => {
+  // 1. Client requesting 'recovery_otp' or custom body is rejected
   {
     const { res, state } = createMockRes();
     await handleSendEmail(
@@ -798,10 +798,33 @@ test('/api/send-email blocks arbitrary client HTML/OTP/recipient injection and d
     assert.equal(state.statusCode, 400);
   }
 
-  // Welcome email dedup skips second send cleanly
+  // 2. Unconfirmed email account is rejected with 403 before touching SMTP
   {
+    const { res, state } = createMockRes();
+    let emailCalled = false;
+    await handleSendEmail(
+      createMockReq({ body: { template: 'welcome' } }),
+      res,
+      {
+        getServiceClient: () => createActiveSessionAdmin(),
+        verifyUser: async () => ({ ...TEST_USER, emailConfirmed: false }),
+        dispatchEmail: async () => {
+          emailCalled = true;
+          return { messageId: '<never>' };
+        },
+      }
+    );
+    assert.equal(state.statusCode, 403);
+    assert.equal(emailCalled, false);
+  }
+
+  // 3. Duplicate / concurrent / pre-existing welcome email skips without dispatching
+  for (const skipReason of ['sent', 'in_progress', 'skipped_existing', 'ambiguous', 'max_attempts_reached']) {
     const mockAdmin = createActiveSessionAdmin({
-      rpc: async () => ({ data: false, error: null }),
+      rpc: async (fn: string) => {
+        assert.equal(fn, 'claim_welcome_email_delivery');
+        return { data: [{ should_send: false, reason: skipReason, attempts: 1 }], error: null };
+      },
     });
 
     const { res, state } = createMockRes();
@@ -820,7 +843,165 @@ test('/api/send-email blocks arbitrary client HTML/OTP/recipient injection and d
       }
     );
     assert.equal(state.statusCode, 200);
-    assert.equal(state.body?.skipped, 'already_sent');
+    assert.equal(state.body?.skipped, skipReason === 'sent' ? 'already_sent' : skipReason);
     assert.equal(emailCalled, false);
+  }
+
+  // 4. First verified account claim sends once and finalizes as 'sent' (never uses caller-supplied email address)
+  {
+    const rpcCalls: Array<{ fn: string; args: Record<string, unknown> }> = [];
+    const mockAdmin = createActiveSessionAdmin({
+      rpc: async (fn: string, args: Record<string, unknown>) => {
+        rpcCalls.push({ fn, args });
+        if (fn === 'claim_welcome_email_delivery') {
+          return { data: [{ should_send: true, reason: 'claimed', attempts: 1 }], error: null };
+        }
+        return { data: null, error: null };
+      },
+    });
+
+    let sentTo = '';
+    const { res, state } = createMockRes();
+    await handleSendEmail(
+      createMockReq({ body: { template: 'welcome', to: 'attacker@evil.example' } }),
+      res,
+      {
+        getServiceClient: () => mockAdmin,
+        verifyUser: async () => TEST_USER,
+        rateLimit: async () => ({ allowed: true, retryAfterSeconds: 0 }),
+        dispatchEmail: async (payload) => {
+          sentTo = payload.recipientEmail;
+          return { messageId: '<welcome-123>' };
+        },
+      }
+    );
+
+    assert.equal(state.statusCode, 200);
+    assert.equal(state.body?.messageId, '<welcome-123>');
+    assert.equal(sentTo, TEST_USER.email);
+    assert.equal(rpcCalls[0]?.fn, 'claim_welcome_email_delivery');
+    assert.equal(rpcCalls[1]?.fn, 'finalize_welcome_email_delivery');
+    assert.equal(rpcCalls[1]?.args.p_outcome, 'sent');
+    assert.equal(rpcCalls[1]?.args.p_message_id, '<welcome-123>');
+  }
+
+  // 5. Transient pre-send SMTP error retries boundedly once and succeeds cleanly
+  {
+    let sendTries = 0;
+    const finalizedOutcomes: string[] = [];
+    const mockAdmin = createActiveSessionAdmin({
+      rpc: async (fn: string, args: Record<string, unknown>) => {
+        if (fn === 'claim_welcome_email_delivery') {
+          return { data: [{ should_send: true, reason: 'claimed', attempts: 1 }], error: null };
+        }
+        if (fn === 'finalize_welcome_email_delivery') {
+          finalizedOutcomes.push(String(args.p_outcome));
+        }
+        return { data: null, error: null };
+      },
+    });
+
+    const { res, state } = createMockRes();
+    await handleSendEmail(
+      createMockReq({ body: { template: 'welcome' } }),
+      res,
+      {
+        getServiceClient: () => mockAdmin,
+        verifyUser: async () => TEST_USER,
+        rateLimit: async () => ({ allowed: true, retryAfterSeconds: 0 }),
+        retryDelayMs: 0,
+        dispatchEmail: async () => {
+          sendTries += 1;
+          if (sendTries === 1) {
+            throw Object.assign(new Error('Temporary connection refused'), {
+              code: 'ECONNREFUSED',
+              command: 'CONN',
+            });
+          }
+          return { messageId: '<welcome-retry-ok>' };
+        },
+      }
+    );
+
+    assert.equal(sendTries, 2);
+    assert.equal(state.statusCode, 200);
+    assert.deepEqual(finalizedOutcomes, ['sent']);
+  }
+
+  // 6. Ambiguous post-DATA SMTP drop does NOT auto-retry, marks 'ambiguous', and hides raw SMTP details
+  {
+    let sendTries = 0;
+    let finalizeArgs: Record<string, unknown> = {};
+    const opEvents: Array<Record<string, unknown>> = [];
+    const mockAdmin = {
+      from: (table: string) => {
+        if (table === 'user_sessions') {
+          return {
+            select: () => ({
+              eq: () => ({
+                eq: () => ({
+                  maybeSingle: async () => ({ data: { revoked_at: null }, error: null }),
+                }),
+              }),
+            }),
+          };
+        }
+        if (table === 'user_preferences') {
+          return {
+            select: () => ({
+              eq: () => ({
+                maybeSingle: async () => ({
+                  data: { email_security_alerts: true, email_new_device_alerts: true },
+                  error: null,
+                }),
+              }),
+            }),
+          };
+        }
+        if (table === 'operational_security_events') {
+          return {
+            insert: async (row: Record<string, unknown>) => {
+              opEvents.push(row);
+              return { error: null };
+            },
+          };
+        }
+        return { insert: async () => ({ error: null }) };
+      },
+      rpc: async (fn: string, args: Record<string, unknown>) => {
+        if (fn === 'claim_welcome_email_delivery') {
+          return { data: [{ should_send: true, reason: 'claimed', attempts: 1 }], error: null };
+        }
+        if (fn === 'finalize_welcome_email_delivery') {
+          finalizeArgs = args;
+        }
+        return { data: null, error: null };
+      },
+    } as never;
+
+    const { res, state } = createMockRes();
+    await handleSendEmail(
+      createMockReq({ body: { template: 'welcome' } }),
+      res,
+      {
+        getServiceClient: () => mockAdmin,
+        verifyUser: async () => TEST_USER,
+        rateLimit: async () => ({ allowed: true, retryAfterSeconds: 0 }),
+        retryDelayMs: 0,
+        dispatchEmail: async () => {
+          sendTries += 1;
+          throw Object.assign(new Error('Raw secret SMTP server timeout details'), {
+            code: 'ECONNRESET',
+            command: 'DATA',
+          });
+        },
+      }
+    );
+
+    assert.equal(sendTries, 1);
+    assert.equal(state.statusCode, 500);
+    assert.equal(String(state.body?.error).includes('Raw secret SMTP'), false);
+    assert.equal(finalizeArgs.p_outcome, 'ambiguous');
+    assert.equal(opEvents.some((e) => e.event_type === 'welcome_email_ambiguous'), true);
   }
 });

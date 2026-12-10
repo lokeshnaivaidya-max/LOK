@@ -198,6 +198,9 @@ async function postJsonApi(
   return body;
 }
 
+const welcomeDispatchedUsers = new Set<string>();
+const welcomeInFlightUsers = new Map<string, Promise<void>>();
+
 export async function dispatchClientSecurityEmail(
   accessToken: string,
   payload:
@@ -208,6 +211,7 @@ export async function dispatchClientSecurityEmail(
   try {
     await fetch('/api/send-email', {
       method: 'POST',
+      keepalive: true,
       headers: {
         'Content-Type': 'application/json',
         Authorization: `Bearer ${accessToken}`,
@@ -217,6 +221,40 @@ export async function dispatchClientSecurityEmail(
   } catch {
     // Non-blocking notification failure must not break local vault operations
   }
+}
+
+export function maybeDispatchWelcomeEmail(session: Session | null | undefined): void {
+  if (!session?.user?.id || !session.access_token) return;
+  const userWithConfirm = session.user as { email_confirmed_at?: string | null; confirmed_at?: string | null };
+  if (!userWithConfirm.email_confirmed_at && !userWithConfirm.confirmed_at) return;
+
+  const userId = session.user.id;
+  if (welcomeDispatchedUsers.has(userId) || welcomeInFlightUsers.has(userId)) {
+    return;
+  }
+
+  const run = fetch('/api/send-email', {
+    method: 'POST',
+    keepalive: true,
+    headers: {
+      'Content-Type': 'application/json',
+      Authorization: `Bearer ${session.access_token}`,
+    },
+    body: JSON.stringify({ template: 'welcome' }),
+  })
+    .then((res) => {
+      if (res.ok) {
+        welcomeDispatchedUsers.add(userId);
+      }
+    })
+    .catch(() => {
+      // Non-blocking: server keeps retryable state if delivery failed cleanly
+    })
+    .finally(() => {
+      welcomeInFlightUsers.delete(userId);
+    });
+
+  welcomeInFlightUsers.set(userId, run);
 }
 
 export async function requestOtpChallengeApi(

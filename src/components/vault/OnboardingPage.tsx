@@ -8,7 +8,7 @@ import { estimatePasswordStrength } from '../../lib/crypto/passwordGenerator';
 import { passphraseSchema } from '../../lib/security/validation';
 import { createInitialVaultConfig } from '../../lib/supabase/vaultSync';
 import { getSupabaseClient } from '../../lib/supabase/client';
-import { dispatchClientSecurityEmail } from '../../lib/supabase/sessionManager';
+import { maybeDispatchWelcomeEmail } from '../../lib/supabase/sessionManager';
 import { LokBrandLogo } from '../branding/LokBrandMark';
 import { HandDrawnKeySVG } from '../landing/SketchIllustrations';
 import { RecoveryKitSheet } from './RecoveryKitModal';
@@ -70,12 +70,11 @@ export const OnboardingPage: React.FC<OnboardingPageProps> = ({
 
       const savedConfig = await createInitialVaultConfig(configWithRecovery);
 
-      // Send one-time welcome notification (deduplicated strictly server-side)
+      // Non-blocking fallback check in case immediate OAuth welcome delivery encountered a retryable error
       const supabase = getSupabaseClient();
       const sessionData = supabase ? await supabase.auth.getSession() : null;
-      const accessToken = sessionData?.data.session?.access_token;
-      if (accessToken) {
-        await dispatchClientSecurityEmail(accessToken, { template: 'welcome' });
+      if (sessionData?.data.session) {
+        maybeDispatchWelcomeEmail(sessionData.data.session);
       }
 
       setPassphrase('');

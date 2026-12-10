@@ -229,6 +229,7 @@ export async function verifySupabaseBearerUser(
     id?: string;
     email?: string;
     email_confirmed_at?: string | null;
+    confirmed_at?: string | null;
     user_metadata?: { full_name?: string; name?: string };
   };
 
@@ -241,7 +242,7 @@ export async function verifySupabaseBearerUser(
   return {
     id: user.id,
     email: user.email,
-    emailConfirmed: Boolean(user.email_confirmed_at),
+    emailConfirmed: Boolean(user.email_confirmed_at || user.confirmed_at),
     aal,
     sessionId: claims.session_id || null,
     bearerToken: token,
@@ -389,6 +390,65 @@ export async function dispatchLokEmailViaSmtp(
   return { messageId: info.messageId };
 }
 
+export interface SmtpErrorClassification {
+  kind: 'smtp_not_configured' | 'ambiguous' | 'transient';
+  code: string;
+}
+
+const PRE_SEND_SMTP_COMMANDS = new Set([
+  'CONN',
+  'EHLO',
+  'HELO',
+  'STARTTLS',
+  'AUTH',
+  'MAIL FROM',
+  'RCPT TO',
+]);
+
+const NETWORK_AMBIGUOUS_CODES = new Set(['ETIMEDOUT', 'ESOCKET', 'ECONNRESET', 'EPIPE']);
+
+export function classifySmtpDeliveryError(err: unknown): SmtpErrorClassification {
+  if (err instanceof Error && err.message === 'SMTP_NOT_CONFIGURED') {
+    return { kind: 'smtp_not_configured', code: 'smtp_not_configured' };
+  }
+
+  const errObj = (err && typeof err === 'object' ? err : {}) as {
+    code?: unknown;
+    command?: unknown;
+    responseCode?: unknown;
+    message?: unknown;
+  };
+
+  const rawCode = typeof errObj.code === 'string' ? errObj.code.trim().toUpperCase() : '';
+  const command = typeof errObj.command === 'string' ? errObj.command.trim().toUpperCase() : '';
+  const responseCode = typeof errObj.responseCode === 'number' ? errObj.responseCode : 0;
+  const message = typeof errObj.message === 'string' ? errObj.message : '';
+
+  if (responseCode >= 400 && responseCode < 600) {
+    return { kind: 'transient', code: `smtp_${responseCode}` };
+  }
+
+  if (command === 'DATA') {
+    return { kind: 'ambiguous', code: 'smtp_data_ambiguous' };
+  }
+
+  const isSocketOrTimeout =
+    NETWORK_AMBIGUOUS_CODES.has(rawCode) ||
+    /timed out|timeout|socket closed|unexpected socket close|connection closed/i.test(message);
+
+  if (isSocketOrTimeout && (!command || !PRE_SEND_SMTP_COMMANDS.has(command))) {
+    const normalized = rawCode
+      ? rawCode.toLowerCase().replace(/[^a-z0-9_]/g, '').slice(0, 24)
+      : 'ambiguous';
+    return { kind: 'ambiguous', code: `smtp_${normalized || 'ambiguous'}` };
+  }
+
+  const normalized = rawCode
+    ? rawCode.toLowerCase().replace(/[^a-z0-9_]/g, '').slice(0, 24)
+    : 'send_failed';
+  return { kind: 'transient', code: `smtp_${normalized || 'send_failed'}` };
+}
+
 export function setNoStoreHeaders(res: VercelResponse): void {
   res.setHeader('Cache-Control', 'private, no-store, max-age=0');
   res.setHeader('Pragma', 'no-cache');
@@ -424,7 +484,9 @@ export async function recordOperationalSecurityEvent(
       | 'session_revoked'
       | 'authorization_rejected'
       | 'account_deleted'
-      | 'vault_recovery_completed';
+      | 'vault_recovery_completed'
+      | 'welcome_email_failed'
+      | 'welcome_email_ambiguous';
     route: string;
     ipHash?: string;
     userIdHash?: string;
