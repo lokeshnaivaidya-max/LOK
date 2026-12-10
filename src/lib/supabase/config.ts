@@ -1,32 +1,30 @@
 type PublicEnvKey =
+  | 'NEXT_PUBLIC_SUPABASE_URL'
+  | 'NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY'
+  | 'NEXT_PUBLIC_SITE_URL'
   | 'VITE_SUPABASE_URL'
   | 'VITE_SUPABASE_PUBLISHABLE_KEY'
   | 'VITE_SITE_URL';
 
 function readEnv(key: PublicEnvKey): string {
-  const value =
-    key === 'VITE_SUPABASE_URL'
-      ? import.meta.env.VITE_SUPABASE_URL
-      : key === 'VITE_SUPABASE_PUBLISHABLE_KEY'
-        ? import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY
-        : import.meta.env.VITE_SITE_URL;
-  return (value ?? '').trim();
+  const env = import.meta.env as Record<PublicEnvKey, string | undefined>;
+  return (env[key] ?? '').trim();
 }
 
 export function getSupabaseUrl(): string {
-  return readEnv('VITE_SUPABASE_URL') || readEnv('VITE_SUPABASE_URL');
+  return readEnv('NEXT_PUBLIC_SUPABASE_URL') || readEnv('VITE_SUPABASE_URL');
 }
 
 export function getSupabasePublishableKey(): string {
   return (
-    readEnv('VITE_SUPABASE_PUBLISHABLE_KEY') ||
+    readEnv('NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY') ||
     readEnv('VITE_SUPABASE_PUBLISHABLE_KEY')
   );
 }
 
 export function getSiteUrl(): string {
-  const configured = readEnv('VITE_SITE_URL') || readEnv('VITE_SITE_URL');
-  if (configured) return configured.replace(/\/+$/, '');
+  const configured = readEnv('NEXT_PUBLIC_SITE_URL') || readEnv('VITE_SITE_URL');
+  if (configured) return configured.replace(/\\/+$/, '');
   if (typeof window !== 'undefined' && window.location?.origin) {
     return window.location.origin;
   }
@@ -35,8 +33,8 @@ export function getSiteUrl(): string {
 
 export function getMissingSupabaseVars(): string[] {
   const missing: string[] = [];
-  if (!getSupabaseUrl()) missing.push('VITE_SUPABASE_URL');
-  if (!getSupabasePublishableKey()) missing.push('VITE_SUPABASE_PUBLISHABLE_KEY');
+  if (!getSupabaseUrl()) missing.push('NEXT_PUBLIC_SUPABASE_URL');
+  if (!getSupabasePublishableKey()) missing.push('NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY');
   return missing;
 }
 
