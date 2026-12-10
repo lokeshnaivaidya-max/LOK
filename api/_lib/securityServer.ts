@@ -84,8 +84,7 @@ function getAllowedOriginSet(): Set<string> {
   ]);
 
   const configuredSite = (
-    process.env.NEXT_PUBLIC_SITE_URL ||
-    process.env.VITE_SITE_URL ||
+    process.env.SITE_URL ||
     ''
   ).trim();
   if (configuredSite) {
@@ -185,8 +184,7 @@ export function getSupabaseUrlServer(): string {
 
 export function getSupabasePublishableKeyServer(): string {
   return (
-    process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY ||
-    process.env.VITE_SUPABASE_PUBLISHABLE_KEY ||
+    process.env.SUPABASE_PUBLISHABLE_KEY ||
     ''
   ).trim();
 }
