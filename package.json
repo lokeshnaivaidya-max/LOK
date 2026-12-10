@@ -12,7 +12,7 @@
     "seo:indexnow": "tsx scripts/submit-indexnow.ts",
     "preview": "vite preview",
     "clean": "rm -rf dist server.js",
-    "lint": "tsc --noEmit",
+    "lint": "tsc --noEmit && tsc -p api/tsconfig.json --noEmit",
     "test": "tsx --test tests/*.test.ts",
     "security:check": "npm run lint && npm test && npm run build"
   },

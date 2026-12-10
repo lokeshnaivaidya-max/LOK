@@ -3,7 +3,7 @@ import { z } from 'zod';
 import {
   SERVER_SECURITY_EVENT_CATALOG,
   type ServerSecurityEmailEventKey,
-} from '../src/lib/email/templates';
+} from '../src/lib/email/templates.js';
 import {
   assertPostRequest,
   assertSessionNotRevoked,
@@ -21,7 +21,7 @@ import {
   sendRateLimitExceeded,
   validateRequestOrigin,
   verifySupabaseBearerUser,
-} from './_lib/securityServer';
+} from './_lib/securityServer.js';
 
 const internalEmailSchema = z.object({
   template: z.enum(['welcome', 'recovery_otp', 'security_alert', 'new_device', 'account_notice']),

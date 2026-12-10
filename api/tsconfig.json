@@ -1,0 +1,19 @@
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "module": "NodeNext",
+    "moduleResolution": "NodeNext",
+    "lib": ["ES2022"],
+    "skipLibCheck": true,
+    "esModuleInterop": true,
+    "isolatedModules": true,
+    "moduleDetection": "force",
+    "strict": false,
+    "noEmit": true
+  },
+  "include": [
+    "./**/*.ts",
+    "../src/lib/email/templates.ts",
+    "../src/lib/seo/seoMetadata.ts"
+  ]
+}

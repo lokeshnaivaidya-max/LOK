@@ -16,7 +16,7 @@ import {
   sendRateLimitExceeded,
   verifyActiveAuthenticatedUser,
   verifySupabaseBearerUser,
-} from './_lib/securityServer';
+} from './_lib/securityServer.js';
 
 const otpVerifySchema = z.object({
   challengeId: z.string().uuid(),

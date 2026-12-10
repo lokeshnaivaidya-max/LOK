@@ -1,6 +1,7 @@
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import nodemailer from 'nodemailer';
@@ -11,7 +12,7 @@ import {
   renderLokEmailTemplate,
   type EmailTemplatePayload,
   type ServerSecurityEmailEventKey,
-} from '../../src/lib/email/templates';
+} from '../../src/lib/email/templates.js';
 
 export interface VerifiedBearerUser {
   id: string;
@@ -339,12 +340,18 @@ export async function enforcePersistentRateLimit(
 }
 
 export function resolveOfficialLogoPath(): string {
-  const publicDir = path.resolve(process.cwd(), 'public');
-  const candidate = path.resolve(publicDir, 'brand', 'logo.png');
-  if (!candidate.startsWith(publicDir + path.sep) || !fs.existsSync(candidate)) {
-    throw new Error('Official LOK logo asset not found.');
+  const cwdCandidate = path.resolve(process.cwd(), 'public/brand/logo.png');
+  if (fs.existsSync(cwdCandidate)) {
+    return cwdCandidate;
   }
-  return candidate;
+
+  const moduleDir = path.dirname(fileURLToPath(import.meta.url));
+  const moduleCandidate = path.resolve(moduleDir, '../../public/brand/logo.png');
+  if (fs.existsSync(moduleCandidate)) {
+    return moduleCandidate;
+  }
+
+  throw new Error('Official LOK logo asset not found.');
 }
 
 export async function dispatchLokEmailViaSmtp(

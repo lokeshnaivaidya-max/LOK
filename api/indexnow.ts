@@ -4,7 +4,7 @@ import {
   PRODUCTION_ORIGIN,
   PUBLIC_INDEXABLE_ROUTES,
   isPublicIndexableRoute,
-} from '../src/lib/seo/seoMetadata';
+} from '../src/lib/seo/seoMetadata.js';
 import {
   assertPostRequest,
   constantTimeMatch,
@@ -14,7 +14,7 @@ import {
   getSupabaseServiceClient,
   recordOperationalSecurityEvent,
   sendRateLimitExceeded,
-} from './_lib/securityServer';
+} from './_lib/securityServer.js';
 
 const ALLOWED_INDEXNOW_HOSTS = new Set([
   'api.indexnow.org',

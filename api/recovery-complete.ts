@@ -18,7 +18,7 @@ import {
   sendSecurityEventEmailBestEffort,
   verifyActiveAuthenticatedUser,
   verifySupabaseBearerUser,
-} from './_lib/securityServer';
+} from './_lib/securityServer.js';
 
 const recoveryCompleteSchema = z.object({
   authorizationToken: z.string().min(16).max(256),

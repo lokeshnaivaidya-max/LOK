@@ -17,7 +17,7 @@ import {
   sendRateLimitExceeded,
   verifyActiveAuthenticatedUser,
   verifySupabaseBearerUser,
-} from './_lib/securityServer';
+} from './_lib/securityServer.js';
 
 const otpRequestSchema = z.object({
   purpose: z.enum(['vault_recovery', 'recovery_key_manage', 'mfa_manage', 'account_delete']),

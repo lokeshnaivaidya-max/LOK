@@ -1,6 +1,6 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 import { z } from 'zod';
-import type { ServerSecurityEmailEventKey } from '../src/lib/email/templates';
+import type { ServerSecurityEmailEventKey } from '../src/lib/email/templates.js';
 import {
   assertPostRequest,
   assertSessionNotRevoked,
@@ -18,7 +18,7 @@ import {
   sendSecurityEventEmailBestEffort,
   verifyActiveAuthenticatedUser,
   verifySupabaseBearerUser,
-} from './_lib/securityServer';
+} from './_lib/securityServer.js';
 
 const passphraseRotateSchema = z.object({
   action: z.literal('passphrase_rotate'),
