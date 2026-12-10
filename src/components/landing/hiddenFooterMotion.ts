@@ -1,9 +1,8 @@
 export interface HiddenFooterFrame {
   progress: number;
-  curtainProgress: number;
+  revealProgress: number;
   settleProgress: number;
   ink: number;
-  foregroundTranslatePercent: number;
   scale: number;
   rotation: number;
   footerOffset: number;
@@ -19,33 +18,35 @@ export const smooth = (x: number): number => {
 };
 
 /**
- * Computes the 5-phase layered hidden-footer animation frame from normalized scroll progress [0..1]:
- * - Phase 1 (0–15%): Footer sits behind the foreground section in recessed perspective (0.91 scale, 7deg tilt).
- * - Phase 2 (15–55%): Foreground glides physically upward (-104%), uncovering the footer as it flattens (0.91->1, 7deg->0deg).
- * - Phase 3 (55–65%): Entire LOK wordmark rests visibly exposed as thin outlined typography (ink stays 0).
- * - Phase 4 (65–95%): Footer stays stationary while all three LOK letters fill smoothly from bottom to top.
- * - Phase 5 (95–100%): Final solid, bold composition settles in place before max scroll.
+ * Computes the layered compact hidden-footer animation frame from normalized scroll progress [0..1]:
+ * - Phase 1 (0–66%): Foreground section glides smoothly upward uncovering the footer underneath.
+ *   Uses a C1 cubic Hermite curve (slope 1.0 at start -> 0.0 at 66%) so reveal >= progress everywhere
+ *   (zero gap above or below the foreground section at any viewport size) while transitioning
+ *   the footer from subtle recessed perspective into its resting plane with navigation parallax.
+ * - Phase 2 (58–68%): Complete LOK wordmark rests visibly exposed as thin outlined typography (ink = 0).
+ * - Phase 3 (68–97%): Stationary footer progressively fills all three LOK letters bottom-to-top with solid ink.
+ * - Phase 4 (97–100%): Final solid, bold LOK wordmark sits settled cleanly in place.
  */
 export const computeHiddenFooterFrame = (rawProgress: number): HiddenFooterFrame => {
   const progress = clamp(rawProgress);
 
-  const curtainProgress = smooth((progress - 0.12) / 0.43);
-  const settleProgress = smooth((progress - 0.15) / 0.4);
-  const ink = smooth((progress - 0.65) / 0.3);
+  const revealT = clamp(progress / 0.66);
+  const revealProgress =
+    revealT >= 1 ? 1 : clamp(0.66 * revealT + revealT * revealT * (1.68 - 1.34 * revealT));
+  const settleProgress = smooth(progress / 0.66);
+  const ink = smooth((progress - 0.68) / 0.29);
 
-  const foregroundTranslatePercent = curtainProgress === 0 ? 0 : -104 * curtainProgress;
-  const scale = 0.91 + 0.09 * settleProgress;
-  const rotation = 7 * (1 - settleProgress);
-  const footerOffset = 20 * (1 - settleProgress);
-  const wordmarkOffset = 28 * (1 - settleProgress);
-  const navigationOffset = 14 * (1 - settleProgress);
+  const scale = 0.94 + 0.06 * settleProgress;
+  const rotation = 5.5 * (1 - settleProgress);
+  const footerOffset = 16 * (1 - settleProgress);
+  const wordmarkOffset = 18 * (1 - settleProgress);
+  const navigationOffset = 12 * (1 - settleProgress);
 
   return {
     progress,
-    curtainProgress,
+    revealProgress,
     settleProgress,
     ink,
-    foregroundTranslatePercent,
     scale,
     rotation,
     footerOffset,
@@ -60,19 +61,18 @@ export const computeHiddenFooterFrame = (rawProgress: number): HiddenFooterFrame
  */
 export const computeStandaloneFooterFrame = (rawProgress: number): HiddenFooterFrame => {
   const progress = clamp(rawProgress);
-  const settleProgress = smooth(progress / 0.65);
-  const ink = smooth((progress - 0.52) / 0.44);
+  const settleProgress = smooth(progress / 0.62);
+  const ink = smooth((progress - 0.62) / 0.34);
 
   return {
     progress,
-    curtainProgress: settleProgress,
+    revealProgress: settleProgress,
     settleProgress,
     ink,
-    foregroundTranslatePercent: 0,
-    scale: 0.91 + 0.09 * settleProgress,
-    rotation: 7 * (1 - settleProgress),
-    footerOffset: 20 * (1 - settleProgress),
-    wordmarkOffset: 28 * (1 - settleProgress),
+    scale: 0.94 + 0.06 * settleProgress,
+    rotation: 5.5 * (1 - settleProgress),
+    footerOffset: 16 * (1 - settleProgress),
+    wordmarkOffset: 18 * (1 - settleProgress),
     navigationOffset: 12 * (1 - settleProgress),
   };
 };

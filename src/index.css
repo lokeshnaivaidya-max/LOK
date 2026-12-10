@@ -79,11 +79,11 @@ body {
   text-wrap: balance;
 }
 
-/* Monumental LOK wordmark outline layer (seamless outer stroke filled bottom-to-top via SVG clipPath) */
+/* Upright extra-bold LOK wordmark outline layer (seamless thin outer stroke filled bottom-to-top via SVG clipPath) */
 .lok-wordmark-outline-text {
   fill: var(--lok-paper);
   stroke: #000000;
-  stroke-width: 2.2px;
+  stroke-width: 2px;
   stroke-linejoin: round;
   paint-order: stroke fill;
 }
@@ -95,7 +95,7 @@ body {
 .lok-wordmark-solid-text {
   fill: #000000;
   stroke: #000000;
-  stroke-width: 2.2px;
+  stroke-width: 2px;
   stroke-linejoin: round;
   paint-order: stroke fill;
 }
@@ -108,7 +108,7 @@ body {
 @media (min-width: 768px) {
   .lok-wordmark-outline-text,
   .lok-wordmark-solid-text {
-    stroke-width: 2.6px;
+    stroke-width: 2.4px;
   }
 }
 
