@@ -73,12 +73,14 @@ interface EditorialFooterProps {
   onNavigate: (to: string) => void;
   onOpenCookiePreferences: () => void;
   isAuthenticated?: boolean;
+  foregroundRef?: React.RefObject<HTMLDivElement | null>;
 }
 
 export const EditorialFooter: React.FC<EditorialFooterProps> = ({
   onNavigate,
   onOpenCookiePreferences,
   isAuthenticated = false,
+  foregroundRef,
 }) => {
   const anchorRef = useRef<HTMLDivElement>(null);
   const footerRef = useRef<HTMLElement>(null);
@@ -150,6 +152,7 @@ export const EditorialFooter: React.FC<EditorialFooterProps> = ({
     if (reducedMotion) {
       progressRef.current = 1;
       footerRef.current.style.pointerEvents = 'auto';
+      if (foregroundRef?.current) foregroundRef.current.style.transform = 'translate3d(0, 0, 0)';
       applyFooterVisualFrame(currentHandles(), computeHiddenFooterFrame(1));
       return;
     }
@@ -177,6 +180,12 @@ export const EditorialFooter: React.FC<EditorialFooterProps> = ({
       footerEl.dataset.footerProgress = frame.progress.toFixed(3);
       footerEl.dataset.footerInk = frame.ink.toFixed(3);
       footerEl.style.pointerEvents = frame.progress > 0.08 ? 'auto' : 'none';
+      const foreground = foregroundRef?.current;
+      if (foreground) {
+        const travel = footerEl.offsetHeight;
+        foreground.style.transform = `translate3d(0, ${(-travel * frame.revealProgress).toFixed(2)}px, 0)`;
+        foreground.style.willChange = 'transform';
+      }
       applyFooterVisualFrame(currentHandles(), frame);
     };
 
@@ -200,7 +209,7 @@ export const EditorialFooter: React.FC<EditorialFooterProps> = ({
       window.removeEventListener('resize', scheduleSync);
       resizeObserver?.disconnect();
     };
-  }, [reducedMotion, compactWidth]);
+  }, [reducedMotion, compactWidth, foregroundRef]);
 
   const handleFooterFocusCapture = () => {
     if (reducedMotion || typeof window === 'undefined') return;
