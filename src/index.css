@@ -61,13 +61,16 @@ html {
   overflow-x: clip;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
-  transition: background-color 420ms ease, color 420ms ease;
 }
 
 body {
   background-color: var(--lok-paper);
   color: var(--lok-ink);
   overflow-x: clip;
+}
+
+html.lok-theme-ready,
+html.lok-theme-ready body {
   transition: background-color 420ms ease, color 420ms ease;
 }
 
@@ -79,11 +82,11 @@ body {
   text-wrap: balance;
 }
 
-/* Upright Extra-Bold LOK wordmark outline layer (thin outline filled bottom-to-top via SVG clipPath) */
+/* Upright extra-bold LOK wordmark outline layer (seamless thin outer stroke filled bottom-to-top via SVG clipPath) */
 .lok-wordmark-outline-text {
   fill: none;
   stroke: #000000;
-  stroke-width: 1.8px;
+  stroke-width: 2px;
   stroke-linejoin: round;
   paint-order: stroke fill;
 }
@@ -95,7 +98,7 @@ body {
 .lok-wordmark-solid-text {
   fill: #000000;
   stroke: #000000;
-  stroke-width: 1.8px;
+  stroke-width: 2px;
   stroke-linejoin: round;
   paint-order: stroke fill;
 }
@@ -108,7 +111,7 @@ body {
 @media (min-width: 768px) {
   .lok-wordmark-outline-text,
   .lok-wordmark-solid-text {
-    stroke-width: 2.1px;
+    stroke-width: 2.4px;
   }
 }
 

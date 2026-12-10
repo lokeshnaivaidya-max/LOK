@@ -254,6 +254,7 @@ export function renderLokEmailTemplate(payload: EmailTemplatePayload): RenderedE
       <tr>
         <td align="center" style="padding:28px 16px;">
           <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="max-width:560px;background-color:#FFFFFF;border-top:2px solid #18213B;border-bottom:1px solid #E4E7F0;">
+            <!-- LOK OFFICIAL LOGO HEADER -->
             <tr>
               <td style="padding:22px 0 16px 0;border-bottom:1px solid #E4E7F0;">
                 <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0">
@@ -335,7 +336,7 @@ export function renderLokEmailTemplate(payload: EmailTemplatePayload): RenderedE
                   <tr>
                     <td bgcolor="#18213B" style="border-radius:6px;">
                       <a
-                        href="https://lok-snowy.vercel.app/"
+                        href="https://lok-snowy.vercel.app/vault"
                         target="_blank"
                         rel="noopener noreferrer"
                         style="display:inline-block;padding:12px 22px;font-size:13px;font-weight:600;color:#FFFFFF;text-decoration:none;letter-spacing:0.01em;"
@@ -346,7 +347,7 @@ export function renderLokEmailTemplate(payload: EmailTemplatePayload): RenderedE
                   </tr>
                 </table>
                 <p style="margin:10px 0 0 0;font-size:12px;color:#5E657A;">
-                  <a href="https://lok-snowy.vercel.app/" style="color:#304DA8;text-decoration:underline;">https://lok-snowy.vercel.app/</a>
+                  <a href="https://lok-snowy.vercel.app/vault" style="color:#304DA8;text-decoration:underline;">https://lok-snowy.vercel.app/vault</a>
                 </p>
               </td>
             </tr>
@@ -376,7 +377,7 @@ export function renderLokEmailTemplate(payload: EmailTemplatePayload): RenderedE
             <tr>
               <td style="padding:14px 0 8px 0;font-size:11.5px;line-height:1.6;color:#5E657A;">
                 <p style="margin:0 0 6px 0;">
-                  <a href="https://lok-snowy.vercel.app/" style="color:#304DA8;text-decoration:none;">Open vault</a>
+                  <a href="https://lok-snowy.vercel.app/vault" style="color:#304DA8;text-decoration:none;">Open vault</a>
                   &nbsp;&middot;&nbsp;
                   <a href="https://lok-snowy.vercel.app/help" style="color:#304DA8;text-decoration:none;">Help Center</a>
                   &nbsp;&middot;&nbsp;
@@ -402,7 +403,7 @@ export function renderLokEmailTemplate(payload: EmailTemplatePayload): RenderedE
       'Your LOK account is ready. You can now set up your personal vault and start organizing your passwords, accounts, secure notes and other private information.',
       'Get started\n- Set up your personal vault.\n- Save your first password.\n- Create strong, unique passwords.\n- Keep your recovery information somewhere safe.',
       'Your privacy matters to us. LOK is designed to protect your private information on your device before it is synchronized.',
-      'Open your vault: https://lok-snowy.vercel.app/',
+      'Open your vault: https://lok-snowy.vercel.app/vault',
       `Need help getting started?\nVisit our Help Center (https://lok-snowy.vercel.app/help) or contact us at ${LOK_OFFICIAL_EMAIL}.`,
       'Security: https://lok-snowy.vercel.app/security\nPrivacy Policy: https://lok-snowy.vercel.app/privacy',
       'Lock. Organize. Keep.\nThe LOK Team\n© 2026 LOK. All rights reserved.',

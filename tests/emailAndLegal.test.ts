@@ -58,7 +58,10 @@ test('all 5 LOK custom email templates embed official CID logo safely and welcom
       `Unescaped img tag in ${template}`
     );
     // Header section above main content must NOT duplicate "Lock. Organize. Keep." next to the logo image
-    const headerOnly = rendered.html.split('LOK OFFICIAL LOGO')[1]?.split('<h1')[0] ?? '';
+    const headerOnly =
+      rendered.html.split('LOK OFFICIAL LOGO HEADER')[1]?.split('<h1')[0] ??
+      rendered.html.split('<body')[1]?.split('<h1')[0] ??
+      '';
     assert.equal(
       /Lock\. Organize\. Keep\./.test(headerOnly.replace(/alt="[^"]*"/g, '')),
       false,
@@ -79,7 +82,7 @@ test('all 5 LOK custom email templates embed official CID logo safely and welcom
   assert.match(namedWelcome.text, /Welcome to LOK, Aarav\./);
   assert.match(namedWelcome.html, /A simpler way to keep everything important in one place\./);
   assert.match(namedWelcome.html, /Open your vault/);
-  assert.match(namedWelcome.html, /https:\/\/lok-snowy\.vercel\.app\//);
+  assert.match(namedWelcome.html, /https:\/\/lok-snowy\.vercel\.app\/vault/);
   assert.match(namedWelcome.html, /https:\/\/lok-snowy\.vercel\.app\/help/);
   assert.match(namedWelcome.html, /https:\/\/lok-snowy\.vercel\.app\/security/);
   assert.match(namedWelcome.html, /https:\/\/lok-snowy\.vercel\.app\/privacy/);

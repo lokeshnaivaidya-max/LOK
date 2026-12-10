@@ -7,8 +7,20 @@ type PublicEnvKey =
   | 'VITE_SITE_URL';
 
 function readEnv(key: PublicEnvKey): string {
-  const env = import.meta.env as Record<PublicEnvKey, string | undefined>;
-  return (env[key] ?? '').trim();
+  switch (key) {
+    case 'NEXT_PUBLIC_SUPABASE_URL':
+      return (import.meta.env.NEXT_PUBLIC_SUPABASE_URL ?? '').trim();
+    case 'NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY':
+      return (import.meta.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY ?? '').trim();
+    case 'NEXT_PUBLIC_SITE_URL':
+      return (import.meta.env.NEXT_PUBLIC_SITE_URL ?? '').trim();
+    case 'VITE_SUPABASE_URL':
+      return (import.meta.env.VITE_SUPABASE_URL ?? '').trim();
+    case 'VITE_SUPABASE_PUBLISHABLE_KEY':
+      return (import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY ?? '').trim();
+    case 'VITE_SITE_URL':
+      return (import.meta.env.VITE_SITE_URL ?? '').trim();
+  }
 }
 
 export function getSupabaseUrl(): string {

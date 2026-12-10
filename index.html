@@ -41,6 +41,41 @@
     <link rel="apple-touch-icon" href="/brand/logo.png" />
     <link rel="manifest" href="/manifest.webmanifest" />
     <meta name="theme-color" content="#F6F7FA" />
+    <style>
+      :root {
+        --lok-paper: #F6F7FA;
+        --lok-surface: #FFFFFF;
+        --lok-periwinkle: #DEE3FF;
+        --lok-peach: #FCE0CC;
+        --lok-navy: #18213B;
+        --lok-cobalt: #304DA8;
+        --lok-orange: #E77A48;
+        --lok-ink: #171D30;
+        --lok-muted: #5E657A;
+        --lok-border: rgba(23, 29, 48, 0.1);
+        color-scheme: light;
+      }
+      html.dark {
+        --lok-paper: #060606;
+        --lok-surface: #121214;
+        --lok-periwinkle: #161A26;
+        --lok-peach: #1C1512;
+        --lok-navy: #F4F4F5;
+        --lok-cobalt: #8FA6FF;
+        --lok-orange: #E77A48;
+        --lok-ink: #F4F4F5;
+        --lok-muted: #A1A1AA;
+        --lok-border: rgba(255, 255, 255, 0.14);
+        color-scheme: dark;
+      }
+      html,
+      body {
+        margin: 0;
+        background-color: var(--lok-paper);
+        color: var(--lok-ink);
+        font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      }
+    </style>
     <script src="/theme-init.js"></script>
   </head>
   <body>

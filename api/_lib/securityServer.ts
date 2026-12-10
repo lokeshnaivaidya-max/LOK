@@ -234,6 +234,7 @@ export async function verifySupabaseBearerUser(
     id?: string;
     email?: string;
     email_confirmed_at?: string | null;
+    confirmed_at?: string | null;
     user_metadata?: { full_name?: string; name?: string };
   };
 
@@ -246,7 +247,7 @@ export async function verifySupabaseBearerUser(
   return {
     id: user.id,
     email: user.email,
-    emailConfirmed: Boolean(user.email_confirmed_at),
+    emailConfirmed: Boolean(user.email_confirmed_at || user.confirmed_at),
     aal,
     sessionId: claims.session_id || null,
     bearerToken: token,
@@ -441,11 +442,15 @@ export function classifySmtpDeliveryError(err: unknown): SmtpErrorClassification
     /timed out|timeout|socket closed|unexpected socket close|connection closed/i.test(message);
 
   if (isSocketOrTimeout && (!command || !PRE_SEND_SMTP_COMMANDS.has(command))) {
-    const normalized = rawCode ? rawCode.toLowerCase().replace(/[^a-z0-9_]/g, '').slice(0, 24) : 'ambiguous';
+    const normalized = rawCode
+      ? rawCode.toLowerCase().replace(/[^a-z0-9_]/g, '').slice(0, 24)
+      : 'ambiguous';
     return { kind: 'ambiguous', code: `smtp_${normalized || 'ambiguous'}` };
   }
 
-  const normalized = rawCode ? rawCode.toLowerCase().replace(/[^a-z0-9_]/g, '').slice(0, 24) : 'send_failed';
+  const normalized = rawCode
+    ? rawCode.toLowerCase().replace(/[^a-z0-9_]/g, '').slice(0, 24)
+    : 'send_failed';
   return { kind: 'transient', code: `smtp_${normalized || 'send_failed'}` };
 }
 

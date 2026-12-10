@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useRef } from 'react';
 import { EditorialFooter } from './EditorialFooter';
 
 interface HiddenFooterSceneProps {
@@ -9,10 +9,10 @@ interface HiddenFooterSceneProps {
 }
 
 /**
- * Compact two-layer hidden-footer composition:
- * - Foreground section sits above (z-20) in natural flow with a crisp shadow edge.
- * - Stationary EditorialFooter sits underneath (z-10, sticky bottom-0) without
- *   any oversized scroll track or viewport-tall reservation.
+ * Compact layered hidden-footer scene:
+ * - Foreground section sits above (z-20) in normal document flow with a subtle edge shadow.
+ * - Stationary EditorialFooter sits underneath (z-10, sticky bottom-0) at its natural compact height
+ *   with zero full-viewport reservations or oversized scroll tracks.
  */
 export const HiddenFooterScene: React.FC<HiddenFooterSceneProps> = ({
   foreground,
@@ -20,14 +20,14 @@ export const HiddenFooterScene: React.FC<HiddenFooterSceneProps> = ({
   onOpenCookiePreferences,
   isAuthenticated,
 }) => {
-  const foregroundRef = React.useRef<HTMLDivElement>(null);
+  const foregroundRef = useRef<HTMLDivElement>(null);
 
   return (
     <div data-hidden-footer-scene="true" className="relative w-full">
       <div
-        data-footer-foreground="true"
         ref={foregroundRef}
-        className="relative z-20 w-full shadow-[0_20px_48px_rgba(24,33,59,0.22)] dark:shadow-[0_20px_48px_rgba(0,0,0,0.65)]"
+        data-footer-foreground="true"
+        className="relative z-20 w-full will-change-transform shadow-[0_22px_52px_rgba(24,33,59,0.22)] dark:shadow-[0_22px_52px_rgba(0,0,0,0.72)]"
       >
         {foreground}
       </div>

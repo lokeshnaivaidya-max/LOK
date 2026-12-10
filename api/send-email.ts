@@ -246,6 +246,13 @@ export async function handleSendEmail(
       }
     );
     if (claimErr) {
+      await recordOperationalSecurityEvent(supabaseAdmin, {
+        eventType: 'welcome_email_failed',
+        route: '/api/send-email',
+        ipHash,
+        userIdHash,
+        detail: 'claim_rpc_unavailable',
+      });
       res.status(500).json({ error: 'Unable to verify welcome notification status.' });
       return;
     }
@@ -386,7 +393,7 @@ export async function handleSendEmail(
         p_retry_delay_seconds: 300,
       });
     } catch {
-      // Never blindly mark as fresh unsent on finalization error
+      // Never reset claim to unsent if outcome is uncertain or failed
     }
 
     await recordOperationalSecurityEvent(supabaseAdmin, {

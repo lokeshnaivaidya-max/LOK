@@ -7,7 +7,7 @@
 > **Important Security Boundaries**
 > - Never store Gmail App Passwords, SMTP credentials, `SUPABASE_SERVICE_ROLE_KEY`, `LOK_OTP_HMAC_SECRET`, or `LOK_EMAIL_INTERNAL_SECRET` in frontend code, public `VITE_*` variables, Git history, or client logs.
 > - Email delivery and OTP verification **never** decrypt vault items by themselves (`AES-256-GCM` decryption strictly requires your local vault passphrase, your offline Personal Recovery Key, or an exported `.lok-backup.json` file).
-> - Live email sending and server-side OTP verification require setting the server-side secrets below in **Vercel** and applying the SQL migrations (`20260102000001`, `20260102000002`, `20260102000003`, `20260103000001`, and `20260104000001`) in **Supabase**.
+> - Live email sending and server-side OTP verification require setting the server-side secrets below in **Vercel** and applying the SQL migrations (`20260101000001` through `20260104000001`) in **Supabase**.
 
 ---
 
@@ -16,7 +16,7 @@
 All custom LOK emails built by `src/lib/email/templates.ts` and dispatched via `api/send-email.ts`, `api/otp-request.ts`, `api/recovery-complete.ts`, and `api/delete-account.ts` embed `public/brand/logo.png` using a Nodemailer inline CID attachment (`cid:lok-official-logo@lok`) with Vercel `includeFiles` configured in `vercel.json`.
 
 Consistent branded templates cover:
-- `welcome` (`docs/email-templates/welcome.html`) — automatically triggered after verified new-user authentication and atomically deduplicated one-time dispatch per user via `claim_welcome_email_delivery` and `finalize_welcome_email_delivery`
+- `welcome` (`docs/email-templates/welcome.html`) — automatically triggered after first-time verified registration and atomically deduplicated one-time dispatch per user via `claim_welcome_email_delivery` and `finalize_welcome_email_delivery`
 - `recovery_otp` (`docs/email-templates/verification-otp.html`) — generated strictly server-side by `/api/otp-request` using `crypto.randomInt` + HMAC-SHA256 challenge storage
 - `security_alert` (`docs/email-templates/security-notification.html`) — generated from `SERVER_SECURITY_EVENT_CATALOG` (browser callers select catalog event keys only, never arbitrary bodies)
 - `new_device` (`docs/email-templates/new-device.html`)

@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Loader2 } from 'lucide-react';
 import { getSupabaseClient, isSupabaseConfigured } from '../../lib/supabase/client';
-import { dispatchClientSecurityEmail } from '../../lib/supabase/sessionManager';
+import { maybeDispatchWelcomeEmail } from '../../lib/supabase/sessionManager';
 import { fetchVaultConfig } from '../../lib/supabase/vaultSync';
 import { LokBrandLogo } from '../branding/LokBrandMark';
 import { ErrorView } from '../errors/ErrorPage';
@@ -59,8 +59,8 @@ export const AuthCallbackPage: React.FC<AuthCallbackPageProps> = ({ onNavigate }
         const config = await fetchVaultConfig(session.user.id);
         if (!active) return;
 
-        if (!config && session.user.email_confirmed_at && session.access_token) {
-          void dispatchClientSecurityEmail(session.access_token, { template: 'welcome' });
+        if (!config) {
+          maybeDispatchWelcomeEmail(session);
         }
 
         window.history.replaceState({}, '', '/auth/callback');

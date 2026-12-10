@@ -54,6 +54,23 @@ function main() {
   const bingVerify = (process.env.VITE_BING_SITE_VERIFICATION || '').trim();
   const fallbackDate = new Date().toISOString().slice(0, 10);
 
+  const assetsDir = path.join(DIST_DIR, 'assets');
+  const preloadFontUrls: string[] = [];
+  if (fs.existsSync(assetsDir)) {
+    const assetFiles = fs.readdirSync(assetsDir);
+    const desiredFontPatterns = [
+      /^instrument-serif-latin-400-normal-.*\.woff2$/,
+      /^inter-latin-400-normal-.*\.woff2$/,
+      /^inter-latin-500-normal-.*\.woff2$/,
+    ];
+    for (const pattern of desiredFontPatterns) {
+      const match = assetFiles.find((file) => pattern.test(file));
+      if (match) {
+        preloadFontUrls.push(`/assets/${match}`);
+      }
+    }
+  }
+
   // 1. Prerender all public indexable routes
   const lastmodMap: Partial<Record<PublicIndexableRoute, string>> = {};
   for (const route of PUBLIC_INDEXABLE_ROUTES) {
@@ -64,6 +81,7 @@ function main() {
       bingSiteVerification: bingVerify,
       forceNoIndex: isPreviewDeployment,
       bodyHtml: renderPublicRouteBodyHtml(route),
+      preloadFontUrls,
     });
 
     const outPath =

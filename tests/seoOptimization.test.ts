@@ -177,3 +177,17 @@ test('vercel.json preserves CSP, avoids soft-404 catch-all, and sets noindex hea
   assert.ok(fs.existsSync(path.resolve(process.cwd(), 'public/brand/og-lok.png')));
   assert.ok(fs.existsSync(path.resolve(process.cwd(), 'public/manifest.webmanifest')));
 });
+
+test('initial HTML and prerendered public routes use theme CSS custom properties before hydration', () => {
+  const indexHtml = fs.readFileSync(path.resolve(process.cwd(), 'index.html'), 'utf8');
+  const styleIdx = indexHtml.indexOf('html.dark');
+  const themeInitIdx = indexHtml.indexOf('/theme-init.js');
+  assert.ok(styleIdx > -1 && themeInitIdx > styleIdx, 'Inline critical theme tokens must precede theme-init.js');
+  assert.match(indexHtml, /--lok-paper:\s*#060606/);
+
+  for (const route of PUBLIC_INDEXABLE_ROUTES) {
+    const html = renderPublicRouteBodyHtml(route);
+    assert.match(html, /var\(--lok-paper/, `Route ${route} should use --lok-paper token`);
+    assert.match(html, /var\(--lok-ink/, `Route ${route} should use --lok-ink token`);
+  }
+});

@@ -168,38 +168,42 @@ export function generateLlmsTxt(): string {
   ].join('\n');
 }
 
-function renderSharedPublicHeaderHtml(): string {
+function renderSharedPublicHeaderHtml(minimal = false): string {
   return `
-  <header style="max-width:72rem;margin:0 auto;padding:1.75rem 1.5rem 1rem;display:flex;align-items:center;justify-content:space-between;">
-    <a href="/" style="display:inline-flex;align-items:center;gap:0.75rem;text-decoration:none;color:#171D30;font-weight:600;">
-      <img src="/brand/logo.png" alt="LOK — Lock. Organize. Keep." width="36" height="36" style="border-radius:0.5rem;border:1px solid rgba(23,29,48,0.1);background:#fff;" />
+  <header style="max-width:72rem;margin:0 auto;padding:1.75rem 1.5rem 0;display:flex;align-items:center;justify-content:space-between;">
+    <a href="/" style="display:inline-flex;align-items:center;gap:0.65rem;text-decoration:none;color:var(--lok-ink,#171D30);font-weight:600;letter-spacing:-0.01em;">
+      <img src="/brand/logo.png" alt="LOK — Lock. Organize. Keep." width="32" height="32" style="border-radius:0.5rem;border:1px solid var(--lok-border,rgba(23,29,48,0.1));background:#fff;" />
       <span>LOK</span>
     </a>
-    <nav aria-label="Primary" style="display:flex;gap:1.25rem;font-size:0.875rem;">
-      <a href="/security" style="color:#304DA8;text-decoration:none;">Security</a>
-      <a href="/help" style="color:#304DA8;text-decoration:none;">Help</a>
-      <a href="/privacy" style="color:#304DA8;text-decoration:none;">Privacy</a>
-      <a href="/contact" style="color:#304DA8;text-decoration:none;">Contact</a>
-      <a href="/auth" style="color:#18213B;font-weight:600;text-decoration:none;">Open vault</a>
+    <nav aria-label="Primary" style="display:flex;align-items:center;gap:1.25rem;font-size:0.75rem;">
+      ${
+        minimal
+          ? ''
+          : `<a href="/security" style="color:var(--lok-cobalt,#304DA8);text-decoration:none;">Security</a>
+      <a href="/help" style="color:var(--lok-cobalt,#304DA8);text-decoration:none;">Help</a>
+      <a href="/privacy" style="color:var(--lok-cobalt,#304DA8);text-decoration:none;">Privacy</a>
+      <a href="/contact" style="color:var(--lok-cobalt,#304DA8);text-decoration:none;">Contact</a>`
+      }
+      <a href="/auth" style="color:var(--lok-ink,#171D30);font-weight:500;text-decoration:none;">Open vault</a>
     </nav>
   </header>`;
 }
 
 function renderSharedPublicFooterHtml(): string {
   return `
-  <footer style="border-top:1px solid rgba(23,29,48,0.1);max-width:72rem;margin:3rem auto 0;padding:2rem 1.5rem 3rem;font-size:0.875rem;color:#5E657A;">
-    <p style="margin-bottom:1rem;color:#171D30;font-weight:500;">LOK — Lock. Organize. Keep.</p>
+  <footer style="border-top:1px solid var(--lok-border,rgba(23,29,48,0.1));max-width:72rem;margin:3rem auto 0;padding:2rem 1.5rem 3rem;font-size:0.875rem;color:var(--lok-muted,#5E657A);">
+    <p style="margin-bottom:1rem;color:var(--lok-ink,#171D30);font-weight:500;">LOK — Lock. Organize. Keep.</p>
     <nav aria-label="Footer navigation" style="display:flex;flex-wrap:wrap;gap:1rem 1.5rem;margin-bottom:1rem;">
-      <a href="/security" style="color:#304DA8;">Security</a>
-      <a href="/help" style="color:#304DA8;">Help and support</a>
-      <a href="/terms" style="color:#304DA8;">Terms of Use</a>
-      <a href="/privacy" style="color:#304DA8;">Privacy Policy</a>
-      <a href="/cookies" style="color:#304DA8;">Cookie Policy</a>
-      <a href="/disclaimer" style="color:#304DA8;">Disclaimer</a>
-      <a href="/acceptable-use" style="color:#304DA8;">Acceptable Use Policy</a>
-      <a href="/copyright" style="color:#304DA8;">Copyright &amp; IP</a>
-      <a href="/contact" style="color:#304DA8;">Contact</a>
-      <a href="mailto:${OFFICIAL_EMAIL}" style="color:#171D30;">${OFFICIAL_EMAIL}</a>
+      <a href="/security" style="color:var(--lok-cobalt,#304DA8);">Security</a>
+      <a href="/help" style="color:var(--lok-cobalt,#304DA8);">Help and support</a>
+      <a href="/terms" style="color:var(--lok-cobalt,#304DA8);">Terms of Use</a>
+      <a href="/privacy" style="color:var(--lok-cobalt,#304DA8);">Privacy Policy</a>
+      <a href="/cookies" style="color:var(--lok-cobalt,#304DA8);">Cookie Policy</a>
+      <a href="/disclaimer" style="color:var(--lok-cobalt,#304DA8);">Disclaimer</a>
+      <a href="/acceptable-use" style="color:var(--lok-cobalt,#304DA8);">Acceptable Use Policy</a>
+      <a href="/copyright" style="color:var(--lok-cobalt,#304DA8);">Copyright &amp; IP</a>
+      <a href="/contact" style="color:var(--lok-cobalt,#304DA8);">Contact</a>
+      <a href="mailto:${OFFICIAL_EMAIL}" style="color:var(--lok-ink,#171D30);">${OFFICIAL_EMAIL}</a>
     </nav>
     <p>© 2026 LOK. All rights reserved. Third-party names and trademarks belong to their respective owners.</p>
   </footer>`;
@@ -209,7 +213,7 @@ function renderLegalDocHtml(doc: LegalDocumentSpec): string {
   const sectionsHtml = doc.sections
     .map(
       (sec) => `
-      <section id="${escapeHtml(sec.id)}" style="padding:1.25rem 0;border-bottom:1px solid rgba(23,29,48,0.1);">
+      <section id="${escapeHtml(sec.id)}" style="padding:1.25rem 0;border-bottom:1px solid var(--lok-border,rgba(23,29,48,0.1));">
         <h2>${escapeHtml(sec.number)}. ${escapeHtml(sec.title)}</h2>
         ${sec.paragraphs.map((p) => `<p>${escapeHtml(p)}</p>`).join('\n')}
       </section>`
@@ -217,16 +221,16 @@ function renderLegalDocHtml(doc: LegalDocumentSpec): string {
     .join('\n');
 
   return `
-  <div style="background:#F6F7FA;color:#171D30;font-family:Inter,system-ui,sans-serif;line-height:1.65;">
-    ${renderSharedPublicHeaderHtml()}
+  <div style="min-height:100vh;background:var(--lok-paper,#F6F7FA);color:var(--lok-ink,#171D30);font-family:Inter,system-ui,sans-serif;line-height:1.65;">
+    ${renderSharedPublicHeaderHtml(false)}
     <main style="max-width:52rem;margin:0 auto;padding:2rem 1.5rem;">
       <article>
-        <p style="font-size:0.75rem;letter-spacing:0.12em;text-transform:uppercase;color:#304DA8;">${escapeHtml(doc.kicker)}</p>
+        <p style="font-size:0.75rem;letter-spacing:0.12em;text-transform:uppercase;color:var(--lok-cobalt,#304DA8);">${escapeHtml(doc.kicker)}</p>
         <h1 style="font-size:2.25rem;line-height:1.1;margin:0.5rem 0 1rem;">${escapeHtml(doc.title)}</h1>
-        <p style="color:#5E657A;">${escapeHtml(doc.subtitle)}</p>
-        <p style="font-size:0.875rem;color:#5E657A;">Effective: ${escapeHtml(doc.effectiveDate)} · Last updated: ${escapeHtml(doc.lastUpdated)}</p>
+        <p style="color:var(--lok-muted,#5E657A);">${escapeHtml(doc.subtitle)}</p>
+        <p style="font-size:0.875rem;color:var(--lok-muted,#5E657A);">Effective: ${escapeHtml(doc.effectiveDate)} · Last updated: ${escapeHtml(doc.lastUpdated)}</p>
         ${sectionsHtml}
-        <p style="margin-top:1.5rem;font-size:0.875rem;color:#5E657A;">${escapeHtml(doc.legalReviewNote)}</p>
+        <p style="margin-top:1.5rem;font-size:0.875rem;color:var(--lok-muted,#5E657A);">${escapeHtml(doc.legalReviewNote)}</p>
       </article>
     </main>
     ${renderSharedPublicFooterHtml()}
@@ -236,30 +240,35 @@ function renderLegalDocHtml(doc: LegalDocumentSpec): string {
 export function renderPublicRouteBodyHtml(route: PublicIndexableRoute): string {
   if (route === '/') {
     return `
-  <div style="background:#F6F7FA;color:#171D30;font-family:Inter,system-ui,sans-serif;line-height:1.65;">
-    ${renderSharedPublicHeaderHtml()}
-    <main style="max-width:64rem;margin:0 auto;padding:2rem 1.5rem;">
-      <section>
-        <p style="font-size:0.75rem;letter-spacing:0.14em;text-transform:uppercase;color:#5E657A;">Your personal password manager</p>
-        <h1 style="font-size:3rem;line-height:1.02;margin:0.5rem 0 1rem;">Lock. Organize. Keep.</h1>
-        <p>One quiet place for every password, private note, API key, and recovery code—protected on your device before it ever syncs.</p>
-        <p><a href="/auth" style="color:#304DA8;font-weight:600;">Open your vault</a> · <a href="/help" style="color:#304DA8;">Read Help Center</a></p>
+  <div style="min-height:100vh;background:var(--lok-paper,#F6F7FA);color:var(--lok-ink,#171D30);font-family:Inter,system-ui,sans-serif;line-height:1.65;">
+    ${renderSharedPublicHeaderHtml(true)}
+    <main style="max-width:72rem;margin:0 auto;padding:0 1.5rem;">
+      <section style="min-height:max(540px,78vh);display:flex;align-items:center;padding:2.5rem 0 3.5rem;">
+        <div style="max-width:34rem;">
+          <p style="font-size:0.6875rem;font-weight:500;letter-spacing:0.16em;text-transform:uppercase;color:var(--lok-muted,#5E657A);margin:0 0 1.25rem;">Your personal password manager</p>
+          <h1 style="font-family:'Instrument Serif',Georgia,serif;font-weight:400;font-size:clamp(3.25rem,5.5vw,5.25rem);line-height:0.95;letter-spacing:-0.02em;margin:0 0 1.5rem;color:var(--lok-ink,#171D30);">Lock.<br/>Organize.<br/><em style="font-style:italic;color:var(--lok-cobalt,#304DA8);">Keep.</em></h1>
+          <p style="font-size:0.9375rem;line-height:1.62;color:var(--lok-muted,#5E657A);margin:0 0 1.75rem;max-width:28rem;">One quiet place for every password, private note, API key, and recovery code—protected on your device before it ever syncs.</p>
+          <div style="display:flex;flex-wrap:wrap;align-items:center;gap:1.25rem;">
+            <a href="/auth" style="display:inline-flex;align-items:center;gap:0.5rem;border-radius:0.5rem;background:var(--lok-navy,#18213B);color:var(--lok-paper,#F6F7FA);padding:0.75rem 1.25rem;font-size:0.8125rem;font-weight:500;text-decoration:none;">Open your vault</a>
+            <a href="/help" style="font-size:0.8125rem;font-weight:500;color:var(--lok-cobalt,#304DA8);text-decoration:none;">Read Help Center</a>
+          </div>
+        </div>
       </section>
-      <section style="margin-top:2.5rem;">
+      <section style="margin-top:3rem;max-width:56rem;">
         <h2>Your secrets stay yours.</h2>
-        <p>Your private information is encrypted on your device before it is synchronized. Only you can unlock your vault with your personal passphrase. <a href="/security" style="color:#304DA8;">Learn about security</a></p>
+        <p style="color:var(--lok-muted,#5E657A);">Your private information is encrypted on your device before it is synchronized. Only you can unlock your vault with your personal passphrase. <a href="/security" style="color:var(--lok-cobalt,#304DA8);">Learn about security</a></p>
       </section>
-      <section style="margin-top:2rem;">
+      <section style="margin-top:2rem;max-width:56rem;">
         <h2>A little less chaos.</h2>
-        <p>Work accounts, banking logins, Wi-Fi passwords, and private notes settle cleanly into your personal collections.</p>
+        <p style="color:var(--lok-muted,#5E657A);">Work accounts, banking logins, Wi-Fi passwords, and private notes settle cleanly into your personal collections.</p>
       </section>
-      <section style="margin-top:2rem;">
+      <section style="margin-top:2rem;max-width:56rem;">
         <h2>Find it. Just like that.</h2>
-        <p>Use Cmd/Ctrl+K inside your unlocked vault to pull up the right login, bank account, or Wi-Fi password in an instant, generate strong passwords, check password health, and keep personal backups.</p>
+        <p style="color:var(--lok-muted,#5E657A);">Use Cmd/Ctrl+K inside your unlocked vault to pull up the right login, bank account, or Wi-Fi password in an instant, generate strong passwords, check password health, and keep personal backups.</p>
       </section>
-      <section style="margin-top:2rem;">
+      <section style="margin-top:2rem;max-width:56rem;">
         <h2>Your vault. Your key.</h2>
-        <ol>
+        <ol style="color:var(--lok-muted,#5E657A);">
           <li><strong>01 — Sign in:</strong> Continue securely with Google or GitHub.</li>
           <li><strong>02 — Unlock your vault:</strong> Your personal passphrase keeps your vault protected.</li>
           <li><strong>03 — Access anywhere:</strong> Your encrypted information stays synchronized across your devices.</li>
@@ -272,18 +281,18 @@ export function renderPublicRouteBodyHtml(route: PublicIndexableRoute): string {
 
   if (route === '/security') {
     return `
-  <div style="background:#F6F7FA;color:#171D30;font-family:Inter,system-ui,sans-serif;line-height:1.65;">
-    ${renderSharedPublicHeaderHtml()}
+  <div style="min-height:100vh;background:var(--lok-paper,#F6F7FA);color:var(--lok-ink,#171D30);font-family:Inter,system-ui,sans-serif;line-height:1.65;">
+    ${renderSharedPublicHeaderHtml(false)}
     <main style="max-width:52rem;margin:0 auto;padding:2rem 1.5rem;">
       <article>
-        <p style="font-size:0.75rem;letter-spacing:0.12em;text-transform:uppercase;color:#304DA8;">SECURITY &amp; PRIVACY</p>
+        <p style="font-size:0.75rem;letter-spacing:0.12em;text-transform:uppercase;color:var(--lok-cobalt,#304DA8);">SECURITY &amp; PRIVACY</p>
         <h1>Your privacy comes first.</h1>
         <p>Your passwords and private information are protected on your device before they are synchronized. Your vault stays under your control.</p>
         <section><h2>01. Protected on your device first</h2><p>Before any login, card detail, or private note leaves your browser, it is locked on your device using your personal vault passphrase. Neither LOK nor anyone else can read your saved entries—only you hold the key to unlock them.</p></section>
         <section><h2>02. Your passphrase and Personal Recovery Kit</h2><p>Your personal passphrase protects access to your vault. During setup, you can also create an offline Personal Recovery Kit so you can regain access to your account safely if you ever forget your passphrase—keep your printed or saved kit in a safe place.</p></section>
         <section><h2>03. Account separation and extra sign-in protection</h2><p>Your vault is strictly tied to your verified Google or GitHub account so only your signed-in account can access your synced records. For added peace of mind, you can turn on two-factor authentication with an authenticator app and sign out other devices anytime.</p></section>
         <section><h2>04. Private imports and exposed password checks</h2><p>Service icons, search, and password imports from other browsers or managers happen directly inside your browser without uploading readable files. When you run an optional exposed password check, your actual passwords are never shared.</p></section>
-        <section><h2>05. Report a security concern</h2><p>If you notice a potential security issue, notify us privately at <a href="mailto:${OFFICIAL_EMAIL}">${OFFICIAL_EMAIL}</a> with clear steps to reproduce it. Please do not test against other people's accounts and never share passwords, verification codes, recovery keys, or passphrases.</p></section>
+        <section><h2>05. Report a security concern</h2><p>If you notice a potential security issue, notify us privately at <a href="mailto:${OFFICIAL_EMAIL}" style="color:var(--lok-cobalt,#304DA8);">${OFFICIAL_EMAIL}</a> with clear steps to reproduce it. Please do not test against other people's accounts and never share passwords, verification codes, recovery keys, or passphrases.</p></section>
       </article>
     </main>
     ${renderSharedPublicFooterHtml()}
@@ -293,17 +302,17 @@ export function renderPublicRouteBodyHtml(route: PublicIndexableRoute): string {
   if (route === '/help') {
     const qaHtml = HELP_QA_ITEMS.map(
       (item) => `
-      <section id="${escapeHtml(item.id)}" style="padding:1.25rem 0;border-bottom:1px solid rgba(23,29,48,0.1);">
+      <section id="${escapeHtml(item.id)}" style="padding:1.25rem 0;border-bottom:1px solid var(--lok-border,rgba(23,29,48,0.1));">
         <h2>${escapeHtml(item.number)}. ${escapeHtml(item.question)}</h2>
         <p>${escapeHtml(item.answer)}</p>
       </section>`
     ).join('\n');
     return `
-  <div style="background:#F6F7FA;color:#171D30;font-family:Inter,system-ui,sans-serif;line-height:1.65;">
-    ${renderSharedPublicHeaderHtml()}
+  <div style="min-height:100vh;background:var(--lok-paper,#F6F7FA);color:var(--lok-ink,#171D30);font-family:Inter,system-ui,sans-serif;line-height:1.65;">
+    ${renderSharedPublicHeaderHtml(false)}
     <main style="max-width:52rem;margin:0 auto;padding:2rem 1.5rem;">
       <article>
-        <p style="font-size:0.75rem;letter-spacing:0.12em;text-transform:uppercase;color:#304DA8;">HELP CENTER &amp; ANSWERS</p>
+        <p style="font-size:0.75rem;letter-spacing:0.12em;text-transform:uppercase;color:var(--lok-cobalt,#304DA8);">HELP CENTER &amp; ANSWERS</p>
         <h1>Clear answers on how LOK works.</h1>
         <p>Clear answers covering how LOK protects your data on your device, Google and GitHub sign-in, syncing across devices, encrypted backups, and passphrase recovery limits for LOK — Lock. Organize. Keep.</p>
         ${qaHtml}
@@ -321,11 +330,11 @@ export function renderPublicRouteBodyHtml(route: PublicIndexableRoute): string {
 
   if (route === '/cookies') {
     return `
-  <div style="background:#F6F7FA;color:#171D30;font-family:Inter,system-ui,sans-serif;line-height:1.65;">
-    ${renderSharedPublicHeaderHtml()}
+  <div style="min-height:100vh;background:var(--lok-paper,#F6F7FA);color:var(--lok-ink,#171D30);font-family:Inter,system-ui,sans-serif;line-height:1.65;">
+    ${renderSharedPublicHeaderHtml(false)}
     <main style="max-width:52rem;margin:0 auto;padding:2rem 1.5rem;">
       <article>
-        <p style="font-size:0.75rem;letter-spacing:0.12em;text-transform:uppercase;color:#304DA8;">COOKIE POLICY &amp; BROWSER STORAGE</p>
+        <p style="font-size:0.75rem;letter-spacing:0.12em;text-transform:uppercase;color:var(--lok-cobalt,#304DA8);">COOKIE POLICY &amp; BROWSER STORAGE</p>
         <h1>Transparent browser storage.</h1>
         <p>LOK runs no third-party analytics tools, behavioral trackers, or advertising cookies. Browser storage is used only to keep you signed in, remember your light or dark appearance choice, and save your privacy preferences.</p>
       </article>
@@ -336,14 +345,14 @@ export function renderPublicRouteBodyHtml(route: PublicIndexableRoute): string {
 
   // /contact
   return `
-  <div style="background:#F6F7FA;color:#171D30;font-family:Inter,system-ui,sans-serif;line-height:1.65;">
-    ${renderSharedPublicHeaderHtml()}
+  <div style="min-height:100vh;background:var(--lok-paper,#F6F7FA);color:var(--lok-ink,#171D30);font-family:Inter,system-ui,sans-serif;line-height:1.65;">
+    ${renderSharedPublicHeaderHtml(false)}
     <main style="max-width:52rem;margin:0 auto;padding:2rem 1.5rem;">
       <article>
-        <p style="font-size:0.75rem;letter-spacing:0.12em;text-transform:uppercase;color:#304DA8;">SUPPORT &amp; CONTACT</p>
+        <p style="font-size:0.75rem;letter-spacing:0.12em;text-transform:uppercase;color:var(--lok-cobalt,#304DA8);">SUPPORT &amp; CONTACT</p>
         <h1>Reach the LOK team directly.</h1>
-        <p>Official Support &amp; Transactional Address: <a href="mailto:${OFFICIAL_EMAIL}">${OFFICIAL_EMAIL}</a></p>
-        <section id="security-report"><h2>Report a security vulnerability</h2><p>Send clear reproduction details privately to <a href="mailto:${OFFICIAL_EMAIL}">${OFFICIAL_EMAIL}</a>. Do not run automated scanners or access other users' data.</p></section>
+        <p>Official Support &amp; Transactional Address: <a href="mailto:${OFFICIAL_EMAIL}" style="color:var(--lok-cobalt,#304DA8);">${OFFICIAL_EMAIL}</a></p>
+        <section id="security-report"><h2>Report a security vulnerability</h2><p>Send clear reproduction details privately to <a href="mailto:${OFFICIAL_EMAIL}" style="color:var(--lok-cobalt,#304DA8);">${OFFICIAL_EMAIL}</a>. Do not run automated scanners or access other users' data.</p></section>
         <section><h2>Never share secrets in support emails</h2><p>Never include passwords, API keys, OTPs, your vault passphrase, or recovery codes when emailing support. LOK support cannot recover a forgotten vault passphrase or inspect encrypted records.</p></section>
       </article>
     </main>
@@ -353,11 +362,11 @@ export function renderPublicRouteBodyHtml(route: PublicIndexableRoute): string {
 
 export function renderNotFoundBodyHtml(): string {
   return `
-  <div style="background:#F6F7FA;color:#171D30;font-family:Inter,system-ui,sans-serif;line-height:1.65;padding:3rem 1.5rem;max-width:44rem;margin:0 auto;">
-    <p style="font-size:0.75rem;letter-spacing:0.12em;text-transform:uppercase;color:#304DA8;">PAGE NOT FOUND</p>
+  <div style="min-height:100vh;background:var(--lok-paper,#F6F7FA);color:var(--lok-ink,#171D30);font-family:Inter,system-ui,sans-serif;line-height:1.65;padding:3rem 1.5rem;max-width:44rem;margin:0 auto;">
+    <p style="font-size:0.75rem;letter-spacing:0.12em;text-transform:uppercase;color:var(--lok-cobalt,#304DA8);">PAGE NOT FOUND</p>
     <h1>404 — This page wandered off the notebook.</h1>
     <p>The address you requested does not match a known LOK page. Your encrypted vault and account data remain untouched.</p>
-    <p><a href="/" style="color:#304DA8;">Return home</a> · <a href="/help" style="color:#304DA8;">Help Center</a></p>
+    <p><a href="/" style="color:var(--lok-cobalt,#304DA8);">Return home</a> · <a href="/help" style="color:var(--lok-cobalt,#304DA8);">Help Center</a></p>
   </div>`;
 }
 
@@ -366,6 +375,7 @@ export interface PrerenderHtmlOptions {
   bingSiteVerification?: string;
   forceNoIndex?: boolean;
   bodyHtml?: string;
+  preloadFontUrls?: string[];
 }
 
 export function injectRouteMetadataIntoHtml(
@@ -376,6 +386,10 @@ export function injectRouteMetadataIntoHtml(
   const forceNoIndex = Boolean(options.forceNoIndex);
   const spec = getRouteSeoMetadata(route, forceNoIndex);
   const jsonLd = forceNoIndex ? null : buildStructuredDataGraph(route);
+
+  const fontPreloads = (options.preloadFontUrls || []).map(
+    (href) => `<link rel="preload" href="${escapeHtml(href)}" as="font" type="font/woff2" crossorigin />`
+  );
 
   const headTags = [
     `<title>${escapeHtml(spec.title)}</title>`,
@@ -399,6 +413,7 @@ export function injectRouteMetadataIntoHtml(
     `<meta name="twitter:description" content="${escapeHtml(spec.description)}" />`,
     `<meta name="twitter:image" content="${escapeHtml(OG_IMAGE_URL)}" />`,
     `<meta name="twitter:image:alt" content="${escapeHtml(spec.ogImageAlt)}" />`,
+    ...fontPreloads,
     options.googleSiteVerification
       ? `<meta name="google-site-verification" content="${escapeHtml(options.googleSiteVerification)}" />`
       : '',

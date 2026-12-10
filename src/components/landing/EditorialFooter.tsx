@@ -3,6 +3,7 @@ import { LokBrandLogo } from '../branding/LokBrandMark';
 import {
   clamp,
   computeHiddenFooterFrame,
+  computeStandaloneFooterFrame,
   type HiddenFooterFrame,
 } from './hiddenFooterMotion';
 
@@ -40,7 +41,7 @@ export const applyFooterVisualFrame = (
   }
 
   if (legal) {
-    legal.style.transform = `translate3d(0, ${(frame.navigationOffset * 0.52).toFixed(
+    legal.style.transform = `translate3d(0, ${(frame.navigationOffset * 0.48).toFixed(
       3
     )}px, 0)`;
   }
@@ -50,8 +51,21 @@ export const applyFooterVisualFrame = (
   }
 
   if (clipRect) {
-    const fillHeight = 190 * frame.ink;
-    clipRect.setAttribute('y', (190 - fillHeight).toFixed(2));
+    let top = 2;
+    let bottom = 186;
+    try {
+      const bbox = outlineText?.getBBox();
+      if (bbox && bbox.height > 20) {
+        top = bbox.y - 3;
+        bottom = bbox.y + bbox.height + 3;
+      }
+    } catch {
+      // Fallback bounds when SVG is not measurable yet
+    }
+    const span = bottom - top;
+    const fillHeight = span * frame.ink;
+    const fillY = bottom - fillHeight;
+    clipRect.setAttribute('y', fillY.toFixed(2));
     clipRect.setAttribute('height', Math.max(0, fillHeight).toFixed(2));
   }
 };
@@ -79,10 +93,8 @@ export const EditorialFooter: React.FC<EditorialFooterProps> = ({
   const outlineTextRef = useRef<SVGTextElement>(null);
   const clipRectRef = useRef<SVGRectElement>(null);
   const progressRef = useRef(0);
-
   const [reducedMotion, setReducedMotion] = useState(false);
-  const [compactWidth, setCompactWidth] = useState(false);
-
+  const [canStick, setCanStick] = useState(true);
   const rawClipId = useId();
   const clipId = `lok-footer-ink-${rawClipId.replace(/[^a-zA-Z0-9_-]/g, '')}`;
   const year = new Date().getFullYear();
@@ -95,15 +107,16 @@ export const EditorialFooter: React.FC<EditorialFooterProps> = ({
       const reduce = mediaQuery.matches;
       setReducedMotion((prev) => (prev === reduce ? prev : reduce));
 
-      const isCompact = window.innerWidth < 640;
-      setCompactWidth((prev) => (prev === isCompact ? prev : isCompact));
-
+      const footerEl = footerRef.current;
+      if (footerEl) {
+        const fitsViewport = footerEl.offsetHeight <= window.innerHeight - 8;
+        setCanStick((prev) => (prev === fitsViewport ? prev : fitsViewport));
+      }
     };
 
     evaluateFit();
     mediaQuery.addEventListener?.('change', evaluateFit);
     window.addEventListener('resize', evaluateFit, { passive: true });
-
     const resizeObserver =
       typeof ResizeObserver !== 'undefined' ? new ResizeObserver(evaluateFit) : null;
     resizeObserver?.observe(footerRef.current);
@@ -138,8 +151,12 @@ export const EditorialFooter: React.FC<EditorialFooterProps> = ({
 
     if (reducedMotion) {
       progressRef.current = 1;
+      footerRef.current.dataset.footerProgress = '1.000';
+      footerRef.current.dataset.footerInk = '1.000';
       footerRef.current.style.pointerEvents = 'auto';
-      if (foregroundRef?.current) foregroundRef.current.style.transform = 'translate3d(0, 0, 0)';
+      if (foregroundRef?.current) {
+        foregroundRef.current.style.transform = 'none';
+      }
       applyFooterVisualFrame(currentHandles(), computeHiddenFooterFrame(1));
       return;
     }
@@ -152,29 +169,40 @@ export const EditorialFooter: React.FC<EditorialFooterProps> = ({
       const footerEl = footerRef.current;
       if (!anchorEl || !footerEl) return;
 
-      const docEl = document.documentElement;
-      const scrollable = docEl.scrollHeight - window.innerHeight;
+      const footerHeight = Math.max(1, footerEl.offsetHeight);
+      const scrollable = document.documentElement.scrollHeight - window.innerHeight;
       let rawProgress = 1;
 
       if (scrollable > 4) {
         const anchorTop = anchorEl.getBoundingClientRect().top;
-        // The natural-scroll travel equals the footer's own height:
-        // at the document end the footer is fully exposed at every viewport size.
-        const referenceTravel = Math.max(1, footerEl.offsetHeight);
-        rawProgress = clamp((window.innerHeight - anchorTop) / referenceTravel);
+        rawProgress = clamp((window.innerHeight - anchorTop) / footerHeight);
       }
 
-      const frame = computeHiddenFooterFrame(rawProgress);
+      const isForegroundScene = Boolean(foregroundRef?.current) && canStick;
+      const frame = isForegroundScene
+        ? computeHiddenFooterFrame(rawProgress)
+        : computeStandaloneFooterFrame(rawProgress);
+
       progressRef.current = frame.progress;
       footerEl.dataset.footerProgress = frame.progress.toFixed(3);
       footerEl.dataset.footerInk = frame.ink.toFixed(3);
-      footerEl.style.pointerEvents = frame.progress > 0.08 ? 'auto' : 'none';
+      footerEl.style.pointerEvents =
+        !canStick || frame.progress > 0.08 ? 'auto' : 'none';
+
       const foreground = foregroundRef?.current;
       if (foreground) {
-        const travel = footerEl.offsetHeight;
-        foreground.style.transform = `translate3d(0, ${(-travel * frame.revealProgress).toFixed(2)}px, 0)`;
-        foreground.style.willChange = 'transform';
+        if (canStick) {
+          // Keeps foreground bottom flush above the revealed footer without any vertical gap:
+          // anchorTop already decreases by progress * footerHeight, so translating by
+          // -(revealProgress - progress) * footerHeight moves visualBottom to V - footerHeight * revealProgress
+          // and smoothly relaxes back to 0px at maxScroll.
+          const liftPx = -footerHeight * Math.max(0, frame.revealProgress - frame.progress);
+          foreground.style.transform = `translate3d(0, ${liftPx.toFixed(2)}px, 0)`;
+        } else {
+          foreground.style.transform = 'none';
+        }
       }
+
       applyFooterVisualFrame(currentHandles(), frame);
     };
 
@@ -198,11 +226,11 @@ export const EditorialFooter: React.FC<EditorialFooterProps> = ({
       window.removeEventListener('resize', scheduleSync);
       resizeObserver?.disconnect();
     };
-  }, [reducedMotion, compactWidth, foregroundRef]);
+  }, [reducedMotion, canStick, foregroundRef]);
 
   const handleFooterFocusCapture = () => {
-    if (reducedMotion || typeof window === 'undefined') return;
-    if (progressRef.current < 0.88) {
+    if (reducedMotion || !canStick || typeof window === 'undefined') return;
+    if (progressRef.current < 0.85) {
       const maxScroll = document.documentElement.scrollHeight - window.innerHeight;
       window.scrollTo({ top: maxScroll, behavior: 'smooth' });
     }
@@ -231,16 +259,15 @@ export const EditorialFooter: React.FC<EditorialFooterProps> = ({
         data-hidden-footer="true"
         onFocusCapture={handleFooterFocusCapture}
         className={`${
-          !reducedMotion ? 'sticky bottom-0' : 'relative'
+          !reducedMotion && canStick ? 'sticky bottom-0' : 'relative'
         } z-10 w-full bg-[#F6F7FA] dark:bg-[#060606] text-[#171D30] dark:text-[#F4F4F5] border-t border-[#171D30]/12 dark:border-white/12 overflow-hidden`}
       >
         <div
           ref={stageRef}
-          className="footer-depth-stage origin-bottom will-change-transform mx-auto w-full max-w-[1440px] px-5 pt-3.5 pb-1.5 sm:px-8 sm:pt-3 sm:pb-2 lg:px-10"
+          className="footer-depth-stage origin-bottom will-change-transform mx-auto w-full max-w-[1440px] px-5 pt-3.5 pb-1.5 sm:px-8 sm:pt-3.5 sm:pb-2 lg:px-10"
         >
-          {/* Compact Top Columns */}
+          {/* Compact Top Brand & Navigation Columns */}
           <div className="grid grid-cols-1 gap-3.5 pb-2.5 border-b border-[#171D30]/12 dark:border-white/12 sm:gap-5 sm:pb-3 lg:grid-cols-12">
-            {/* Official LOK mark + concise identity */}
             <div
               ref={brandColRef}
               className="footer-brand-parallax lg:col-span-4 space-y-2 will-change-transform"
@@ -259,13 +286,12 @@ export const EditorialFooter: React.FC<EditorialFooterProps> = ({
               </p>
             </div>
 
-            {/* Product / Legal / Support links */}
             <nav
               ref={navRef}
               aria-label="Footer navigation"
               className="footer-nav-parallax grid grid-cols-2 gap-x-6 gap-y-3 sm:grid-cols-3 sm:gap-6 lg:col-span-8 will-change-transform"
             >
-              <div className="space-y-1 flex flex-col items-start">
+              <div className="space-y-0.5 flex flex-col items-start">
                 <h3 className={headingClass}>Product</h3>
                 <a
                   href={isAuthenticated ? '/vault' : '/auth'}
@@ -292,7 +318,7 @@ export const EditorialFooter: React.FC<EditorialFooterProps> = ({
                 </a>
               </div>
 
-              <div className="space-y-1 flex flex-col items-start">
+              <div className="space-y-0.5 flex flex-col items-start">
                 <h3 className={headingClass}>Legal</h3>
                 <a href="/terms" onClick={(e) => handleSpaLink(e, '/terms')} className={linkClass}>
                   Terms of Use
@@ -337,7 +363,7 @@ export const EditorialFooter: React.FC<EditorialFooterProps> = ({
                 </a>
               </div>
 
-              <div className="col-span-2 sm:col-span-1 space-y-1 flex flex-col items-start">
+              <div className="col-span-2 sm:col-span-1 space-y-0.5 flex flex-col items-start">
                 <h3 className={headingClass}>Support</h3>
                 <a href="/help" onClick={(e) => handleSpaLink(e, '/help')} className={linkClass}>
                   Help and support
@@ -389,60 +415,44 @@ export const EditorialFooter: React.FC<EditorialFooterProps> = ({
             </p>
           </div>
 
-          {/* Wide, Upright, Extra-Bold LOK Wordmark: Thin Outline -> Bottom-to-Top Solid Ink */}
+          {/* Upright Extra-Bold Sans-Serif LOK Wordmark: Thin Outline -> Bottom-to-Top Solid Ink */}
           <div
             ref={wordmarkStageRef}
-            className="footer-wordmark-stage relative w-full pt-1.5 select-none will-change-transform"
+            className="footer-wordmark-stage relative w-full pt-1 select-none will-change-transform"
           >
             <h2 aria-label="LOK" className="relative w-full">
               <span className="sr-only">LOK</span>
               <svg
-                viewBox="0 0 640 190"
+                viewBox="0 0 1200 188"
                 aria-hidden="true"
                 className="block w-full h-auto overflow-visible"
               >
                 <defs>
                   <clipPath id={clipId}>
-                    <rect
-                      ref={clipRectRef}
-                      x="0"
-                      y="190"
-                      width="640"
-                      height="0"
-                    />
+                    <rect ref={clipRectRef} x="-40" y="188" width="1280" height="0" />
                   </clipPath>
                 </defs>
                 <text
                   ref={outlineTextRef}
-                  x="5"
-                  y="172"
-                  textAnchor="start"
+                  x="600"
+                  y="174"
+                  textAnchor="middle"
                   vectorEffect="non-scaling-stroke"
-                  className="lok-wordmark-outline-text"
-                  fontFamily="Arial, Helvetica, sans-serif"
-                  fontSize="220"
-                  fontWeight="900"
-                  stroke="currentColor"
-                  strokeWidth="1.2"
-                  fill="none"
-                  textLength="630"
-                  lengthAdjust="spacingAndGlyphs"
+                  className="lok-wordmark-outline-text font-sans font-extrabold"
+                  fontSize="232"
+                  letterSpacing="56"
                 >
                   LOK
                 </text>
                 <g clipPath={`url(#${clipId})`}>
                   <text
-                    x="5"
-                    y="172"
-                    textAnchor="start"
+                    x="600"
+                    y="174"
+                    textAnchor="middle"
                     vectorEffect="non-scaling-stroke"
-                    className="lok-wordmark-solid-text"
-                    fontFamily="Arial, Helvetica, sans-serif"
-                    fontSize="220"
-                    fontWeight="900"
-                    fill="currentColor"
-                    textLength="630"
-                  lengthAdjust="spacingAndGlyphs"
+                    className="lok-wordmark-solid-text font-sans font-extrabold"
+                    fontSize="232"
+                    letterSpacing="56"
                   >
                     LOK
                   </text>

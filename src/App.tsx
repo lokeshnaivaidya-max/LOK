@@ -166,6 +166,11 @@ function LokApplicationShell({
   const revocationCheckInFlightRef = useRef<Promise<void> | null>(null);
   const lastActivityAtRef = useRef<number | null>(null);
   const authSubscriptionRef = useRef<{ unsubscribe: () => void } | null>(null);
+  const hasCompletedInitialMountRef = useRef<boolean>(false);
+
+  useEffect(() => {
+    hasCompletedInitialMountRef.current = true;
+  }, []);
 
   sessionRef.current = session;
   currentSessionKeyHashRef.current = currentSessionKeyHash;
@@ -438,7 +443,7 @@ function LokApplicationShell({
     setMfaChecked(false);
 
     Promise.all([refreshSecurityAndMfa(activeSession, { silent: false }), loadSyncRuntime()]).then(
-      ([, [{ fetchVaultConfig, fetchUserPreferences }, { dispatchClientSecurityEmail }]]) => {
+      ([, [{ fetchVaultConfig, fetchUserPreferences }, { maybeDispatchWelcomeEmail }]]) => {
         if (!active) return;
         Promise.all([
           fetchVaultConfig(activeSession.user.id),
@@ -449,10 +454,8 @@ function LokApplicationShell({
             setVaultConfig(cfg);
             setPreferences(prefs);
             setConfigLoaded(true);
-            if (!cfg && activeSession.user.email_confirmed_at && activeSession.access_token) {
-              void dispatchClientSecurityEmail(activeSession.access_token, {
-                template: 'welcome',
-              });
+            if (!cfg) {
+              maybeDispatchWelcomeEmail(activeSession);
             }
           })
           .catch(() => {
@@ -1079,10 +1082,10 @@ function LokApplicationShell({
       <AnimatePresence mode="wait">
         <motion.div
           key={pathname}
-          initial={reduceMotion ? false : { opacity: 0.92 }}
+          initial={reduceMotion || !hasCompletedInitialMountRef.current ? false : { opacity: 0.96 }}
           animate={{ opacity: 1 }}
           exit={reduceMotion ? undefined : { opacity: 0.96 }}
-          transition={{ duration: 0.16, ease: 'easeOut' }}
+          transition={{ duration: 0.14, ease: 'easeOut' }}
         >
           <Suspense fallback={null}>{renderRouteContent()}</Suspense>
         </motion.div>

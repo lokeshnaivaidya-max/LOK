@@ -1,8 +1,44 @@
 -- LOK — Lock. Organize. Keep.
--- Migration 06 (Strictly Additive): Persistent exactly-once welcome email delivery tracking,
--- backfill protection for pre-existing accounts, bounded retries, ambiguous SMTP state guard,
+-- Migration 06 (Strictly Additive & Self-Contained for Prerequisites):
+-- Persistent exactly-once welcome email delivery tracking, backfill protection
+-- for all pre-existing accounts, bounded retries, ambiguous SMTP state guard,
 -- and extended operational security monitoring events.
 
+-- 0. Ensure helper trigger function & prerequisite columns/tables exist safely
+-- (defensive guards in case earlier migrations were partially applied)
+create or replace function public.set_updated_at()
+returns trigger
+language plpgsql
+set search_path = public
+as $$
+begin
+  new.updated_at = timezone('utc', now());
+  return new;
+end;
+$$;
+
+alter table if exists public.user_profiles
+  add column if not exists welcome_email_sent_at timestamptz;
+
+create table if not exists public.operational_security_events (
+  id uuid primary key default gen_random_uuid(),
+  event_type text not null,
+  route text not null check (char_length(route) between 1 and 80),
+  ip_hash text,
+  user_id_hash text,
+  detail text,
+  created_at timestamptz not null default timezone('utc', now())
+);
+
+create index if not exists idx_op_security_events_created
+  on public.operational_security_events (created_at desc);
+
+create index if not exists idx_op_security_events_type_created
+  on public.operational_security_events (event_type, created_at desc);
+
+alter table public.operational_security_events enable row level security;
+revoke all on table public.operational_security_events from anon, authenticated;
+grant select, insert, delete on table public.operational_security_events to service_role;
 -- 1. Durable server-only welcome email delivery state (never readable/writable by clients)
 create table if not exists public.welcome_email_deliveries (
   user_id uuid primary key references auth.users(id) on delete cascade,
@@ -31,7 +67,7 @@ create trigger welcome_email_deliveries_updated_at
   before update on public.welcome_email_deliveries
   for each row execute function public.set_updated_at();
 
--- 2. Protect all pre-existing accounts so they NEVER receive retroactive welcome emails
+-- 2. Protect ALL pre-existing accounts so they NEVER receive retroactive welcome emails
 insert into public.welcome_email_deliveries (
   user_id,
   status,
@@ -213,9 +249,14 @@ begin
            next_retry_at = null
      where user_id = p_user_id;
 
-    update public.user_profiles
-       set welcome_email_sent_at = coalesce(welcome_email_sent_at, v_now)
-     where id = p_user_id;
+    begin
+      update public.user_profiles
+         set welcome_email_sent_at = coalesce(welcome_email_sent_at, v_now)
+       where id = p_user_id;
+    exception when others then
+      -- Secondary legacy column sync must never roll back primary welcome_email_deliveries state
+      null;
+    end;
     return;
   end if;
 
