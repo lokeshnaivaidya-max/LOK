@@ -410,7 +410,7 @@ export const EditorialFooter: React.FC<EditorialFooterProps> = ({
             <h2 aria-label="LOK" className="relative w-full">
               <span className="sr-only">LOK</span>
               <svg
-                viewBox={compactWidth ? '0 0 600 166' : '0 0 1200 174'}
+                viewBox="0 0 640 190"
                 aria-hidden="true"
                 className="block w-full h-auto overflow-visible"
               >
@@ -420,32 +420,34 @@ export const EditorialFooter: React.FC<EditorialFooterProps> = ({
                       ref={clipRectRef}
                       x="-40"
                       y="0"
-                      width={compactWidth ? '680' : '1280'}
-                      height={compactWidth ? '170' : '178'}
+                      width="700"
+                      height="190"
                     />
                   </clipPath>
                 </defs>
                 <text
                   ref={outlineTextRef}
-                  x={compactWidth ? '300' : '600'}
-                  y={compactWidth ? '152' : '159'}
+                  x="320"
+                  y="166"
                   textAnchor="middle"
                   vectorEffect="non-scaling-stroke"
                   className="lok-wordmark-outline-text font-sans font-extrabold"
-                  fontSize={compactWidth ? '192' : '210'}
-                  letterSpacing={compactWidth ? '46' : '145'}
+                  fontSize="220"
+                  textLength="630"
+                  lengthAdjust="spacingAndGlyphs"
                 >
                   LOK
                 </text>
                 <g clipPath={`url(#${clipId})`}>
                   <text
-                    x={compactWidth ? '300' : '600'}
-                    y={compactWidth ? '152' : '159'}
+                    x="320"
+                    y="166"
                     textAnchor="middle"
                     vectorEffect="non-scaling-stroke"
                     className="lok-wordmark-solid-text font-sans font-extrabold"
-                    fontSize={compactWidth ? '192' : '210'}
-                    letterSpacing={compactWidth ? '46' : '145'}
+                    fontSize="220"
+                    textLength="630"
+                  lengthAdjust="spacingAndGlyphs"
                   >
                     LOK
                   </text>
