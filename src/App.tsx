@@ -166,6 +166,11 @@ function LokApplicationShell({
   const revocationCheckInFlightRef = useRef<Promise<void> | null>(null);
   const lastActivityAtRef = useRef<number | null>(null);
   const authSubscriptionRef = useRef<{ unsubscribe: () => void } | null>(null);
+  const hasCompletedInitialMountRef = useRef<boolean>(false);
+
+  useEffect(() => {
+    hasCompletedInitialMountRef.current = true;
+  }, []);
 
   sessionRef.current = session;
   currentSessionKeyHashRef.current = currentSessionKeyHash;
@@ -1077,10 +1082,10 @@ function LokApplicationShell({
       <AnimatePresence mode="wait">
         <motion.div
           key={pathname}
-          initial={reduceMotion ? false : { opacity: 0.92 }}
+          initial={reduceMotion || !hasCompletedInitialMountRef.current ? false : { opacity: 0.96 }}
           animate={{ opacity: 1 }}
           exit={reduceMotion ? undefined : { opacity: 0.96 }}
-          transition={{ duration: 0.16, ease: 'easeOut' }}
+          transition={{ duration: 0.14, ease: 'easeOut' }}
         >
           <Suspense fallback={null}>{renderRouteContent()}</Suspense>
         </motion.div>

@@ -56,6 +56,12 @@ export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     const root = document.documentElement;
     root.setAttribute('data-theme', resolvedTheme === 'dark' ? 'black' : 'light');
     root.classList.toggle('dark', resolvedTheme === 'dark');
+    if (!root.classList.contains('lok-theme-ready')) {
+      const raf = window.requestAnimationFrame(() => {
+        root.classList.add('lok-theme-ready');
+      });
+      return () => window.cancelAnimationFrame(raf);
+    }
   }, [resolvedTheme]);
 
   const setPreference = (next: ThemePreference) => {

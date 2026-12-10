@@ -5,13 +5,14 @@ export const MaskedHeadline: React.FC<{
   children: React.ReactNode;
   className?: string;
   delay?: number;
-}> = ({ children, className = '', delay = 0 }) => {
+  animateOnMount?: boolean;
+}> = ({ children, className = '', delay = 0, animateOnMount = false }) => {
   const reduce = useReducedMotion();
   return (
     <span className="block overflow-hidden">
       <motion.span
         className={`block ${className}`}
-        initial={reduce ? false : { y: '100%', opacity: 0.1 }}
+        initial={reduce || !animateOnMount ? false : { y: '100%', opacity: 0.1 }}
         animate={{ y: '0%', opacity: 1 }}
         transition={{
           duration: 0.72,
