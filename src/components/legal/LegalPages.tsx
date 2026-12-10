@@ -686,7 +686,7 @@ export const LegalPageView: React.FC<LegalPageViewProps> = ({
                   <p className="text-[11px] font-semibold tracking-[0.14em] uppercase text-[#5E657A] dark:text-[#A1A1AA]">
                     Contents
                   </p>
-                  <nav className="space-y-1.5">
+                  <nav aria-label="Security sections" className="space-y-1.5">
                     {SecuritySections.map((sec) => (
                       <button
                         key={sec.id}

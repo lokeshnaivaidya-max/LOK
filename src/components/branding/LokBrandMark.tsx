@@ -51,16 +51,19 @@ export const LokBrandLogo: React.FC<LokBrandLogoProps> = ({
 
   return (
     <span className={`inline-flex items-center shrink-0 select-none ${containerClass} ${className}`}>
-      <img
-        src="/brand/logo.png"
-        alt="LOK — Lock. Organize. Keep."
-        width={pxSize}
-        height={pxSize}
-        decoding="async"
-        fetchPriority={size === 'lg' ? 'high' : 'auto'}
-        className={`${dimensionClass} aspect-square object-contain block`}
-        draggable={false}
-      />
+      <picture>
+        <source srcSet="/brand/logo-ui.webp" type="image/webp" />
+        <img
+          src="/brand/logo-ui.png"
+          alt="LOK — Lock. Organize. Keep."
+          width={pxSize}
+          height={pxSize}
+          decoding="async"
+          fetchPriority={size === 'lg' ? 'high' : 'auto'}
+          className={`${dimensionClass} aspect-square object-contain block`}
+          draggable={false}
+        />
+      </picture>
     </span>
   );
 };
@@ -101,6 +104,8 @@ export const BrandLogoMark: React.FC<{
     );
   }
 
+  const pxSize = size === 'sm' ? 20 : size === 'lg' ? 32 : 24;
+
   return (
     <span
       data-brand-id={brand.id}
@@ -111,6 +116,8 @@ export const BrandLogoMark: React.FC<{
       <img
         src={brand.assetPath}
         alt=""
+        width={pxSize}
+        height={pxSize}
         loading="lazy"
         decoding="async"
         onError={() => setImgFailed(true)}

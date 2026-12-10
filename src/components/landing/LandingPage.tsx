@@ -249,8 +249,10 @@ export const LandingPage: React.FC<LandingPageProps> = ({
         });
       });
 
-      gsap.utils.toArray<SVGPathElement>('.organize-curve, .spine-draw').forEach((path, idx) => {
-        const len = path.getTotalLength();
+      const curvePaths = gsap.utils.toArray<SVGPathElement>('.organize-curve, .spine-draw');
+      const curveLengths = curvePaths.map((path) => path.getTotalLength());
+      curvePaths.forEach((path, idx) => {
+        const len = curveLengths[idx];
         gsap.set(path, { strokeDasharray: len, strokeDashoffset: len });
         gsap.to(path, {
           strokeDashoffset: 0,
@@ -528,6 +530,8 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                         type="button"
                         onMouseEnter={() => setHoveredOrganize(row.id)}
                         onMouseLeave={() => setHoveredOrganize(null)}
+                        onFocus={() => setHoveredOrganize(row.id)}
+                        onBlur={() => setHoveredOrganize(null)}
                         onClick={() => onNavigate(openVaultTarget)}
                         className={`text-sm font-medium transition-opacity cursor-pointer text-left ${row.textClass} ${
                           dimmed ? 'opacity-40' : 'opacity-100'
@@ -723,6 +727,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
         foreground={
           <section
             id="privacy"
+            aria-label="Simple account access"
             className="w-full bg-[#18213B] dark:bg-[#0B0C10] py-12 sm:py-16 text-[#F6F7FA]"
           >
             <div className="mx-auto w-full max-w-6xl px-6 lg:px-8">

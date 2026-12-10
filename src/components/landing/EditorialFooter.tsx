@@ -292,7 +292,7 @@ export const EditorialFooter: React.FC<EditorialFooterProps> = ({
               className="footer-nav-parallax grid grid-cols-2 gap-x-5 gap-y-2.5 sm:grid-cols-12 sm:gap-x-6 lg:col-span-8 will-change-transform"
             >
               <div className="sm:col-span-3 space-y-0.5 flex flex-col items-start">
-                <h3 className={headingClass}>Product</h3>
+                <h2 className={headingClass}>Product</h2>
                 <a
                   href={isAuthenticated ? '/vault' : '/auth'}
                   onClick={(e) => handleSpaLink(e, isAuthenticated ? '/vault' : '/auth')}
@@ -319,7 +319,7 @@ export const EditorialFooter: React.FC<EditorialFooterProps> = ({
               </div>
 
               <div className="sm:col-span-5 space-y-0.5 flex flex-col items-start">
-                <h3 className={headingClass}>Legal</h3>
+                <h2 className={headingClass}>Legal</h2>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-5 gap-y-0.5">
                   <a href="/terms" onClick={(e) => handleSpaLink(e, '/terms')} className={linkClass}>
                     Terms of Use
@@ -366,7 +366,7 @@ export const EditorialFooter: React.FC<EditorialFooterProps> = ({
               </div>
 
               <div className="col-span-2 sm:col-span-4 space-y-0.5 flex flex-col items-start">
-                <h3 className={headingClass}>Support</h3>
+                <h2 className={headingClass}>Support</h2>
                 <a href="/help" onClick={(e) => handleSpaLink(e, '/help')} className={linkClass}>
                   Help and support
                 </a>
@@ -400,16 +400,16 @@ export const EditorialFooter: React.FC<EditorialFooterProps> = ({
             className="footer-legal-parallax flex flex-col gap-1 py-1 lg:flex-row lg:items-baseline lg:justify-between will-change-transform"
           >
             <div className="space-y-0.5 max-w-md">
-              <p className="text-[11.5px] font-medium text-[#171D30] dark:text-[#F4F4F5]">
+              <p className="text-[12px] font-medium text-[#171D30] dark:text-[#F4F4F5]">
                 © {year} LOK. All rights reserved.
               </p>
-              <p className="text-[10.5px] leading-snug text-[#5E657A] dark:text-[#A1A1AA]">
+              <p className="text-[12px] leading-snug text-[#5E657A] dark:text-[#A1A1AA]">
                 The original source code, branding, illustrations, visual assets, written content
                 and creative design elements owned by LOK are protected under applicable
                 intellectual property laws.
               </p>
             </div>
-            <p className="max-w-xl text-[10.5px] leading-snug text-[#5E657A] dark:text-[#A1A1AA]">
+            <p className="max-w-xl text-[12px] leading-snug text-[#5E657A] dark:text-[#A1A1AA]">
               Unauthorized reproduction, redistribution, modification or commercial use is
               prohibited except where permitted by applicable law or relevant licenses. Third-party
               company names, logos, service marks, and trademarks displayed in LOK belong strictly
@@ -422,8 +422,7 @@ export const EditorialFooter: React.FC<EditorialFooterProps> = ({
             ref={wordmarkStageRef}
             className="footer-wordmark-stage relative w-full pt-1 select-none will-change-transform"
           >
-            <h2 aria-label="LOK" className="relative w-full">
-              <span className="sr-only">LOK</span>
+            <div aria-hidden="true" className="relative w-full">
               <svg
                 viewBox="0 0 1036 240"
                 aria-hidden="true"
@@ -450,7 +449,7 @@ export const EditorialFooter: React.FC<EditorialFooterProps> = ({
                   />
                 </g>
               </svg>
-            </h2>
+            </div>
           </div>
         </div>
       </footer>

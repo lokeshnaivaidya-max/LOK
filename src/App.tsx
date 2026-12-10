@@ -21,7 +21,6 @@ import {
 import { syncPublicAnalytics } from './lib/privacy/analytics';
 import { ThemeProvider, useTheme } from './hooks/useTheme';
 import { KeyboardShortcutProvider } from './hooks/useKeyboardShortcuts';
-import { KeyboardShortcutsDialog } from './components/vault/KeyboardShortcutsDialog';
 import {
   classifyAuthSessionTransition,
   clearSafeNavigationState,
@@ -31,15 +30,30 @@ import {
 } from './lib/security/sessionLifecycle';
 import { useRouter } from './hooks/useRouter';
 import { LandingPage } from './components/landing/LandingPage';
-import { ErrorView, LokErrorBoundary } from './components/errors/ErrorPage';
+import { LokErrorBoundary } from './components/errors/LokErrorBoundary';
 import { SeoHeadSync } from './components/seo/SeoHeadSync';
-import { LegalPageView, type LegalPageKind } from './components/legal/LegalPages';
-import { HelpPage } from './components/help/HelpPage';
-import {
-  CookieNoticeBanner,
-  CookiePreferencesModal,
-} from './components/privacy/CookiePreferences';
+import type { LegalPageKind } from './components/legal/LegalPages';
+import { CookieNoticeBanner } from './components/privacy/CookieNoticeBanner';
 
+const ErrorView = lazy(() =>
+  import('./components/errors/ErrorPage').then((m) => ({ default: m.ErrorView }))
+);
+const LegalPageView = lazy(() =>
+  import('./components/legal/LegalPages').then((m) => ({ default: m.LegalPageView }))
+);
+const HelpPage = lazy(() =>
+  import('./components/help/HelpPage').then((m) => ({ default: m.HelpPage }))
+);
+const CookiePreferencesModal = lazy(() =>
+  import('./components/privacy/CookiePreferences').then((m) => ({
+    default: m.CookiePreferencesModal,
+  }))
+);
+const KeyboardShortcutsDialog = lazy(() =>
+  import('./components/vault/KeyboardShortcutsDialog').then((m) => ({
+    default: m.KeyboardShortcutsDialog,
+  }))
+);
 const AuthPage = lazy(() =>
   import('./components/auth/AuthPage').then((m) => ({ default: m.AuthPage }))
 );
@@ -146,6 +160,12 @@ function LokApplicationShell({
     readCookieConsent()
   );
   const [cookieModalOpen, setCookieModalOpen] = useState(false);
+  const [cookieModalLoaded, setCookieModalLoaded] = useState(false);
+
+  const openCookieModal = useCallback(() => {
+    setCookieModalLoaded(true);
+    setCookieModalOpen(true);
+  }, []);
 
   // Strictly in-memory only — never stored in localStorage/sessionStorage
   const [vek, setVek] = useState<CryptoKey | null>(null);
@@ -773,7 +793,7 @@ function LokApplicationShell({
         <HelpPage
           isAuthenticated={Boolean(session)}
           onNavigate={navigate}
-          onOpenCookiePreferences={() => setCookieModalOpen(true)}
+          onOpenCookiePreferences={openCookieModal}
         />
       );
     }
@@ -794,7 +814,7 @@ function LokApplicationShell({
           isAuthenticated={Boolean(session)}
           cookieConsent={cookieConsent}
           onSaveCookieConsent={handleUpdateCookieConsent}
-          onOpenCookieModal={() => setCookieModalOpen(true)}
+          onOpenCookieModal={openCookieModal}
           onNavigate={navigate}
         />
       );
@@ -1071,7 +1091,7 @@ function LokApplicationShell({
     return (
       <LandingPage
         onNavigate={navigate}
-        onOpenCookiePreferences={() => setCookieModalOpen(true)}
+        onOpenCookiePreferences={openCookieModal}
         isAuthenticated={Boolean(session)}
       />
     );
@@ -1096,16 +1116,20 @@ function LokApplicationShell({
         consent={cookieConsent}
         onAcceptAll={() => handleUpdateCookieConsent(true)}
         onRejectOptional={() => handleUpdateCookieConsent(false)}
-        onOpenPreferences={() => setCookieModalOpen(true)}
+        onOpenPreferences={openCookieModal}
       />
 
-      <CookiePreferencesModal
-        open={cookieModalOpen}
-        consent={cookieConsent}
-        onClose={() => setCookieModalOpen(false)}
-        onSave={handleUpdateCookieConsent}
-        onNavigateCookies={() => navigate('/cookies')}
-      />
+      {cookieModalLoaded && (
+        <Suspense fallback={null}>
+          <CookiePreferencesModal
+            open={cookieModalOpen}
+            consent={cookieConsent}
+            onClose={() => setCookieModalOpen(false)}
+            onSave={handleUpdateCookieConsent}
+            onNavigateCookies={() => navigate('/cookies')}
+          />
+        </Suspense>
+      )}
     </>
   );
 }
@@ -1113,12 +1137,19 @@ function LokApplicationShell({
 function AppRuntimeWithShortcuts() {
   const { resolvedTheme, setPreference } = useTheme();
   const [shortcutsOpen, setShortcutsOpen] = useState(false);
+  const [shortcutsLoaded, setShortcutsLoaded] = useState(false);
 
   const handleToggleTheme = useCallback(() => {
     setPreference(resolvedTheme === 'dark' ? 'light' : 'dark');
   }, [resolvedTheme, setPreference]);
 
+  const handleOpenShortcuts = useCallback(() => {
+    setShortcutsLoaded(true);
+    setShortcutsOpen(true);
+  }, []);
+
   const handleToggleShortcuts = useCallback(() => {
+    setShortcutsLoaded(true);
     setShortcutsOpen((v) => !v);
   }, []);
 
@@ -1127,11 +1158,15 @@ function AppRuntimeWithShortcuts() {
       onToggleTheme={handleToggleTheme}
       onToggleHelp={handleToggleShortcuts}
     >
-      <LokApplicationShell onOpenShortcuts={() => setShortcutsOpen(true)} />
-      <KeyboardShortcutsDialog
-        open={shortcutsOpen}
-        onClose={() => setShortcutsOpen(false)}
-      />
+      <LokApplicationShell onOpenShortcuts={handleOpenShortcuts} />
+      {shortcutsLoaded && (
+        <Suspense fallback={null}>
+          <KeyboardShortcutsDialog
+            open={shortcutsOpen}
+            onClose={() => setShortcutsOpen(false)}
+          />
+        </Suspense>
+      )}
     </KeyboardShortcutProvider>
   );
 }

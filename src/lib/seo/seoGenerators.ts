@@ -172,7 +172,10 @@ function renderSharedPublicHeaderHtml(minimal = false): string {
   return `
   <header style="max-width:72rem;margin:0 auto;padding:1.75rem 1.5rem 0;display:flex;align-items:center;justify-content:space-between;">
     <a href="/" style="display:inline-flex;align-items:center;gap:0.65rem;text-decoration:none;color:var(--lok-ink,#171D30);font-weight:600;letter-spacing:-0.01em;">
-      <img src="/brand/logo.png" alt="LOK — Lock. Organize. Keep." width="32" height="32" style="border-radius:0.5rem;border:1px solid var(--lok-border,rgba(23,29,48,0.1));background:#fff;" />
+      <picture>
+        <source srcset="/brand/logo-ui.webp" type="image/webp" />
+        <img src="/brand/logo-ui.png" alt="LOK — Lock. Organize. Keep." width="32" height="32" style="border-radius:0.5rem;border:1px solid var(--lok-border,rgba(23,29,48,0.1));background:#fff;" />
+      </picture>
       <span>LOK</span>
     </a>
     <nav aria-label="Primary" style="display:flex;align-items:center;gap:1.25rem;font-size:0.75rem;">

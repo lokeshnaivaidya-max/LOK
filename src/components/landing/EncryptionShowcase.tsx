@@ -1,4 +1,4 @@
-import React, { useId, useState } from 'react';
+import React, { useId, useRef, useState } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { Lock, LockOpen, RotateCcw } from 'lucide-react';
 import {
@@ -59,7 +59,10 @@ export const EncryptionShowcase: React.FC = () => {
   const reduce = useReducedMotion();
   const [selectedBrandId, setSelectedBrandId] = useState<PublicShowcaseBrandId>('github');
   const [isProtected, setIsProtected] = useState<boolean>(false);
-  const hatchPatternId = useId().replace(/[^a-zA-Z0-9_-]/g, '');
+  const rawId = useId().replace(/[^a-zA-Z0-9_-]/g, '');
+  const hatchPatternId = rawId;
+  const panelId = `sample-panel-${rawId}`;
+  const tabRefs = useRef<Array<HTMLButtonElement | null>>([]);
 
   const currentSample =
     SAMPLE_CREDENTIALS.find((s) => s.brandId === selectedBrandId) ?? SAMPLE_CREDENTIALS[0];
@@ -67,6 +70,20 @@ export const EncryptionShowcase: React.FC = () => {
   const handleSelectSample = (brandId: PublicShowcaseBrandId) => {
     setSelectedBrandId(brandId);
     setIsProtected(false);
+  };
+
+  const handleTabKeyDown = (e: React.KeyboardEvent<HTMLButtonElement>, index: number) => {
+    const count = SAMPLE_CREDENTIALS.length;
+    let nextIndex: number | null = null;
+    if (e.key === 'ArrowRight') nextIndex = (index + 1) % count;
+    else if (e.key === 'ArrowLeft') nextIndex = (index - 1 + count) % count;
+    else if (e.key === 'Home') nextIndex = 0;
+    else if (e.key === 'End') nextIndex = count - 1;
+    if (nextIndex === null) return;
+    e.preventDefault();
+    const nextSample = SAMPLE_CREDENTIALS[nextIndex];
+    handleSelectSample(nextSample.brandId);
+    tabRefs.current[nextIndex]?.focus();
   };
 
   return (
@@ -77,18 +94,28 @@ export const EncryptionShowcase: React.FC = () => {
         aria-label="Choose a sample account"
         className="flex flex-wrap items-center gap-1.5 pb-4 border-b border-[#171D30]/12 dark:border-white/14"
       >
-        {SAMPLE_CREDENTIALS.map((sample) => {
+        {SAMPLE_CREDENTIALS.map((sample, index) => {
           const brand = PUBLIC_SHOWCASE_BRANDS[sample.brandId];
           if (!brand) return null;
           const active = sample.brandId === currentSample.brandId;
           return (
             <button
               key={sample.brandId}
+              ref={(el) => {
+                tabRefs.current[index] = el;
+              }}
+              id={`sample-tab-${rawId}-${sample.brandId}`}
               type="button"
               role="tab"
               aria-selected={active}
+              aria-controls={panelId}
+              aria-label={
+                sample.brandId === 'sbi' ? 'SBI — State Bank of India' : sample.accountName
+              }
+              tabIndex={active ? 0 : -1}
               onClick={() => handleSelectSample(sample.brandId)}
-              className={`inline-flex items-center gap-1.5 rounded-lg px-2 py-1.5 text-[11.5px] transition-all cursor-pointer whitespace-nowrap ${
+              onKeyDown={(e) => handleTabKeyDown(e, index)}
+              className={`inline-flex items-center gap-1.5 rounded-lg px-2 py-1.5 text-[11.5px] transition-all cursor-pointer whitespace-nowrap focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#304DA8] dark:focus-visible:outline-[#8FA6FF] ${
                 active
                   ? 'bg-[#FFFFFF] dark:bg-[#121214] text-[#171D30] dark:text-[#F4F4F5] font-medium shadow-[0_2px_10px_rgba(24,33,59,0.08)] ring-1 ring-[#171D30]/12 dark:ring-white/15'
                   : 'text-[#171D30]/70 dark:text-[#A1A1AA] hover:bg-[#FFFFFF]/60 dark:hover:bg-white/10 hover:text-[#171D30] dark:hover:text-[#F4F4F5]'
@@ -104,7 +131,12 @@ export const EncryptionShowcase: React.FC = () => {
       </div>
 
       {/* Illustrated Interactive Vault Protection Canvas */}
-      <div className="relative mt-5">
+      <div
+        id={panelId}
+        role="tabpanel"
+        aria-labelledby={`sample-tab-${rawId}-${currentSample.brandId}`}
+        className="relative mt-5"
+      >
         <div className="relative rounded-2xl border border-[#18213B]/18 dark:border-white/15 bg-[#F6F7FA]/94 dark:bg-[#0C0D10]/94 p-5 sm:p-6 shadow-[0_18px_40px_rgba(24,33,59,0.08)] overflow-hidden">
           {/* Upper interactive illustration stage (veil + conduit confined cleanly above bottom action bar) */}
           <div className="relative">
@@ -170,19 +202,6 @@ export const EncryptionShowcase: React.FC = () => {
               }
               transition={{ duration: 0.55, ease: EASE_CALM }}
               onClick={() => setIsProtected((prev) => !prev)}
-              role="button"
-              tabIndex={0}
-              onKeyDown={(e) => {
-                if (e.key === 'Enter' || e.key === ' ') {
-                  e.preventDefault();
-                  setIsProtected((prev) => !prev);
-                }
-              }}
-              aria-label={
-                isProtected
-                  ? `${currentSample.accountName} is locked inside your vault. Activate to preview again.`
-                  : `Protect ${currentSample.accountName} sample credential inside the illustrated vault.`
-              }
               className={`relative rounded-xl border-[1.5px] bg-[#FFFFFF] dark:bg-[#121214] p-4 sm:p-5 text-left transition-colors cursor-pointer ${
                 isProtected
                   ? 'border-[#304DA8]/45 dark:border-[#8FA6FF]/45 shadow-[0_8px_22px_rgba(48,77,168,0.12)]'
@@ -203,16 +222,29 @@ export const EncryptionShowcase: React.FC = () => {
                   </div>
                 </div>
 
-                <span
-                  className={`inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full border transition-colors ${
+                <button
+                  type="button"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    setIsProtected((prev) => !prev);
+                  }}
+                  aria-label={
+                    isProtected
+                      ? `Unlock ${currentSample.accountName} sample credential preview`
+                      : `Lock ${currentSample.accountName} sample credential inside vault`
+                  }
+                  className={`inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full border transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#304DA8] dark:focus-visible:outline-[#8FA6FF] ${
                     isProtected
                       ? 'border-[#304DA8]/30 bg-[#DEE3FF] dark:bg-[#131620] text-[#304DA8] dark:text-[#8FA6FF]'
                       : 'border-[#171D30]/15 dark:border-white/16 bg-[#F6F7FA] dark:bg-[#060606] text-[#5E657A] dark:text-[#A1A1AA]'
                   }`}
-                  aria-hidden="true"
                 >
-                  {isProtected ? <Lock className="h-3.5 w-3.5" /> : <LockOpen className="h-3.5 w-3.5" />}
-                </span>
+                  {isProtected ? (
+                    <Lock className="h-3.5 w-3.5" aria-hidden="true" />
+                  ) : (
+                    <LockOpen className="h-3.5 w-3.5" aria-hidden="true" />
+                  )}
+                </button>
               </div>
 
               {/* Credential rows (masked username & password + privacy veil transition) */}
@@ -371,7 +403,10 @@ export const EncryptionShowcase: React.FC = () => {
 
           {/* Clear tactile toggle action */}
           <div className="relative z-10 mt-5 pt-4 border-t border-[#171D30]/10 dark:border-white/12 flex flex-wrap items-center justify-between gap-3">
-            <span className="text-[11px] text-[#5E657A] dark:text-[#A1A1AA]">
+            <span
+              aria-live="polite"
+              className="text-[11px] text-[#5E657A] dark:text-[#A1A1AA]"
+            >
               {isProtected
                 ? 'Only your personal passphrase can unlock it.'
                 : 'Sample account shown with fictional details.'}
