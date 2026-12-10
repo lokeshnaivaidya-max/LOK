@@ -29,13 +29,14 @@ Consistent branded templates cover:
 1. Sign into the Google account for **`lokvaultsafe@gmail.com`**.
 2. Confirm **2-Step Verification** is enabled under **Google Account → Security**.
 3. Create a 16-character App Password under **App Passwords** (`https://myaccount.google.com/apppasswords`).
-4. In **Vercel Dashboard → Project Settings → Environment Variables**, configure these **server-only** variables:
+4. Keep the existing public Supabase/Vercel variables as configured: `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, and `NEXT_PUBLIC_SITE_URL`. The app continues to support these exact names; you do not need to rename or duplicate them as `VITE_*`. The build exposes only the explicitly allowlisted public values.
+5. In **Vercel Dashboard → Project Settings → Environment Variables**, configure these **server-only** variables:
    - `GMAIL_SMTP_USER`: `lokvaultsafe@gmail.com`
    - `GMAIL_SMTP_APP_PASSWORD`: Your 16-character Gmail App Password
    - `SUPABASE_SERVICE_ROLE_KEY`: Supabase project `service_role` key (used strictly inside `/api/*` functions)
    - `LOK_OTP_HMAC_SECRET`: Random 32+ byte secret for HMAC-SHA256 OTP/token hashing
    - `LOK_EMAIL_INTERNAL_SECRET`: Random 32+ byte secret for internal system email hooks
-5. Verify Origin allowlist in `api/_lib/securityServer.ts` matches your Vercel production domain (`https://lok-snowy.vercel.app`) and optional `LOK_ALLOWED_ORIGINS` env var.
+6. Verify Origin allowlist in `api/_lib/securityServer.ts` matches your Vercel production domain (`https://lok-snowy.vercel.app`) and optional `LOK_ALLOWED_ORIGINS` env var.
 
 ---
 
