@@ -207,6 +207,20 @@ function LokApplicationShell({
 
   const sessionUserId = session?.user.id ?? null;
 
+  // Recover missed onboarding mail only for an authenticated, configured vault.
+  // The backend claims delivery atomically and checks prior sends.
+  useEffect(() => {
+    if (!sessionUserId || vaultConfig?.userId !== sessionUserId || !mfaChecked || mfaRequired) return;
+    let active = true;
+    void loadSyncRuntime().then(([, { maybeDispatchWelcomeEmail }]) => {
+      const current = sessionRef.current;
+      if (active && current?.user.id === sessionUserId) maybeDispatchWelcomeEmail(current);
+    }).catch(() => {
+      // Notification failures must never interrupt vault access.
+    });
+    return () => { active = false; };
+  }, [sessionUserId, vaultConfig?.userId, mfaChecked, mfaRequired]);
+
   const clearMemoryVault = useCallback(() => {
     setVek(null);
     setItems([]);
