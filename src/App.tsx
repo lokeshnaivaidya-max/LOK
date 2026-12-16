@@ -471,7 +471,7 @@ function LokApplicationShell({
     setMfaChecked(false);
 
     Promise.all([refreshSecurityAndMfa(activeSession, { silent: false }), loadSyncRuntime()]).then(
-      ([, [{ fetchVaultConfig, fetchUserPreferences }, { maybeDispatchWelcomeEmail }]]) => {
+      ([, [{ fetchVaultConfig, fetchUserPreferences }]]) => {
         if (!active) return;
         Promise.all([
           fetchVaultConfig(activeSession.user.id),
@@ -482,9 +482,6 @@ function LokApplicationShell({
             setVaultConfig(cfg);
             setPreferences(prefs);
             setConfigLoaded(true);
-            if (!cfg) {
-              maybeDispatchWelcomeEmail(activeSession);
-            }
           })
           .catch(() => {
             if (!active) return;
