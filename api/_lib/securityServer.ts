@@ -6,7 +6,6 @@ import type { VercelRequest, VercelResponse } from '@vercel/node';
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import nodemailer from 'nodemailer';
 import {
-  LOK_CID_LOGO,
   LOK_OFFICIAL_EMAIL,
   SERVER_SECURITY_EVENT_CATALOG,
   renderLokEmailTemplate,
@@ -363,10 +362,9 @@ export async function dispatchLokEmailViaSmtp(
     throw new Error('SMTP_NOT_CONFIGURED');
   }
 
-  const logoPath = resolveOfficialLogoPath();
   const rendered = renderLokEmailTemplate({
     ...payload,
-    logoSrc: `cid:${LOK_CID_LOGO}`,
+    logoSrc: 'https://lok-snowy.vercel.app/brand/logo.png',
   });
 
   const transporter = nodemailer.createTransport({
@@ -389,14 +387,6 @@ export async function dispatchLokEmailViaSmtp(
     subject: rendered.subject,
     html: rendered.html,
     text: rendered.text,
-    attachments: [
-      {
-        filename: 'lok-logo.png',
-        path: logoPath,
-        cid: LOK_CID_LOGO,
-        contentDisposition: 'inline',
-      },
-    ],
   });
 
   return { messageId: info.messageId };
