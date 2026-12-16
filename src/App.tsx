@@ -382,19 +382,25 @@ function LokApplicationShell({
 
         const regResult = await registerOrTouchCurrentSession(activeSession);
         if (regResult.isNewSession) {
-          await dispatchClientSecurityEmail(activeSession.access_token, {
+          void dispatchClientSecurityEmail(activeSession.access_token, {
             template: 'new_device',
             deviceSummary: regResult.deviceSummary,
             dedupKey: `newdev:${regResult.sessionKeyHash}`,
           });
         }
 
-        const [sessList, eventList] = await Promise.all([
+        // Session history is secondary to vault startup. Keep MFA and revocation checks awaited.
+        void Promise.all([
           fetchUserSessions(activeSession.user.id, regResult.sessionKeyHash),
           fetchSecurityEvents(activeSession.user.id),
-        ]);
-        setSessions(sessList);
-        setSecurityEvents(eventList);
+        ]).then(([sessList, eventList]) => {
+          if (sessionRef.current?.user.id !== activeSession.user.id ||
+              currentSessionKeyHashRef.current !== regResult.sessionKeyHash) return;
+          setSessions(sessList);
+          setSecurityEvents(eventList);
+        }).catch(() => {
+          // History can refresh on the next sync.
+        });
       } catch (err) {
         if (!silent) {
           setMfaChecked(true);
