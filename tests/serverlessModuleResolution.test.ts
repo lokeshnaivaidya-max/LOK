@@ -10,6 +10,7 @@ const require = createRequire(import.meta.url);
 
 const API_ENTRYPOINTS = [
   'api/send-email.ts',
+  'api/client-data.ts',
   'api/otp-request.ts',
   'api/otp-verify.ts',
   'api/recovery-complete.ts',

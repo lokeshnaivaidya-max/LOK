@@ -93,6 +93,28 @@ export async function handleSendEmail(
       return;
     }
 
+    // Internal mail uses the same persistent limiter, independently of user OTP quotas.
+    const admin = (deps.getServiceClient ?? getSupabaseServiceClient)();
+    if (!admin) {
+      res.status(503).json({ error: 'Email rate limiting is unavailable.' });
+      return;
+    }
+    const recipient = hmacSha256Hex(internalSecret!, parsedInternal.data.to.trim().toLowerCase());
+    const limit = deps.rateLimit ?? enforcePersistentRateLimit;
+    try {
+      const globalRate = await limit(admin, 'email:internal:global', 60, 60);
+      const rate = globalRate.allowed
+        ? await limit(admin, `email:internal:recipient:${recipient}`, 900, 10)
+        : globalRate;
+      if (!rate.allowed) {
+        sendRateLimitExceeded(res, rate.retryAfterSeconds, 'Too many email requests.');
+        return;
+      }
+    } catch {
+      res.status(503).json({ error: 'Email rate limiting is unavailable.' });
+      return;
+    }
+
     try {
       const info = await dispatchEmail({
         ...parsedInternal.data,
