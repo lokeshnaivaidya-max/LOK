@@ -621,3 +621,46 @@
     opacity: 1;
   }
 }
+
+.lok-story {
+  .landing-nav {
+    position: sticky;
+    top: 0;
+    height: 0;
+    z-index: 3;
+  }
+  .intro-actions {
+    display: flex;
+    align-items: center;
+    gap: 22px;
+    margin-top: 24px;
+    font-size: 15px;
+  }
+  .guide {
+    scroll-margin-top: 64px;
+  }
+  header {
+    background: color-mix(in srgb, var(--bg) 94%, transparent);
+    backdrop-filter: blur(12px);
+  }
+  @media (max-width: 760px) {
+    .intro-actions {
+      font-size: 14px;
+      gap: 15px;
+    }
+    .intro-actions .screenplay {
+      padding: 12px 18px;
+    }
+    .story-actions a[href='#guide'] {
+      display: none;
+    }
+  }
+  @media (max-height: 520px) {
+    .intro-actions {
+      margin-top: 10px;
+    }
+    .intro-actions .screenplay {
+      padding: 7px 14px;
+    }
+  }
+}

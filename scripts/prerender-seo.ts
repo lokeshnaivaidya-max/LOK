@@ -1,3 +1,4 @@
+import { checkClientAssets } from './check-client-assets';
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -59,9 +60,9 @@ function main() {
   if (fs.existsSync(assetsDir)) {
     const assetFiles = fs.readdirSync(assetsDir);
     const desiredFontPatterns = [
-      /^instrument-serif-latin-400-normal-.*\.woff2$/,
-      /^inter-latin-400-normal-.*\.woff2$/,
-      /^inter-latin-500-normal-.*\.woff2$/,
+      /^cinzel-latin-600-normal-.*\.woff2$/,
+      /^lato-latin-400-normal-.*\.woff2$/,
+      /^lato-latin-700-normal-.*\.woff2$/,
     ];
     for (const pattern of desiredFontPatterns) {
       const match = assetFiles.find((file) => pattern.test(file));
@@ -134,3 +135,6 @@ function main() {
 }
 
 main();
+
+// Include generated SEO pages and public files in the final deployment check.
+checkClientAssets(DIST_DIR);

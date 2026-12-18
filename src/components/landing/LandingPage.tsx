@@ -60,27 +60,29 @@ export function LandingPage({
   }
   return (
     <div className="lok-story">
+      <div className="landing-nav">
+        <header>
+          <a
+            className="story-brand"
+            href="/"
+            aria-label="L.O.K home"
+            onClick={(event) => {
+              event.preventDefault();
+              window.scrollTo(0, 0);
+            }}
+          >
+            <LokBrandLogo size="md" />
+          </a>
+          <div className="story-actions">
+            <a href="#guide">How it works</a>
+            {link('/help', 'Help', 'direct')}
+            <ThemeToggle />
+            {link(target, isAuthenticated ? 'Open vault ↗' : 'Sign in ↗', 'screenplay')}
+          </div>
+        </header>
+      </div>
       <div ref={film} className="journey">
         <div id="pin">
-          <header>
-            <a
-              className="story-brand"
-              href="/"
-              aria-label="L.O.K home"
-              onClick={(event) => {
-                event.preventDefault();
-                window.scrollTo(0, 0);
-              }}
-            >
-              <LokBrandLogo size="md" />
-            </a>
-            <div className="story-actions">
-              <a href="#guide">How it works</a>
-              {link('/help', 'Help', 'direct')}
-              <ThemeToggle />
-              {link(target, isAuthenticated ? 'Open vault ↗' : 'Sign in ↗', 'screenplay')}
-            </div>
-          </header>
           <canvas id="world" aria-hidden="true" />
           <main id="frames">
             <div className="shot">
@@ -94,9 +96,14 @@ export function LandingPage({
                 Keep passwords, private notes and recovery codes in one encrypted vault. Unlock it
                 with a single passphrase.
               </p>
-              <a className="guide-link" href="#guide">
-                Explore the vault ↓
-              </a>
+              <div className="intro-actions">
+                {link(
+                  target,
+                  isAuthenticated ? 'Open my vault ↗' : 'Get started ↗',
+                  'screenplay',
+                )}
+                <a href="#guide">Explore features ↓</a>
+              </div>
             </div>
             <div className="shot">
               <div className="over">Different accounts. Different passwords.</div>
@@ -143,7 +150,7 @@ export function LandingPage({
               <h2 className="sr-only">L.O.K</h2>
               <div className="over">Lock.　Organize.　Keep.</div>
               <a className="guide-link" href="#guide">
-                How it works ↓
+                Explore features ↓
               </a>
             </div>
           </main>

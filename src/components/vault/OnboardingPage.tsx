@@ -111,6 +111,10 @@ export const OnboardingPage: React.FC<OnboardingPageProps> = ({
             transition={{ duration: 0.35, ease: [0.16, 1, 0.3, 1] }}
             className="mx-auto w-full max-w-xl"
           >
+            <div role="status" className="mb-5 text-center">
+              <h1 className="font-serif text-2xl">Your vault is ready.</h1>
+              <p className="mt-2 text-sm">Thank you for choosing L.O.K. Save your Recovery Kit somewhere safe outside your vault before continuing.</p>
+            </div>
             <RecoveryKitSheet
               accountName={userName}
               accountEmail={userEmail}
@@ -162,7 +166,7 @@ export const OnboardingPage: React.FC<OnboardingPageProps> = ({
                 </div>
               )}
 
-              <form onSubmit={handleSubmit} className="space-y-5">
+              <form aria-busy={stage === 'creating'} onSubmit={handleSubmit} className="space-y-5">
                 <div>
                   <label
                     htmlFor="onboard-passphrase"
@@ -252,7 +256,7 @@ export const OnboardingPage: React.FC<OnboardingPageProps> = ({
                   {stage === 'creating' ? (
                     <>
                       <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
-                      <span>Setting up your encrypted vault...</span>
+                      <span role="status">Setting up your encrypted vault...</span>
                     </>
                   ) : (
                     <>
