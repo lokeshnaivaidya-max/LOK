@@ -1,0 +1,467 @@
+.lok-story {
+  --bg: #fff;
+  --fg: #090909;
+  --line: #0003;
+  --sub: #535353;
+  height: 640svh;
+  position: relative;
+  color: var(--fg);
+  background: var(--bg);
+}
+.dark .lok-story {
+  --bg: #050505;
+  --fg: #fff;
+  --line: #fff4;
+  --sub: #bbb;
+}
+.lok-story {
+  #pin {
+    position: sticky;
+    top: 0;
+    height: 100svh;
+    isolation: isolate;
+    overflow: hidden;
+  }
+  button,
+  a {
+    cursor: pointer;
+  }
+  a:hover,
+  button:hover {
+    opacity: 0.82;
+  }
+  header {
+    height: 80px;
+    padding: 0 5%;
+    position: absolute;
+    inset: 0 0 auto;
+    z-index: 2;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    background: linear-gradient(var(--bg), transparent);
+  }
+  .story-actions {
+    display: flex;
+    align-items: center;
+    gap: 22px;
+    font-size: 14px;
+  }
+  .story-actions .screenplay {
+    padding: 10px 18px;
+  }
+  .story-brand {
+    font-weight: 800;
+    letter-spacing: -0.065em;
+    font-size: 30px;
+  }
+  .shot:first-child {
+    opacity: 1;
+    visibility: visible;
+  }
+  #frames .shot h2,
+  #frames .shot h1 {
+    line-height: 1.03;
+  }
+  #world,
+  #frames,
+  .shot {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+  }
+  #frames {
+    pointer-events: none;
+  }
+  .shot {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    opacity: 0;
+    visibility: hidden;
+    will-change: opacity, transform;
+  }
+  .shot a,
+  .shot button {
+    pointer-events: auto;
+  }
+  .shot[inert] a,
+  .shot[inert] button {
+    pointer-events: none;
+  }
+  #frames h1,
+  #frames h2 {
+    font: 600 min(8.6vw, 13.3svh) / 1.02 var(--font-sans);
+    letter-spacing: -0.065em;
+    word-spacing: 0.03em;
+    margin: 23px 0 38px;
+  }
+  #frames i {
+    font:
+      italic 1.09em/0.94 Georgia,
+      'Times New Roman',
+      serif;
+    letter-spacing: -0.062em;
+  }
+  #frames h2 {
+    font-size: min(7.4vw, 11vh);
+  }
+  .over,
+  #deck {
+    font: 11px monospace;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+  }
+  .over {
+    color: var(--sub);
+    max-width: 85%;
+    line-height: 1.7;
+  }
+  .screenplay {
+    padding: 16px 29px;
+    background: var(--fg);
+    color: var(--bg);
+    border-radius: 80px;
+    font-weight: bold;
+    box-shadow: 0 0 38px #8882;
+  }
+  .screenplay:hover {
+    background: var(--fg);
+    opacity: 0.87;
+  }
+  #deck {
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    display: flex;
+    align-items: center;
+    gap: 20px;
+    padding: 32px 5%;
+    background: linear-gradient(transparent, var(--bg));
+  }
+  #deck button {
+    padding: 6px;
+    white-space: nowrap;
+    font-size: 21px;
+  }
+  #deck #play {
+    font: 14px monospace;
+    min-width: 80px;
+    text-align: left;
+  }
+  #scrub {
+    width: 100%;
+    min-width: 0;
+    flex: 1;
+    cursor: pointer;
+    appearance: none;
+    padding: 0;
+    background: linear-gradient(to right, var(--fg) var(--progress, 0%), var(--line) 0);
+    height: 3px;
+    border: 0;
+  }
+  #scrub::-webkit-slider-thumb {
+    appearance: none;
+    border-radius: 50%;
+    width: 11px;
+    height: 11px;
+    background: var(--fg);
+  }
+  #part {
+    white-space: nowrap;
+  }
+  #frames .seal {
+    justify-content: flex-end;
+    padding-bottom: 16svh;
+  }
+  #frames .seal h2 {
+    font-size: min(5.8vw, 8vh);
+    margin: 0;
+  }
+  #frames .collection h2,
+  #frames .encryption h2 {
+    font-size: min(5.4vw, 8vh);
+    margin: 15px 0 30px;
+  }
+  #logins,
+  #cryptobox {
+    width: min(86%, 540px);
+    background: color-mix(in srgb, var(--bg) 82%, transparent);
+    border: 1px solid var(--line);
+    border-radius: 22px;
+    padding: 6px 22px;
+    backdrop-filter: blur(12px);
+    box-shadow: 0 25px 65px #0001;
+  }
+  #logins button {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    text-align: left;
+    width: 100%;
+    padding: 17px 6px;
+    border-bottom: 1px solid var(--line);
+    border-radius: 0;
+  }
+  #logins button:last-child {
+    border: 0;
+  }
+  #logins svg {
+    width: 30px;
+  }
+  #logins b {
+    flex: 1;
+  }
+  #logins button > span:last-child {
+    letter-spacing: 0.3em;
+    font-size: 11px;
+    color: var(--sub);
+  }
+  .textlink {
+    margin: 18px 0 0;
+    font-size: 14px;
+  }
+  #cryptobox {
+    padding: 32px 24px;
+  }
+  #bits {
+    font: 18px/1.6 monospace;
+    overflow-wrap: anywhere;
+    letter-spacing: 0.12em;
+    border-top: 1px solid var(--line);
+    padding-top: 20px;
+    margin-top: 20px;
+  }
+  #frames p {
+    font-size: 15px;
+    margin: 25px auto 0;
+    color: var(--sub);
+  }
+  #plain {
+    font-weight: bold;
+  }
+  #frames .closeup {
+    justify-content: space-between;
+    padding: 17svh 0 14svh;
+  }
+  #signoff > div {
+    margin-top: 12px;
+  }
+  #signoff .copyright button {
+    font: 13px var(--font-sans);
+    padding: 10px 14px;
+  }
+  @media (max-width: 760px) {
+    .direct {
+      display: none;
+    }
+    #frames h1,
+    #frames h2 {
+      font-size: 12.6vw;
+    }
+    #frames .seal h2,
+    #frames .encryption h2,
+    #frames .collection h2 {
+      font-size: 9vw;
+      width: 90%;
+    }
+    #frames .seal {
+      padding-bottom: 21svh;
+    }
+    .over,
+    #deck {
+      font-size: 9px;
+      letter-spacing: 0.1em;
+    }
+    #deck {
+      padding: 26px 4%;
+      gap: 10px;
+    }
+    #deck #play {
+      font-size: 12px;
+      min-width: 59px;
+    }
+    #deck button {
+      padding: 4px;
+    }
+    #logins {
+      padding: 4px 14px;
+    }
+    #logins button {
+      gap: 10px;
+    }
+    #logins button > span:last-child {
+      letter-spacing: 1px;
+    }
+    #bits {
+      font-size: 14px;
+    }
+    #frames .closeup {
+      padding: 23svh 0 16svh;
+    }
+    #frames p {
+      max-width: 84%;
+    }
+    #signoff .copyright button {
+      padding: 10px;
+    }
+    .screenplay {
+      font-size: 14px;
+    }
+  }
+  @media (max-height: 620px) {
+    #deck {
+      padding-block: 10px;
+    }
+    #logins button {
+      padding: 8px 4px;
+    }
+    #frames .collection h2 {
+      margin: 5px 0;
+    }
+    #frames .closeup {
+      padding: 18vh 0 8vh;
+    }
+    #frames .over {
+      font-size: 9px;
+    }
+    #cryptobox {
+      padding: 10px;
+    }
+    #frames .encryption h2 {
+      margin: 8px 0;
+    }
+    #frames p {
+      margin: 8px auto;
+    }
+    #signoff > div {
+      margin-top: 0;
+    }
+  }
+
+  #frames .shot .sr-only {
+    margin: 0;
+  }
+  #frames .closeup {
+    padding: 15svh 4% max(11svh, 86px);
+  }
+  #signoff {
+    width: min(100%, 1050px);
+    display: grid;
+    justify-items: center;
+    gap: 16px;
+  }
+  #signoff .screenplay {
+    padding: 12px 25px;
+  }
+  .story-links {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 7px 18px;
+    max-width: 850px;
+    font-size: 13px;
+  }
+  .copyright {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    border-top: 1px solid var(--line);
+    font-size: 12px;
+    color: var(--sub);
+  }
+  #deck {
+    padding: 16px 5%;
+    height: 74px;
+  }
+  #deck button {
+    min-width: 32px;
+  }
+  #scrub {
+    padding: 0;
+    border-radius: 0;
+  }
+  #logins button[aria-pressed='true'] > span:last-child {
+    letter-spacing: 0;
+  }
+  #frames .shot a {
+    pointer-events: auto;
+  }
+  #frames .shot[inert] a {
+    pointer-events: none;
+  }
+  @media (max-width: 760px) {
+    header {
+      height: 60px;
+    }
+    .story-actions {
+      gap: 12px;
+    }
+    #deck {
+      height: 60px;
+      padding: 10px 4%;
+    }
+    #signoff {
+      gap: 10px;
+    }
+    .story-links {
+      font-size: 12px;
+      gap: 6px 12px;
+    }
+    #frames .closeup {
+      padding: 16svh 4% 65px;
+    }
+  }
+  @media (max-height: 660px) {
+    #frames .closeup {
+      padding: 12svh 4% 52px;
+    }
+    #signoff {
+      gap: 6px;
+    }
+    #deck {
+      height: 48px;
+      padding: 4px 5%;
+    }
+    #signoff .screenplay {
+      font-size: 13px;
+      padding: 7px 15px;
+    }
+    .story-links {
+      font-size: 11px;
+      gap: 5px 10px;
+    }
+    .copyright {
+      border: none;
+    }
+    .story-brand {
+      font-size: 22px;
+    }
+    header {
+      height: 52px;
+    }
+  }
+  @media (max-height: 480px) {
+    #signoff {
+      max-height: 34svh;
+      overflow-y: auto;
+      pointer-events: auto;
+    }
+    .story-links {
+      max-width: 600px;
+    }
+    .shot .over {
+      display: none;
+    }
+    #frames .collection h2,
+    #frames .encryption h2 {
+      display: none;
+    }
+  }
+}
