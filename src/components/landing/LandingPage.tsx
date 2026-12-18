@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { PUBLIC_SHOWCASE_BRANDS, PublicBrandMark } from '../branding/LokBrandMark';
+import { LokBrandLogo, PUBLIC_SHOWCASE_BRANDS, PublicBrandMark } from '../branding/LokBrandMark';
 import { ThemeToggle } from '../ThemeToggle';
 import { mountStory } from './story.js';
 import './story.css';
@@ -63,7 +63,17 @@ export function LandingPage({
       <div ref={film} className="journey">
         <div id="pin">
           <header>
-            {link('/', 'L.O.K', 'story-brand')}
+            <a
+              className="story-brand"
+              href="/"
+              aria-label="L.O.K home"
+              onClick={(event) => {
+                event.preventDefault();
+                window.scrollTo(0, 0);
+              }}
+            >
+              <LokBrandLogo size="md" />
+            </a>
             <div className="story-actions">
               <a href="#guide">How it works</a>
               {link('/help', 'Help', 'direct')}
@@ -128,20 +138,6 @@ export function LandingPage({
                 isAuthenticated ? 'Open my vault ↗' : 'Sign in to L.O.K ↗',
                 'textlink',
               )}
-            </div>
-            <div className="shot encryption">
-              <div className="over">Device-side encryption</div>
-              <h2>
-                Even we <i>can’t read it.</i>
-              </h2>
-              <div id="cryptobox">
-                <div>Sample login · GitHub</div>
-                <div id="bits">••••••••••••••••••••••</div>
-                <button className="textlink" id="again">
-                  Encrypt sample again ↻
-                </button>
-              </div>
-              <p>Your device encrypts the entry before it syncs.</p>
             </div>
             <div className="shot closeup">
               <h2 className="sr-only">L.O.K</h2>
@@ -214,7 +210,10 @@ export function LandingPage({
       <footer className="endpage">
         <div className="endrow">
           <div>
-            <strong>L.O.K</strong>
+            <div className="footer-mark">
+              <LokBrandLogo size="lg" />
+              <strong>L.O.K</strong>
+            </div>
             <p>Lock. Organize. Keep.</p>
           </div>
           {link(target, isAuthenticated ? 'Open vault ↗' : 'Get started ↗', 'screenplay')}

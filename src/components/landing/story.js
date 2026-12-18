@@ -5,7 +5,6 @@ export function mountStory(film, logos) {
   const get = (id) => film.querySelector('#' + id);
   const pin = get('pin'),
     world = get('world'),
-    bits = get('bits'),
     logins = get('logins'),
     shots = [...film.querySelectorAll('.shot')];
   const ctx = world.getContext('2d'),
@@ -15,7 +14,7 @@ export function mountStory(film, logos) {
   function listen(el, type, fn) {
     el.addEventListener(type, fn, { signal: abort.signal });
   }
-  let frame, timeout;
+  let frame;
   const imgs = logos.map((src) => {
     let img = new Image();
     img.src = src;
@@ -59,10 +58,7 @@ export function mountStory(film, logos) {
     stamp = 0,
     px = 0,
     py = 0,
-    chapter = -1,
-    run = 0,
     word = [],
-    cipher = '',
     sceneTime = 0;
 
   // Draw separators separately so both periods survive font substitution and mobile scaling.
@@ -139,39 +135,6 @@ export function mountStory(film, logos) {
     px = e.clientX / W - 0.5;
     py = e.clientY / H - 0.5;
   });
-  listen(get('again'), 'click', encryptDemo);
-  async function encryptDemo() {
-    let id = ++run;
-    try {
-      let key = await crypto.subtle.generateKey({ name: 'AES-GCM', length: 256 }, false, [
-          'encrypt',
-        ]),
-        iv = crypto.getRandomValues(new Uint8Array(12)),
-        out = await crypto.subtle.encrypt(
-          { name: 'AES-GCM', iv },
-          key,
-          new TextEncoder().encode('Sample login · GitHub'),
-        );
-      if (id !== run) return;
-      cipher = btoa(String.fromCharCode(...new Uint8Array(out)));
-      let j = 0;
-      function decode() {
-        if (id !== run) return;
-        bits.textContent =
-          cipher.slice(0, j) +
-          cipher.slice(j).replace(/./g, () => chars[Math.floor(Math.random() * 64)]);
-        if (j < cipher.length) {
-          j += 3;
-          timeout = setTimeout(decode, 42);
-        }
-      }
-      if (reduce) j = cipher.length;
-      decode();
-    } catch {
-      if (id !== run) return;
-      bits.textContent = 'Encryption unavailable in this viewer. Open in Chrome.';
-    }
-  }
   function project(x, y, z) {
     tmp.set(x, y, z).applyMatrix4(projection);
     return tmp.z < 1 && tmp.z > 0 && Math.abs(tmp.x) < 1.32 && Math.abs(tmp.y) < 1.25;
@@ -189,8 +152,8 @@ export function mountStory(film, logos) {
     let chaos = ease(0.13, 0.98),
       seal = ease(1.17, 1.93),
       unfold = ease(2.08, 2.95),
-      protect = ease(3.11, 3.96),
-      end = ease(4.17, 4.94);
+      protect = ease(3.05, 3.54),
+      end = ease(3.24, 3.96);
     let haze = ctx.createRadialGradient(
       W * 0.5,
       H * 0.48,
@@ -353,12 +316,12 @@ export function mountStory(film, logos) {
     if (film.hidden || document.hidden || t - stamp < 30) return;
     let dt = Math.min(600, t - stamp);
     stamp = t;
-    let target = clamp(scrollY / maxY()) * 5;
+    let target = clamp(scrollY / maxY()) * (shots.length - 1);
     pos += (target - pos) * (reduce ? 1 : 1 - Math.exp(-dt / 95));
     if (Math.abs(target - pos) < 0.0003) pos = target;
     if (!reduce) sceneTime += dt * 0.001;
     light = !document.documentElement.classList.contains('dark');
-    if (lastPos === pos && lastTheme === light && (reduce || pos === 5)) return;
+    if (lastPos === pos && lastTheme === light && (reduce || pos === shots.length - 1)) return;
     lastPos = pos;
     lastTheme = light;
     render(sceneTime);
@@ -374,18 +337,11 @@ export function mountStory(film, logos) {
           n.style.transform = 'translateX(' + Math.max(0, delta) * (j + 1) * 90 + 'px)';
         });
     });
-    let k = Math.round(pos);
-    if (k !== chapter) {
-      chapter = k;
-      if (k === 4) encryptDemo();
-    }
   }
   frame = requestAnimationFrame(tick);
 
   return () => {
-    run++;
     abort.abort();
     cancelAnimationFrame(frame);
-    clearTimeout(timeout);
   };
 }

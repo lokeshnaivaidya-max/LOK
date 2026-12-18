@@ -17,8 +17,8 @@
     "security:check": "npm run lint && npm test && npm run build"
   },
   "dependencies": {
-    "@fontsource-variable/manrope": "5.3.2",
-    "@fontsource-variable/space-grotesk": "5.3.1",
+    "@fontsource/lato": "5.3.1",
+    "@fontsource/cinzel": "5.3.1",
     "@fontsource/geist-mono": "^5.3.1",
     "@fontsource/instrument-serif": "^5.3.1",
     "@fontsource/inter": "^5.3.1",
