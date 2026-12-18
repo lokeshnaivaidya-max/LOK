@@ -338,9 +338,16 @@ export function mountStory(film, logos) {
         });
     });
   }
+  // Repaint before the browser captures the new theme, even between animation frames.
+  const themeObserver = new MutationObserver(() => {
+    light = !document.documentElement.classList.contains('dark');
+    render(sceneTime);
+  });
+  themeObserver.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
   frame = requestAnimationFrame(tick);
 
   return () => {
+    themeObserver.disconnect();
     abort.abort();
     cancelAnimationFrame(frame);
   };

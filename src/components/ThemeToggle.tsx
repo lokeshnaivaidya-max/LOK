@@ -48,6 +48,7 @@ export const ThemeToggle: React.FC<ThemeToggleProps> = ({
     <motion.button
       type="button"
       role="switch"
+      data-theme-switch=""
       aria-checked={isDark}
       aria-label={label}
       title={label}

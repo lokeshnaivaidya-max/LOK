@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useEffect, useMemo, useState } from 'react';
+import React, { createContext, useContext, useEffect, useLayoutEffect, useMemo, useState } from 'react';
 import type { ThemePreference } from '../types/vault';
 
 const STORAGE_KEY = 'lok-theme-preference';
@@ -52,16 +52,64 @@ export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ childre
 
   const resolvedTheme: 'light' | 'dark' = preference === 'system' ? systemTheme : preference;
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     const root = document.documentElement;
-    root.setAttribute('data-theme', resolvedTheme === 'dark' ? 'black' : 'light');
-    root.classList.toggle('dark', resolvedTheme === 'dark');
+    const dark = resolvedTheme === 'dark';
+    const apply = () => {
+      root.setAttribute('data-theme', dark ? 'black' : 'light');
+      root.classList.toggle('dark', dark);
+    };
     if (!root.classList.contains('lok-theme-ready')) {
-      const raf = window.requestAnimationFrame(() => {
-        root.classList.add('lok-theme-ready');
-      });
-      return () => window.cancelAnimationFrame(raf);
+      apply();
+      const raf = requestAnimationFrame(() => root.classList.add('lok-theme-ready'));
+      return () => cancelAnimationFrame(raf);
     }
+    if (root.classList.contains('dark') === dark) return;
+    if (document.hidden || window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      apply();
+      return;
+    }
+
+    const button = document.querySelector('[data-theme-switch]:focus') ??
+      document.querySelector('[data-theme-switch]');
+    const rect = button?.getBoundingClientRect();
+    const visible = rect && rect.width && rect.bottom > 0 && rect.top < innerHeight;
+    const x = visible ? rect.left + rect.width / 2 : innerWidth / 2;
+    const y = visible ? rect.top + rect.height / 2 : innerHeight / 2;
+    const radius = Math.ceil(Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y)));
+    if (!document.startViewTransition) {
+      root.classList.add('theme-fade');
+      apply();
+      const timer = window.setTimeout(() => root.classList.remove('theme-fade'), 500);
+      return () => {
+        clearTimeout(timer);
+        root.classList.remove('theme-fade');
+      };
+    }
+
+    root.style.setProperty('--theme-origin', x + 'px ' + y + 'px');
+    root.style.setProperty('--theme-radius', radius + 'px');
+    root.classList.add('theme-wave');
+    let cancelled = false;
+    const transition = document.startViewTransition(() => {
+      if (!cancelled) apply();
+    });
+    const clear = () => {
+      root.classList.remove('theme-wave');
+      root.style.removeProperty('--theme-origin');
+      root.style.removeProperty('--theme-radius');
+    };
+    transition.ready.catch(() => {}); // A second toggle may skip the first animation.
+    transition.finished.then(() => {
+      if (!cancelled) clear();
+    }, () => {
+      if (!cancelled) { apply(); clear(); }
+    });
+    return () => {
+      cancelled = true;
+      transition.skipTransition();
+      clear();
+    };
   }, [resolvedTheme]);
 
   const setPreference = (next: ThemePreference) => {
