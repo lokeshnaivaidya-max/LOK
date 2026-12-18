@@ -223,7 +223,7 @@ export function mountStory(film, logos) {
     ctx.fillStyle = ink;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    let wordWidth = Math.min(W * 0.81, H * 1.57),
+    let wordWidth = Math.min(W * 0.72, H * 1.18),
       sphere = seal * (1 - unfold),
       orbit = unfold * (1 - protect),
       flood = protect * (1 - end);
@@ -270,7 +270,7 @@ export function mountStory(film, logos) {
         if (end > 0) {
           let e = ease(0.23 * q.s, 0.68 + 0.32 * q.s, end);
           u = mix(u, W / 2 + q.pt[0] * wordWidth, e);
-          v = mix(v, H * 0.45 + q.pt[1] * wordWidth, e);
+          v = mix(v, H * 0.49 + q.pt[1] * wordWidth, e);
           alpha = mix(alpha, 0.87 + q.s * 0.13, e);
         }
       }
@@ -314,8 +314,8 @@ export function mountStory(film, logos) {
           clamp((H - Y - 68 - hh) / 55) *
           clamp(
             (Math.max(
-              (Math.abs(X - W / 2) - ww) / (W * (W < 700 ? 0.4 : 0.255)),
-              (Math.abs(Y - H / 2) - hh) / (H * 0.242),
+              (Math.abs(X - W / 2) - ww) / (W * (W < 700 ? 0.43 : 0.31)),
+              (Math.abs(Y - H / 2) - hh) / (H * 0.31),
             ) -
               1) *
               5,

@@ -59,88 +59,188 @@ export function LandingPage({
     );
   }
   return (
-    <div ref={film} className="lok-story">
-      <div id="pin">
-        <header>
-          {link('/', 'L.O.K', 'story-brand')}
-          <div className="story-actions">
-            {link('/help', 'Help', 'direct')}
-            <ThemeToggle />
-            {link(target, isAuthenticated ? 'Open vault ↗' : 'Sign in ↗', 'screenplay')}
-          </div>
-        </header>
-        <canvas id="world" aria-hidden="true" />
-        <main id="frames">
-          <div className="shot">
-            <div className="over">L.O.K　 /　 Password manager</div>
-            <h1>
-              Your entire
-              <br />
-              <i>digital life.</i>
-            </h1>
-          </div>
-          <div className="shot">
-            <div className="over">Different accounts. Different passwords.</div>
-            <h2>
-              Too much
-              <br />
-              <i>to remember.</i>
-            </h2>
-          </div>
-          <div className="shot seal">
-            <h2>
-              One place. <i>Only yours.</i>
-            </h2>
-          </div>
-          <div className="shot collection">
-            <div className="over">Inside a sample vault</div>
-            <h2>
-              Find it <i>in seconds.</i>
-            </h2>
-            <div id="logins">
-              {(['github', 'google', 'instagram'] as const).map((id) => (
-                <button
-                  key={id}
-                  aria-pressed={sample === id}
-                  onClick={() => setSample(sample === id ? '' : id)}
-                >
-                  <PublicBrandMark brandId={id} />
-                  <b>{PUBLIC_SHOWCASE_BRANDS[id].displayName}</b>
-                  <span>{sample === id ? 'demo@example.com' : '••••••••'}</span>
+    <div className="lok-story">
+      <div ref={film} className="journey">
+        <div id="pin">
+          <header>
+            {link('/', 'L.O.K', 'story-brand')}
+            <div className="story-actions">
+              <a href="#guide">How it works</a>
+              {link('/help', 'Help', 'direct')}
+              <ThemeToggle />
+              {link(target, isAuthenticated ? 'Open vault ↗' : 'Sign in ↗', 'screenplay')}
+            </div>
+          </header>
+          <canvas id="world" aria-hidden="true" />
+          <main id="frames">
+            <div className="shot">
+              <div className="over">L.O.K　 /　 Password manager</div>
+              <h1>
+                Your entire
+                <br />
+                <i>digital life.</i>
+              </h1>
+              <p className="intro">
+                Keep passwords, private notes and recovery codes in one encrypted vault. Unlock it
+                with a single passphrase.
+              </p>
+              <a className="guide-link" href="#guide">
+                Explore the vault ↓
+              </a>
+            </div>
+            <div className="shot">
+              <div className="over">Different accounts. Different passwords.</div>
+              <h2>
+                Too much
+                <br />
+                <i>to remember.</i>
+              </h2>
+              <p className="intro">
+                Create a different password for every account with the built-in generator. Save each
+                one alongside its username.
+              </p>
+            </div>
+            <div className="shot seal">
+              <h2>
+                One place. <i>Only yours.</i>
+              </h2>
+            </div>
+            <div className="shot collection">
+              <div className="over">Sample vault · Select a login to reveal its email</div>
+              <h2>
+                Find it <i>in seconds.</i>
+              </h2>
+              <div id="logins">
+                {(['github', 'google', 'instagram'] as const).map((id) => (
+                  <button
+                    key={id}
+                    aria-pressed={sample === id}
+                    onClick={() => setSample(sample === id ? '' : id)}
+                  >
+                    <PublicBrandMark brandId={id} />
+                    <b>{PUBLIC_SHOWCASE_BRANDS[id].displayName}</b>
+                    <span>{sample === id ? 'demo@example.com' : '••••••••'}</span>
+                  </button>
+                ))}
+              </div>
+              {link(
+                target,
+                isAuthenticated ? 'Open my vault ↗' : 'Sign in to L.O.K ↗',
+                'textlink',
+              )}
+            </div>
+            <div className="shot encryption">
+              <div className="over">Device-side encryption</div>
+              <h2>
+                Even we <i>can’t read it.</i>
+              </h2>
+              <div id="cryptobox">
+                <div>Sample login · GitHub</div>
+                <div id="bits">••••••••••••••••••••••</div>
+                <button className="textlink" id="again">
+                  Encrypt sample again ↻
                 </button>
-              ))}
+              </div>
+              <p>Your device encrypts the entry before it syncs.</p>
             </div>
-            {link(target, isAuthenticated ? 'Open my vault ↗' : 'Sign in to L.O.K ↗', 'textlink')}
-          </div>
-          <div className="shot encryption">
-            <div className="over">Device-side encryption</div>
-            <h2>
-              Even we <i>can’t read it.</i>
-            </h2>
-            <div id="cryptobox">
-              <div>Sample login · GitHub</div>
-              <div id="bits">••••••••••••••••••••••</div>
-              <button className="textlink" id="again">
-                Encrypt sample again ↻
-              </button>
+            <div className="shot closeup">
+              <h2 className="sr-only">L.O.K</h2>
+              <div className="over">Lock.　Organize.　Keep.</div>
+              <a className="guide-link" href="#guide">
+                How it works ↓
+              </a>
             </div>
-            <p>Your device encrypts the entry before it syncs.</p>
-          </div>
-          <footer className="shot closeup">
-            <h2 className="sr-only">L.O.K</h2>
-            <div className="over">Lock.　Organize.　Keep.</div>
-            <div id="signoff">
-              {link(target, isAuthenticated ? 'Open vault ↗' : 'Get started ↗', 'screenplay')}
-              <nav className="story-links" aria-label="Footer">
-                {footerLinks.map(([label, to]) => link(to, label))}
-                <button onClick={onOpenCookiePreferences}>Cookie preferences</button>
-                {link(isAuthenticated ? '/vault?view=generator' : '/auth', 'Generator')}
-              </nav>
-              <div className="copyright">© {new Date().getFullYear()} L.O.K</div>
-            </div>
-          </footer>
-        </main>
+          </main>
+        </div>
       </div>
+      <section className="guide" id="guide" tabIndex={-1}>
+        <div className="over">L.O.K / Getting started</div>
+        <h2>
+          Inside your <i>vault.</i>
+        </h2>
+        <div className="steps">
+          {[
+            [
+              'Set up your vault',
+              'Sign in with Google or GitHub, then create a vault passphrase. Your account gets you signed in. Your passphrase unlocks your saved items.',
+            ],
+            [
+              'Save your first login',
+              'Choose a site, enter your username and save your password. For a new account, generate a unique password and use it when you register.',
+            ],
+            [
+              'Find what you need',
+              'Search for a service by name to find its login. Keep private notes, API keys and backup codes in the same vault.',
+            ],
+          ].map(([title, body], i) => (
+            <article key={title}>
+              <span className="over">0{i + 1} / 03</span>
+              <h3>{title}</h3>
+              <p>{body}</p>
+            </article>
+          ))}
+        </div>
+        <div className="answers">
+          <div>
+            <div className="over">Security & recovery</div>
+            <h2>
+              What stays <i>private?</i>
+            </h2>
+            {link('/security', 'Explore security ↗', 'textlink')}
+          </div>
+          <div>
+            {[
+              [
+                'What gets synced?',
+                'Your browser encrypts vault entries before uploading them. When you unlock the vault, your device decrypts those entries locally.',
+              ],
+              [
+                'What if I forget my passphrase?',
+                'Save your Personal Recovery Key somewhere safe outside your vault during setup. To recover access, verify your email and use that key. An email code alone cannot unlock your vault.',
+              ],
+              [
+                'What if I lose a device?',
+                'From a device you trust, review your active sessions and revoke the lost device’s session. Change any passwords you think may have been exposed.',
+              ],
+            ].map(([q, a], i) => (
+              <details key={q} open={i === 0}>
+                <summary>{q}</summary>
+                <p>{a}</p>
+              </details>
+            ))}
+          </div>
+        </div>
+      </section>
+      <footer className="endpage">
+        <div className="endrow">
+          <div>
+            <strong>L.O.K</strong>
+            <p>Lock. Organize. Keep.</p>
+          </div>
+          {link(target, isAuthenticated ? 'Open vault ↗' : 'Get started ↗', 'screenplay')}
+        </div>
+        <nav aria-label="Footer">
+          {[
+            ['Product', 0, 3, 4],
+            ['Policies', 1, 2, 5, 6],
+            ['Legal & support', 7, 8, 9],
+          ].map(([name, ...indices], i) => (
+            <div key={name}>
+              <h3>{name}</h3>
+              {indices.map((index) =>
+                link(footerLinks[Number(index)][1], footerLinks[Number(index)][0]),
+              )}
+              {i === 0 &&
+                link(isAuthenticated ? '/vault?view=generator' : '/auth', 'Password generator')}
+              {i === 1 && <button onClick={onOpenCookiePreferences}>Cookie preferences</button>}
+            </div>
+          ))}
+        </nav>
+        <div className="endrow">
+          <small>© {new Date().getFullYear()} L.O.K</small>
+          <button onClick={() => window.scrollTo(0, 0)}>Back to top ↑</button>
+        </div>
+      </footer>
     </div>
   );
 }
