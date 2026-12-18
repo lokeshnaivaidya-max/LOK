@@ -78,9 +78,6 @@ export function LandingPage({
               <br />
               <i>digital life.</i>
             </h1>
-            <button className="screenplay" id="start">
-              ▶　 Play story
-            </button>
           </div>
           <div className="shot">
             <div className="over">Different accounts. Different passwords.</div>
@@ -139,32 +136,10 @@ export function LandingPage({
                 <button onClick={onOpenCookiePreferences}>Cookie preferences</button>
                 {link(isAuthenticated ? '/vault?view=generator' : '/auth', 'Generator')}
               </nav>
-              <div className="copyright">
-                © {new Date().getFullYear()} L.O.K <button id="replay">Replay story ↑</button>
-              </div>
+              <div className="copyright">© {new Date().getFullYear()} L.O.K</div>
             </div>
           </footer>
         </main>
-        <div id="deck">
-          <button id="play">▶ Play</button>
-          <span id="timecode">00:00</span>
-          <input
-            type="range"
-            min="0"
-            max="5000"
-            step="1"
-            defaultValue="0"
-            id="scrub"
-            aria-label="Story position"
-          />
-          <span id="part">01 / 06</span>
-          <button id="prev" aria-label="Previous scene">
-            ←
-          </button>
-          <button id="next" aria-label="Next scene">
-            →
-          </button>
-        </div>
       </div>
     </div>
   );

@@ -6,10 +6,6 @@ export function mountStory(film, logos) {
   const pin = get('pin'),
     world = get('world'),
     bits = get('bits'),
-    play = get('play'),
-    part = get('part'),
-    scrub = get('scrub'),
-    timecode = get('timecode'),
     logins = get('logins'),
     shots = [...film.querySelectorAll('.shot')];
   const ctx = world.getContext('2d'),
@@ -56,9 +52,6 @@ export function mountStory(film, logos) {
     },
     mix = (a, b, k) => a + (b - a) * k;
   let pos = 0,
-    active = false,
-    movie = 0,
-    move = null,
     W,
     H,
     d,
@@ -67,7 +60,6 @@ export function mountStory(film, logos) {
     px = 0,
     py = 0,
     chapter = -1,
-    lockUntil = 0,
     run = 0,
     word = [],
     cipher = '',
@@ -140,81 +132,14 @@ export function mountStory(film, logos) {
     lastPos = -1;
   });
   measure();
-  function pauseFilm() {
-    active = false;
-    move = null;
-  }
   function maxY() {
     return Math.max(1, film.offsetHeight - H);
   }
-  function setP(n) {
-    pos = n;
-    lockUntil = performance.now() + 90;
-    window.scrollTo({ top: (n / 5) * maxY(), behavior: 'instant' });
-  }
-  function go(n, instant = false) {
-    pauseFilm();
-    if (instant || reduce) setP(n);
-    else
-      move = { from: pos, to: n, t: performance.now(), duration: 1100 + Math.abs(n - pos) * 410 };
-  }
-  function atTime(q) {
-    let n = Math.floor(q),
-      f = q - n;
-    return n * 5 + (f < 0.001 ? 0 : 2.25 + 2.75 * (0.5 - Math.sin(Math.asin(1 - 2 * f) / 3)));
-  }
-  function startStory() {
-    if (active) {
-      pauseFilm();
-      return;
-    }
-    move = null;
-    if (pos > 4.99) setP(0);
-    if (
-      Math.abs(atTime(pos) - movie) > 0.08 &&
-      !(
-        Math.abs(pos - Math.round(pos)) < 0.001 &&
-        movie >= Math.round(pos) * 5 &&
-        movie < Math.round(pos) * 5 + 2.25
-      )
-    )
-      movie = atTime(pos);
-    active = true;
-  }
-  function manual() {
-    pauseFilm();
-    lockUntil = 0;
-  }
-
-  listen(window, 'wheel', manual);
-  listen(window, 'touchmove', manual);
-  listen(window, 'keydown', (e) => {
-    if (
-      ['PageUp', 'PageDown', 'ArrowUp', 'ArrowDown', 'Home', 'End', 'Escape', 'Tab'].includes(e.key)
-    )
-      manual();
-  });
-  listen(scrub, 'input', () => {
-    pauseFilm();
-    setP(+scrub.value / 1000);
-  });
   listen(window, 'pointermove', (e) => {
     px = e.clientX / W - 0.5;
     py = e.clientY / H - 0.5;
   });
-  listen(play, 'click', startStory);
-  listen(get('start'), 'click', startStory);
-  listen(get('prev'), 'click', () => go(Math.max(0, Math.round(pos) - 1)));
-  listen(get('next'), 'click', () => go(Math.min(5, Math.round(pos) + 1)));
-  listen(get('replay'), 'click', () => {
-    go(0, true);
-    startStory();
-  });
   listen(get('again'), 'click', encryptDemo);
-  listen(document, 'visibilitychange', pauseFilm);
-  listen(film, 'click', (e) => {
-    if (e.target.closest('a,.story-links,#logins')) pauseFilm();
-  });
   async function encryptDemo() {
     let id = ++run;
     try {
@@ -428,25 +353,12 @@ export function mountStory(film, logos) {
     if (film.hidden || document.hidden || t - stamp < 30) return;
     let dt = Math.min(600, t - stamp);
     stamp = t;
-    if (active) {
-      movie += dt / 1000;
-      let j = Math.floor(movie / 5);
-      if (j >= 5) {
-        setP(5);
-        active = false;
-      } else setP(j + ease(2.25, 5, movie % 5));
-    } else if (move) {
-      let n = clamp((t - move.t) / move.duration);
-      setP(mix(move.from, move.to, smooth(n)));
-      if (n >= 1) move = null;
-    } else if (t > lockUntil) {
-      let target = clamp(scrollY / maxY()) * 5;
-      pos += (target - pos) * (reduce ? 1 : 1 - Math.exp(-dt / 95));
-      if (Math.abs(target - pos) < 0.0003) pos = target;
-    }
-    if (!reduce || active) sceneTime += dt * 0.001;
+    let target = clamp(scrollY / maxY()) * 5;
+    pos += (target - pos) * (reduce ? 1 : 1 - Math.exp(-dt / 95));
+    if (Math.abs(target - pos) < 0.0003) pos = target;
+    if (!reduce) sceneTime += dt * 0.001;
     light = !document.documentElement.classList.contains('dark');
-    if (lastPos === pos && lastTheme === light && (reduce || pos === 5) && !active) return;
+    if (lastPos === pos && lastTheme === light && (reduce || pos === 5)) return;
     lastPos = pos;
     lastTheme = light;
     render(sceneTime);
@@ -465,21 +377,8 @@ export function mountStory(film, logos) {
     let k = Math.round(pos);
     if (k !== chapter) {
       chapter = k;
-      part.textContent = '0' + (k + 1) + ' / 06';
       if (k === 4) encryptDemo();
     }
-    let primary = get('start'),
-      primaryText = active ? 'Ⅱ　 Pause' : '▶　 Play story';
-    if (primary.textContent !== primaryText) primary.textContent = primaryText;
-    let txt = active ? 'Ⅱ Pause' : pos >= 4.99 ? '↻ Replay' : '▶ Play';
-    if (play.textContent !== txt) play.textContent = txt;
-    let seconds = Math.floor(active ? movie : atTime(pos) + 0.005);
-    timecode.textContent = '00:' + String(seconds).padStart(2, '0');
-    scrub.value = Math.round(pos * 1000);
-    scrub.style.setProperty('--progress', pos * 20 + '%');
-  }
-  function smooth(n) {
-    return n * n * (3 - 2 * n);
   }
   frame = requestAnimationFrame(tick);
 

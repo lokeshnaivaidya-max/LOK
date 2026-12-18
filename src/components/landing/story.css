@@ -109,8 +109,7 @@
   #frames h2 {
     font-size: min(7.4vw, 11vh);
   }
-  .over,
-  #deck {
+  .over {
     font: 11px monospace;
     letter-spacing: 0.16em;
     text-transform: uppercase;
@@ -131,45 +130,6 @@
   .screenplay:hover {
     background: var(--fg);
     opacity: 0.87;
-  }
-  #deck {
-    position: absolute;
-    bottom: 0;
-    left: 0;
-    right: 0;
-    display: flex;
-    align-items: center;
-    gap: 20px;
-    padding: 32px 5%;
-    background: linear-gradient(transparent, var(--bg));
-  }
-  #deck button {
-    padding: 6px;
-    white-space: nowrap;
-    font-size: 21px;
-  }
-  #deck #play {
-    font: 14px monospace;
-    min-width: 80px;
-    text-align: left;
-  }
-  #scrub {
-    width: 100%;
-    min-width: 0;
-    flex: 1;
-    cursor: pointer;
-    appearance: none;
-    padding: 0;
-    background: linear-gradient(to right, var(--fg) var(--progress, 0%), var(--line) 0);
-    height: 3px;
-    border: 0;
-  }
-  #scrub::-webkit-slider-thumb {
-    appearance: none;
-    border-radius: 50%;
-    width: 11px;
-    height: 11px;
-    background: var(--fg);
   }
   #part {
     white-space: nowrap;
@@ -251,10 +211,6 @@
   #signoff > div {
     margin-top: 12px;
   }
-  #signoff .copyright button {
-    font: 13px var(--font-sans);
-    padding: 10px 14px;
-  }
   @media (max-width: 760px) {
     .direct {
       display: none;
@@ -272,21 +228,9 @@
     #frames .seal {
       padding-bottom: 21svh;
     }
-    .over,
-    #deck {
+    .over {
       font-size: 9px;
       letter-spacing: 0.1em;
-    }
-    #deck {
-      padding: 26px 4%;
-      gap: 10px;
-    }
-    #deck #play {
-      font-size: 12px;
-      min-width: 59px;
-    }
-    #deck button {
-      padding: 4px;
     }
     #logins {
       padding: 4px 14px;
@@ -306,17 +250,11 @@
     #frames p {
       max-width: 84%;
     }
-    #signoff .copyright button {
-      padding: 10px;
-    }
     .screenplay {
       font-size: 14px;
     }
   }
   @media (max-height: 620px) {
-    #deck {
-      padding-block: 10px;
-    }
     #logins button {
       padding: 8px 4px;
     }
@@ -369,23 +307,11 @@
   }
   .copyright {
     width: 100%;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
+    text-align: center;
+    padding-top: 14px;
     border-top: 1px solid var(--line);
     font-size: 12px;
     color: var(--sub);
-  }
-  #deck {
-    padding: 16px 5%;
-    height: 74px;
-  }
-  #deck button {
-    min-width: 32px;
-  }
-  #scrub {
-    padding: 0;
-    border-radius: 0;
   }
   #logins button[aria-pressed='true'] > span:last-child {
     letter-spacing: 0;
@@ -402,10 +328,6 @@
     }
     .story-actions {
       gap: 12px;
-    }
-    #deck {
-      height: 60px;
-      padding: 10px 4%;
     }
     #signoff {
       gap: 10px;
@@ -424,10 +346,6 @@
     }
     #signoff {
       gap: 6px;
-    }
-    #deck {
-      height: 48px;
-      padding: 4px 5%;
     }
     #signoff .screenplay {
       font-size: 13px;
