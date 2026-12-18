@@ -224,7 +224,7 @@ function renderLegalDocHtml(doc: LegalDocumentSpec): string {
     .join('\n');
 
   return `
-  <div style="min-height:100vh;background:var(--lok-paper,#F6F7FA);color:var(--lok-ink,#171D30);font-family:Inter,system-ui,sans-serif;line-height:1.65;">
+  <div style="min-height:100vh;background:var(--lok-paper,#F6F7FA);color:var(--lok-ink,#171D30);font-family:'Manrope Variable',system-ui,sans-serif;line-height:1.65;">
     ${renderSharedPublicHeaderHtml(false)}
     <main style="max-width:52rem;margin:0 auto;padding:2rem 1.5rem;">
       <article>
@@ -243,13 +243,13 @@ function renderLegalDocHtml(doc: LegalDocumentSpec): string {
 export function renderPublicRouteBodyHtml(route: PublicIndexableRoute): string {
   if (route === '/') {
     return `
-  <div style="min-height:100vh;background:var(--lok-paper,#F6F7FA);color:var(--lok-ink,#171D30);font-family:Inter,system-ui,sans-serif;line-height:1.65;">
+  <div style="min-height:100vh;background:var(--lok-paper,#F6F7FA);color:var(--lok-ink,#171D30);font-family:'Manrope Variable',system-ui,sans-serif;line-height:1.65;">
     ${renderSharedPublicHeaderHtml(true)}
     <main style="max-width:72rem;margin:0 auto;padding:0 1.5rem;">
       <section style="min-height:max(540px,78vh);display:flex;align-items:center;padding:2.5rem 0 3.5rem;">
         <div style="max-width:34rem;">
           <p style="font-size:0.6875rem;font-weight:500;letter-spacing:0.16em;text-transform:uppercase;color:var(--lok-muted,#5E657A);margin:0 0 1.25rem;">Your personal password manager</p>
-          <h1 style="font-family:'Instrument Serif',Georgia,serif;font-weight:400;font-size:clamp(3.25rem,5.5vw,5.25rem);line-height:0.95;letter-spacing:-0.02em;margin:0 0 1.5rem;color:var(--lok-ink,#171D30);">Lock.<br/>Organize.<br/><em style="font-style:italic;color:var(--lok-cobalt,#304DA8);">Keep.</em></h1>
+          <h1 style="font-family:'Space Grotesk Variable',system-ui,sans-serif;font-weight:650;font-size:clamp(3.25rem,5.5vw,5.25rem);line-height:0.95;letter-spacing:-0.02em;margin:0 0 1.5rem;color:var(--lok-ink,#171D30);">Lock.<br/>Organize.<br/><em style="font-style:italic;color:var(--lok-cobalt,#304DA8);">Keep.</em></h1>
           <p style="font-size:0.9375rem;line-height:1.62;color:var(--lok-muted,#5E657A);margin:0 0 1.75rem;max-width:28rem;">One quiet place for every password, private note, API key, and recovery code—protected on your device before it ever syncs.</p>
           <div style="display:flex;flex-wrap:wrap;align-items:center;gap:1.25rem;">
             <a href="/auth" style="display:inline-flex;align-items:center;gap:0.5rem;border-radius:0.5rem;background:var(--lok-navy,#18213B);color:var(--lok-paper,#F6F7FA);padding:0.75rem 1.25rem;font-size:0.8125rem;font-weight:500;text-decoration:none;">Open your vault</a>
@@ -284,7 +284,7 @@ export function renderPublicRouteBodyHtml(route: PublicIndexableRoute): string {
 
   if (route === '/security') {
     return `
-  <div style="min-height:100vh;background:var(--lok-paper,#F6F7FA);color:var(--lok-ink,#171D30);font-family:Inter,system-ui,sans-serif;line-height:1.65;">
+  <div style="min-height:100vh;background:var(--lok-paper,#F6F7FA);color:var(--lok-ink,#171D30);font-family:'Manrope Variable',system-ui,sans-serif;line-height:1.65;">
     ${renderSharedPublicHeaderHtml(false)}
     <main style="max-width:52rem;margin:0 auto;padding:2rem 1.5rem;">
       <article>
@@ -311,7 +311,7 @@ export function renderPublicRouteBodyHtml(route: PublicIndexableRoute): string {
       </section>`
     ).join('\n');
     return `
-  <div style="min-height:100vh;background:var(--lok-paper,#F6F7FA);color:var(--lok-ink,#171D30);font-family:Inter,system-ui,sans-serif;line-height:1.65;">
+  <div style="min-height:100vh;background:var(--lok-paper,#F6F7FA);color:var(--lok-ink,#171D30);font-family:'Manrope Variable',system-ui,sans-serif;line-height:1.65;">
     ${renderSharedPublicHeaderHtml(false)}
     <main style="max-width:52rem;margin:0 auto;padding:2rem 1.5rem;">
       <article>
@@ -333,7 +333,7 @@ export function renderPublicRouteBodyHtml(route: PublicIndexableRoute): string {
 
   if (route === '/cookies') {
     return `
-  <div style="min-height:100vh;background:var(--lok-paper,#F6F7FA);color:var(--lok-ink,#171D30);font-family:Inter,system-ui,sans-serif;line-height:1.65;">
+  <div style="min-height:100vh;background:var(--lok-paper,#F6F7FA);color:var(--lok-ink,#171D30);font-family:'Manrope Variable',system-ui,sans-serif;line-height:1.65;">
     ${renderSharedPublicHeaderHtml(false)}
     <main style="max-width:52rem;margin:0 auto;padding:2rem 1.5rem;">
       <article>
@@ -348,7 +348,7 @@ export function renderPublicRouteBodyHtml(route: PublicIndexableRoute): string {
 
   // /contact
   return `
-  <div style="min-height:100vh;background:var(--lok-paper,#F6F7FA);color:var(--lok-ink,#171D30);font-family:Inter,system-ui,sans-serif;line-height:1.65;">
+  <div style="min-height:100vh;background:var(--lok-paper,#F6F7FA);color:var(--lok-ink,#171D30);font-family:'Manrope Variable',system-ui,sans-serif;line-height:1.65;">
     ${renderSharedPublicHeaderHtml(false)}
     <main style="max-width:52rem;margin:0 auto;padding:2rem 1.5rem;">
       <article>
@@ -365,7 +365,7 @@ export function renderPublicRouteBodyHtml(route: PublicIndexableRoute): string {
 
 export function renderNotFoundBodyHtml(): string {
   return `
-  <div style="min-height:100vh;background:var(--lok-paper,#F6F7FA);color:var(--lok-ink,#171D30);font-family:Inter,system-ui,sans-serif;line-height:1.65;padding:3rem 1.5rem;max-width:44rem;margin:0 auto;">
+  <div style="min-height:100vh;background:var(--lok-paper,#F6F7FA);color:var(--lok-ink,#171D30);font-family:'Manrope Variable',system-ui,sans-serif;line-height:1.65;padding:3rem 1.5rem;max-width:44rem;margin:0 auto;">
     <p style="font-size:0.75rem;letter-spacing:0.12em;text-transform:uppercase;color:var(--lok-cobalt,#304DA8);">PAGE NOT FOUND</p>
     <h1>404 — This page wandered off the notebook.</h1>
     <p>The address you requested does not match a known LOK page. Your encrypted vault and account data remain untouched.</p>
