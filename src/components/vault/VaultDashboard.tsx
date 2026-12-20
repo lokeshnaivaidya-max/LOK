@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
-  Bell,
+  KeyRound, Shuffle, SlidersHorizontal, ShieldCheck, LockKeyhole, Bell,
   CheckCircle2,
   ChevronDown,
   Menu,
@@ -198,6 +198,7 @@ export const VaultDashboard: React.FC<VaultDashboardProps> = ({
   useEscapeLayer('vault-mobile-nav', mobileNavOpen, 45, () => setMobileNavOpen(false));
   useEscapeLayer('vault-import-view', importOpen, 30, () => setImportOpen(false));
 
+  useEscapeLayer('gallery-detail', mobileDetailOpen && !formOpen && !importOpen && !['settings','generator','security'].includes(activeSection), 5, () => setMobileDetailOpen(false));
   // Centralized unlocked vault keyboard shortcuts
   useVaultShortcuts(true, {
     onOpenSearch: () => setSearchOpen((v) => !v),
@@ -348,6 +349,7 @@ export const VaultDashboard: React.FC<VaultDashboardProps> = ({
     };
     await onSaveItem(copy);
     setSelectedItemId(copy.id);
+    setMobileDetailOpen(true);
     showToast(`Duplicated "${item.title}"`);
   };
 
@@ -408,12 +410,9 @@ export const VaultDashboard: React.FC<VaultDashboardProps> = ({
     setFormOpen(false);
     setImportOpen(false);
     setSelectedItemId(item.id);
-    if (
-      activeSection === 'generator' ||
-      activeSection === 'security' ||
-      activeSection === 'settings'
-    ) {
-      setActiveSection('all');
+    if (!filteredItems.some(entry=>entry.id===item.id)) {
+      setActiveSection(item.trashedAt?'trash':'all');
+      setListFilterQuery('');
     }
     setMobileDetailOpen(true);
   };
@@ -437,8 +436,24 @@ export const VaultDashboard: React.FC<VaultDashboardProps> = ({
     await onRefreshSecurityState?.();
   };
 
+  const revealDetail = useCallback((node: HTMLDivElement | null) => {
+    if(node) node.scrollIntoView({block:'nearest'});
+  }, []);
+  const navigateVault = (sec: SidebarSection) => runAfterUnsavedCheck(() => {
+    setFormOpen(false);
+    setImportOpen(false);
+    setMobileNavOpen(false);
+    setMobileDetailOpen(false);
+    setListFilterQuery('');
+    setActiveSection(sec);
+  });
+  const dock = [
+    ['all','Vault',KeyRound], ['generator','Generator',Shuffle],
+    ['settings','Settings',SlidersHorizontal], ['security','Security',ShieldCheck],
+  ] as const;
+
   return (
-    <div className="flex h-full min-h-[600px] flex-col bg-[#F6F7FA] dark:bg-[#060606] text-[#171D30] dark:text-[#F4F4F5]">
+    <div className="lok-shell flex h-full min-h-0 flex-col bg-[#F6F7FA] dark:bg-[#060606] text-[#171D30] dark:text-[#F4F4F5]">
       {/* Top Workspace Bar (Matches Screen 08–13) */}
       <header className="flex h-14 shrink-0 items-center justify-between gap-4 border-b border-[#171D30]/10 dark:border-white/12 bg-[#F6F7FA] dark:bg-[#060606] px-4 lg:px-6">
         <div className="flex items-center gap-3 min-w-0">
@@ -446,7 +461,7 @@ export const VaultDashboard: React.FC<VaultDashboardProps> = ({
             type="button"
             onClick={() => setMobileNavOpen((v) => !v)}
             aria-label="Toggle vault navigation"
-            className="rounded-lg p-1.5 text-[#171D30] dark:text-[#F4F4F5] hover:bg-[#171D30]/6 dark:hover:bg-white/8 lg:hidden cursor-pointer"
+            className="rounded-lg p-1.5 text-[#171D30] dark:text-[#F4F4F5] hover:bg-[#171D30]/6 dark:hover:bg-white/8 cursor-pointer"
           >
             {mobileNavOpen ? <X className="h-4 w-4" /> : <Menu className="h-4 w-4" />}
           </button>
@@ -454,10 +469,7 @@ export const VaultDashboard: React.FC<VaultDashboardProps> = ({
           <span className="hidden sm:inline-block h-4 w-px bg-[#171D30]/12 dark:bg-white/14" aria-hidden="true" />
           <button
             type="button"
-            onClick={() => {
-              setFormOpen(false);
-              setActiveSection('all');
-            }}
+            onClick={() => navigateVault('all')}
             className="hidden sm:inline-flex items-center gap-1 text-xs font-medium text-[#171D30] dark:text-[#F4F4F5] hover:text-[#304DA8] dark:hover:text-[#8FA6FF] cursor-pointer"
           >
             <span>My vault</span>
@@ -507,10 +519,10 @@ export const VaultDashboard: React.FC<VaultDashboardProps> = ({
 
           <button
             type="button"
-            onClick={() => {
+            onClick={() => runAfterUnsavedCheck(() => {
               setFormOpen(false);
               setImportOpen(true);
-            }}
+            })}
             title="Import passwords from Chrome, Edge, Firefox, Bitwarden, or 1Password"
             aria-label="Import passwords"
             className="hidden sm:inline-flex items-center gap-1.5 rounded-full border border-[#171D30]/15 dark:border-white/16 bg-[#FFFFFF] dark:bg-[#121214] px-3 py-1.5 text-xs font-medium text-[#171D30] dark:text-[#F4F4F5] hover:bg-[#DEE3FF]/45 dark:hover:bg-white/10 transition-colors shrink-0 cursor-pointer"
@@ -535,27 +547,27 @@ export const VaultDashboard: React.FC<VaultDashboardProps> = ({
 
           <button
             type="button"
-            onClick={() => {
+            onClick={() => runAfterUnsavedCheck(() => {
               setImportOpen(false);
               setEditingItem(null);
               setPrefilledPwd(undefined);
               setFormOpen(true);
-            }}
+            })}
             className="inline-flex items-center gap-1.5 rounded-full bg-[#18213B] dark:bg-[#F4F4F5] px-3.5 py-1.5 text-xs font-medium text-[#F6F7FA] dark:text-[#060606] hover:bg-[#304DA8] dark:hover:bg-[#DEE3FF] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
           >
             <Plus className="h-3.5 w-3.5" aria-hidden="true" />
-            <span className="hidden sm:inline">New item</span>
+            <span className="sr-only sm:not-sr-only">New item</span>
           </button>
 
           <ThemeToggle />
           <button
             type="button"
-            onClick={() => {
+            onClick={() => runAfterUnsavedCheck(() => {
               setFormOpen(false);
               setImportOpen(false);
               setSettingsInitialTab('profile');
               setActiveSection('settings');
-            }}
+            })}
             title={`${userDisplay.name} · ${userDisplay.providerLabel}`}
             aria-label="Account and settings"
             className="flex h-7 w-7 items-center justify-center rounded-full bg-[#DEE3FF] dark:bg-[#1E2433] font-medium text-xs text-[#304DA8] dark:text-[#8FA6FF] cursor-pointer"
@@ -617,23 +629,16 @@ export const VaultDashboard: React.FC<VaultDashboardProps> = ({
           </div>
         )}
 
+        {mobileNavOpen && <button type="button" aria-label="Close navigation" className="absolute inset-0 bg-black/25 z-20" onClick={()=>setMobileNavOpen(false)} />}
         {/* Left Sidebar */}
         <div
           className={`${
             mobileNavOpen ? 'absolute inset-y-0 left-0 z-30 w-60 shadow-xl' : 'hidden'
-          } lg:static lg:block lg:w-56 shrink-0 h-full`}
+          } shrink-0 h-full`}
         >
           <VaultSidebar
             activeSection={activeSection}
-            onSelectSection={(sec) => {
-              runAfterUnsavedCheck(() => {
-                setFormOpen(false);
-                setImportOpen(false);
-                setActiveSection(sec);
-                setMobileNavOpen(false);
-                setMobileDetailOpen(false);
-              });
-            }}
+            onSelectSection={navigateVault}
             collections={collections}
             onCreateCollection={onCreateCollection}
             counts={counts}
@@ -670,6 +675,11 @@ export const VaultDashboard: React.FC<VaultDashboardProps> = ({
               onSave={async (saved) => {
                 await onSaveItem(saved);
                 setSelectedItemId(saved.id);
+                if (!editingItem) {
+                  setActiveSection('all');
+                  setListFilterQuery('');
+                  setMobileDetailOpen(false);
+                }
                 setFormDirty(false);
                 setFormOpen(false);
                 setEditingItem(null);
@@ -745,23 +755,22 @@ export const VaultDashboard: React.FC<VaultDashboardProps> = ({
             )}
           </main>
         ) : (
-          <div className="flex flex-1 min-w-0 min-h-0">
-            <div
-              className={`${
-                mobileDetailOpen ? 'hidden md:block' : 'block'
-              } w-full md:w-72 lg:w-80 shrink-0 h-full`}
-            >
+          <main className="flex-1 min-w-0 h-full overflow-y-auto" key={activeSection}>
               <CredentialList
                 title={sectionTitle}
                 items={filteredItems}
-                selectedId={selectedItem?.id ?? null}
+                selectedId={mobileDetailOpen ? selectedItemId : null}
+                collections={collections}
+                section={activeSection}
+                navigate={navigateVault}
+                toggleStar={(it)=>void handleToggleFavorite(it).catch(()=>showToast('Could not update favorite'))}
                 searchQuery={listFilterQuery}
                 sortMode={sortMode}
                 onSortChange={setSortMode}
                 onSearchChange={setListFilterQuery}
                 onSelect={(it) => {
                   setSelectedItemId(it.id);
-                  setMobileDetailOpen(true);
+                  setMobileDetailOpen(!mobileDetailOpen || selectedItemId !== it.id);
                 }}
                 onAddNew={() => {
                   setEditingItem(null);
@@ -769,14 +778,8 @@ export const VaultDashboard: React.FC<VaultDashboardProps> = ({
                   setFormOpen(true);
                 }}
                 isTrash={activeSection === 'trash'}
-              />
-            </div>
-
-            <main
-              className={`${
-                mobileDetailOpen ? 'block' : 'hidden md:block'
-              } flex-1 min-w-0 h-full`}
-            >
+              >
+              <div className="lok-detail" ref={revealDetail}>
               <CredentialDetail
                 item={selectedItem}
                 collections={collections}
@@ -799,10 +802,15 @@ export const VaultDashboard: React.FC<VaultDashboardProps> = ({
                 onCopyField={handleCopyField}
                 onBackMobile={() => setMobileDetailOpen(false)}
               />
-            </main>
-          </div>
+              </div>
+              </CredentialList>
+          </main>
         )}
       </div>
+      {!formOpen && !importOpen && <nav className="lok-dock" aria-label="Vault tools">
+        {dock.map(([id,label,Icon])=><button key={id} aria-current={(id==='all'?!isToolView:activeSection===id)?'page':undefined} onClick={()=>navigateVault(id)}><Icon size={17}/>{label}</button>)}
+        <button onClick={onLockVault}><LockKeyhole size={17}/>Lock vault</button>
+      </nav>}
 
       {/* Security Activity Slide-over Drawer */}
       {activityDrawerOpen && (

@@ -8,7 +8,7 @@ import {
 } from '../../lib/supabase/config';
 import { LokBrandLogo } from '../branding/LokBrandMark';
 import { ThemeToggle } from '../ThemeToggle';
-import { HeroSketchbookSVG, OrangeUnderlineSVG } from '../landing/SketchIllustrations';
+import { VaultArt } from '../vault/VaultArt';
 
 interface AuthPageProps {
   onNavigate: (to: string) => void;
@@ -85,7 +85,7 @@ export const AuthPage: React.FC<AuthPageProps> = ({ onNavigate }) => {
   ];
 
   return (
-    <div className="min-h-screen bg-[#F6F7FA] dark:bg-[#060606] text-[#171D30] dark:text-[#F4F4F5] flex flex-col">
+    <div className="lok-access min-h-screen bg-[#F6F7FA] dark:bg-[#060606] text-[#171D30] dark:text-[#F4F4F5] flex flex-col">
       {/* Minimal split-page header */}
       <header className="relative z-10 flex w-full items-center justify-between px-6 py-4 lg:px-10 bg-transparent lg:bg-gradient-to-r lg:from-[#DEE3FF] lg:dark:from-[#131620] lg:from-50% lg:to-[#F6F7FA] lg:dark:to-[#060606] lg:to-50%">
         <a
@@ -96,7 +96,7 @@ export const AuthPage: React.FC<AuthPageProps> = ({ onNavigate }) => {
             onNavigate('/');
           }}
           className="cursor-pointer"
-          aria-label="Back to LOK home"
+          aria-label="Back to L.O.K home"
         >
           <LokBrandLogo size="sm" surface="light" />
         </a>
@@ -112,31 +112,14 @@ export const AuthPage: React.FC<AuthPageProps> = ({ onNavigate }) => {
             className="inline-flex items-center gap-1.5 text-xs font-medium text-[#5E657A] dark:text-[#A1A1AA] hover:text-[#171D30] dark:hover:text-[#F4F4F5] transition-colors cursor-pointer"
           >
             <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
-            <span>Back to LOK</span>
+            <span>Back to L.O.K</span>
           </a>
         </div>
       </header>
 
       {/* Split Editorial Auth Body */}
       <main className="flex-1 grid grid-cols-1 lg:grid-cols-2">
-        {/* Left: Periwinkle Sketchbook Showcase */}
-        <div className="bg-[#DEE3FF] dark:bg-[#131620] px-6 py-7 lg:px-14 lg:py-12 flex flex-col justify-center">
-          <div className="mx-auto w-full max-w-md space-y-4 lg:space-y-8">
-            <div>
-              <h2 className="font-serif text-4xl sm:text-5xl lg:text-6xl leading-[0.95] text-[#171D30] dark:text-[#F4F4F5]">
-                Make it
-                <br />
-                <span className="relative inline-block">
-                  <span>yours.</span>
-                  <OrangeUnderlineSVG className="mt-1 w-28 lg:w-32" />
-                </span>
-              </h2>
-            </div>
-
-            <HeroSketchbookSVG className="w-full max-w-[205px] sm:max-w-[270px] lg:max-w-[360px] h-auto mx-auto lg:mx-0" />
-          </div>
-        </div>
-
+        <div className="grid place-items-center p-6"><VaultArt /></div>
         {/* Right: Open Hairline OAuth Column */}
         <div className="bg-[#F6F7FA] dark:bg-[#060606] px-6 py-7 lg:px-16 lg:py-12 flex flex-col justify-center">
           <motion.div
@@ -147,7 +130,7 @@ export const AuthPage: React.FC<AuthPageProps> = ({ onNavigate }) => {
           >
             <div className="space-y-2">
               <h1 className="font-serif text-4xl sm:text-[2.6rem] leading-tight text-[#171D30] dark:text-[#F4F4F5]">
-                Welcome to LOK.
+                Welcome to L.O.K.
               </h1>
               <p className="text-sm text-[#5E657A] dark:text-[#A1A1AA]">
                 Sign in to open your personal vault.

@@ -1,6 +1,6 @@
 import React from 'react';
 import { ArrowDown, ArrowUp, Plus, Search, Star } from 'lucide-react';
-import type { VaultItem } from '../../types/vault';
+import type { VaultItem, SidebarSection, CustomCollection } from '../../types/vault';
 import { ServiceIcon } from '../branding/LokLogo';
 import { CATEGORY_LABELS } from './VaultSidebar';
 
@@ -17,6 +17,11 @@ interface CredentialListProps {
   onSelect: (item: VaultItem) => void;
   onAddNew: () => void;
   isTrash?: boolean;
+  section: SidebarSection;
+  collections: CustomCollection[];
+  navigate: (section: SidebarSection) => void;
+  toggleStar: (item: VaultItem) => void;
+  children?: React.ReactNode;
 }
 
 export const CredentialList: React.FC<CredentialListProps> = ({
@@ -30,6 +35,11 @@ export const CredentialList: React.FC<CredentialListProps> = ({
   onSelect,
   onAddNew,
   isTrash = false,
+  section,
+  collections,
+  navigate,
+  toggleStar,
+  children,
 }) => {
   const cycleSort = () => {
     if (sortMode === 'az') onSortChange('za');
@@ -37,116 +47,110 @@ export const CredentialList: React.FC<CredentialListProps> = ({
     else onSortChange('az');
   };
 
-  const sortLabel =
-    sortMode === 'az' ? 'Name A–Z' : sortMode === 'za' ? 'Name Z–A' : 'Recently updated';
+  const sortLabel = sortMode === 'az' ? 'Name A–Z' : sortMode === 'za' ? 'Name Z–A' : 'Recently updated';
 
+  const tabs: [SidebarSection, string][] = [
+    ['all', 'All'],
+    ['favorites', 'Favorites'],
+    ['recent', 'Recent'],
+  ];
+  for (const c of collections) tabs.push([`collection:${c.id}`, c.name]);
   return (
-    <section
-      aria-label={`${title} list`}
-      className="flex h-full flex-col border-r border-[#171D30]/10 dark:border-white/12 bg-[#FFFFFF] dark:bg-[#121214]"
-    >
-      <div className="px-4 pt-5 pb-3 space-y-3 border-b border-[#171D30]/8 dark:border-white/10">
-        <div>
-          <h2 className="font-serif text-[1.75rem] leading-none text-[#171D30] dark:text-[#F4F4F5] truncate">
-            {title}
-          </h2>
-          <div className="mt-2 flex items-center justify-between text-[11px] text-[#5E657A] dark:text-[#A1A1AA]">
-            <span className="tabular-nums">
-              {items.length} {items.length === 1 ? 'item' : 'items'}
-            </span>
+    <section className="lok-gallery" aria-label={title}>
+      <div className="lok-row">
+        <h1>{section === 'all' || section === 'overview' ? 'Your vault' : title}</h1>
+        {!isTrash && (
+          <button className="lok-new" onClick={onAddNew}>
+            <Plus size={17} />
+            Add login
+          </button>
+        )}
+      </div>
+      <div className="lok-row lok-controls">
+        <div className="lok-tabs">
+          {tabs.map(([id, name]) => (
             <button
-              type="button"
-              onClick={cycleSort}
-              className="inline-flex items-center gap-1 hover:text-[#171D30] dark:hover:text-[#F4F4F5] transition-colors cursor-pointer"
+              key={id}
+              aria-pressed={section === id || (id === 'all' && section === 'overview')}
+              onClick={() => navigate(id)}
             >
-              <span>{sortLabel}</span>
-              {sortMode === 'za' ? (
-                <ArrowUp className="h-3 w-3" aria-hidden="true" />
-              ) : (
-                <ArrowDown className="h-3 w-3" aria-hidden="true" />
-              )}
+              {name}
             </button>
-          </div>
+          ))}
         </div>
-
-        <div className="flex items-center gap-2 border-b border-[#171D30]/12 dark:border-white/14 pb-1.5 focus-within:border-[#304DA8] dark:focus-within:border-[#8FA6FF]">
-          <Search className="h-3.5 w-3.5 text-[#5E657A] dark:text-[#A1A1AA] shrink-0" aria-hidden="true" />
+        <label>
+          <Search size={17} />
           <input
-            type="text"
             value={searchQuery}
             onChange={(e) => onSearchChange(e.target.value)}
-            placeholder="Filter this view..."
             aria-label={`Filter ${title}`}
-            className="w-full bg-transparent text-xs text-[#171D30] dark:text-[#F4F4F5] placeholder:text-[#5E657A]/75 dark:placeholder:text-[#A1A1AA]/65 focus:outline-none"
+            placeholder="Search vault"
           />
-        </div>
+        </label>
+        <button className="lok-sort" type="button" onClick={cycleSort}>
+          {sortLabel}
+          {sortMode === 'za' ? <ArrowUp size={14} /> : <ArrowDown size={14} />}
+        </button>
       </div>
-
-      <div className="flex-1 overflow-y-auto px-2 py-2 space-y-0.5">
-        {items.length === 0 ? (
-          <div className="flex flex-col items-center justify-center px-4 py-14 text-center">
-            <p className="text-xs text-[#5E657A] dark:text-[#A1A1AA]">
-              {isTrash
+      <div className="lok-grid">
+        {!items.length && (
+          <p>
+            {searchQuery
+              ? 'No matching items.'
+              : isTrash
                 ? 'Trash is empty.'
-                : searchQuery
-                  ? `No items match "${searchQuery}".`
-                  : 'No credentials in this view yet.'}
-            </p>
-            {!isTrash && !searchQuery && (
-              <button
-                type="button"
-                onClick={onAddNew}
-                className="mt-3 inline-flex items-center gap-1 text-xs font-medium text-[#304DA8] dark:text-[#8FA6FF] hover:underline cursor-pointer"
-              >
-                <Plus className="h-3.5 w-3.5" aria-hidden="true" />
-                <span>Add item</span>
-              </button>
-            )}
-          </div>
-        ) : (
-          items.map((item) => {
-            const selected = item.id === selectedId;
-            const subtitle =
-              item.email ||
-              item.username ||
-              item.wifiSsid ||
-              item.bankName ||
-              item.institution ||
-              CATEGORY_LABELS[item.category];
-            return (
-              <button
-                key={item.id}
-                type="button"
-                onClick={() => onSelect(item)}
-                className={`w-full flex items-center justify-between gap-2.5 rounded-lg px-2.5 py-2.5 text-left transition-colors cursor-pointer ${
-                  selected ? 'bg-[#DEE3FF]/75 dark:bg-[#1A2033]' : 'hover:bg-[#F6F7FA] dark:hover:bg-white/8'
-                }`}
-              >
-                <div className="flex items-center gap-2.5 min-w-0">
-                  <ServiceIcon
-                    title={item.title}
-                    category={item.category}
-                    brandId={item.brandId}
-                    websiteUrl={item.websiteUrl}
-                    customLogoDataUrl={item.customLogoDataUrl}
-                    size="sm"
-                  />
-                  <div className="min-w-0">
-                    <div className="text-[13px] font-medium text-[#171D30] dark:text-[#F4F4F5] truncate">
-                      {item.title}
-                    </div>
-                    <div className="text-[11px] text-[#5E657A] dark:text-[#A1A1AA] truncate">{subtitle}</div>
-                  </div>
-                </div>
-                {item.favorite && (
-                  <Star
-                    className="h-3 w-3 shrink-0 fill-[#E77A48] text-[#E77A48]"
-                    aria-label="Favorited"
-                  />
+                : 'No items in this view yet.'}
+          </p>
+        )}
+        {items.map((item) => {
+          const expanded = item.id === selectedId;
+          return (
+            <div key={item.id} className={expanded ? 'lok-tile expanded' : 'lok-tile'}>
+              <div className="lok-face">
+                <button
+                  type="button"
+                  className="lok-open"
+                  aria-expanded={expanded}
+                  onClick={() => onSelect(item)}
+                >
+                  <strong>{item.title}</strong>
+                  <span>
+                    {item.username || item.email || item.wifiSsid || item.bankName || item.institution}
+                  </span>
+                  <small>
+                    {CATEGORY_LABELS[item.category]} · {expanded ? 'Close ↑' : 'Open ↗'}
+                  </small>
+                  <span className="lok-watermark">
+                    <ServiceIcon
+                      title={item.title}
+                      category={item.category}
+                      brandId={item.brandId}
+                      websiteUrl={item.websiteUrl}
+                      customLogoDataUrl={item.customLogoDataUrl}
+                      size="lg"
+                    />
+                  </span>
+                </button>
+                {!isTrash && (
+                  <button
+                    type="button"
+                    aria-label={`Favorite ${item.title}`}
+                    aria-pressed={item.favorite}
+                    className="lok-star"
+                    onClick={() => toggleStar(item)}
+                  >
+                    <Star size={17} fill={item.favorite ? 'currentColor' : 'none'} />
+                  </button>
                 )}
-              </button>
-            );
-          })
+              </div>
+              {expanded && children}
+            </div>
+          );
+        })}
+        {!isTrash && !searchQuery && section === 'all' && (
+          <button className="lok-empty" onClick={onAddNew}>
+            <Plus size={18} /> Add login
+          </button>
         )}
       </div>
     </section>

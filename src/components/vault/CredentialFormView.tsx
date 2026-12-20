@@ -737,7 +737,7 @@ export const CredentialFormView: React.FC<CredentialFormViewProps> = ({
                 animate={{ opacity: 1, height: 'auto' }}
                 exit={reduce ? undefined : { opacity: 0, height: 0 }}
                 transition={{ duration: 0.2 }}
-                className="overflow-hidden border-t border-b border-[#171D30]/12 dark:border-white/14 py-4 space-y-3"
+                id="lok-brand-catalog" className="overflow-hidden border-t border-b border-[#171D30]/12 dark:border-white/14 py-4 space-y-3"
               >
                 <div className="flex flex-wrap items-center justify-between gap-3">
                   <input
@@ -870,6 +870,30 @@ export const CredentialFormView: React.FC<CredentialFormViewProps> = ({
           {activeTab === 'login' && (
             <>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-8 gap-y-6">
+                <fieldset className="sm:col-span-2">
+                  <legend className="mb-3 font-semibold">Which app or website?</legend>
+                  <div className="lok-services">
+                    {['github','instagram','sbi','google','microsoft','gmail'].map(id=>{
+                      const brand=getBrandById(id);
+                      if(!brand) return null;
+                      return <button key={id} type="button" aria-pressed={brandId===id && !customLogoDataUrl}
+                        onClick={()=>applyBrandSelection(brand)}>
+                        <BrandLogoMark brand={brand} size="sm"/>
+                        {id==='sbi'?'SBI':brand.displayName}
+                      </button>
+                    })}
+                    <button type="button" onClick={()=>{
+                      setCatalogOpen(true);
+                      requestAnimationFrame(()=>document.getElementById('lok-brand-catalog')?.scrollIntoView({block:'nearest'}));
+                    }}>More apps</button>
+                    <button type="button" onClick={()=>{
+                      if(activeBrand && title===activeBrand.displayName) setTitle('');
+                      if(autoFilledDomain && websiteUrl===autoFilledDomain) setWebsiteUrl('');
+                      setAutoFilledDomain(''); setBrandId(undefined); setCatalogOpen(false);
+                      document.getElementById('form-title')?.focus();
+                    }}>Other</button>
+                  </div>
+                </fieldset>
                 {renderBrandTitleField('form-title', 'Account name', 'GitHub, SBI, Netflix...')}
                 <div>
                   <div className="flex items-center justify-between">
@@ -903,7 +927,7 @@ export const CredentialFormView: React.FC<CredentialFormViewProps> = ({
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-8 gap-y-6">
                 <div>
                   <label htmlFor="form-username" className={labelClass}>
-                    Username or email
+                    Username, email or user ID
                   </label>
                   <input
                     id="form-username"
@@ -1240,7 +1264,7 @@ export const CredentialFormView: React.FC<CredentialFormViewProps> = ({
               ))}
 
               <div>
-                <label className={labelClass}>Username or email</label>
+                <label className={labelClass}>Username, email or user ID</label>
                 <input
                   type="text"
                   value={username || email}

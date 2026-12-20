@@ -179,7 +179,7 @@ export const CredentialDetail: React.FC<CredentialDetailProps> = ({
           <button
             type="button"
             onClick={onBackMobile}
-            className="inline-flex items-center gap-1.5 text-xs font-medium text-[#5E657A] dark:text-[#A1A1AA] hover:text-[#171D30] dark:hover:text-[#F4F4F5] md:hidden cursor-pointer"
+            className="inline-flex items-center gap-1.5 text-xs font-medium text-[#5E657A] dark:text-[#A1A1AA] hover:text-[#171D30] dark:hover:text-[#F4F4F5] cursor-pointer"
           >
             <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
             <span>Back to list</span>

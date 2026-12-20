@@ -84,7 +84,7 @@ export const SecurityCenterView: React.FC<SecurityCenterViewProps> = ({
   };
 
   return (
-    <div className="h-full overflow-y-auto bg-[#FFFFFF] dark:bg-[#121214] px-6 py-8 sm:px-12">
+    <div className="lok-tool h-full overflow-y-auto bg-[#FFFFFF] dark:bg-[#121214] px-6 py-8 sm:px-12">
       <div className="mx-auto max-w-2xl space-y-8">
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div className="space-y-1.5">

@@ -27,7 +27,8 @@ import {
   verifyOtpChallengeApi,
 } from '../../lib/supabase/sessionManager';
 import { LokBrandLogo } from '../branding/LokBrandMark';
-import { HandDrawnKeySVG } from '../landing/SketchIllustrations';
+import { VaultArt } from './VaultArt';
+import { ThemeToggle } from '../ThemeToggle';
 
 interface VaultUnlockPageProps {
   config: VaultConfigRecord;
@@ -275,9 +276,10 @@ export const VaultUnlockPage: React.FC<VaultUnlockPageProps> = ({
   };
 
   return (
-    <div className="min-h-screen bg-[#DEE3FF] dark:bg-[#131620] text-[#171D30] dark:text-[#F4F4F5] flex flex-col">
+    <div className="lok-access min-h-screen bg-[#DEE3FF] dark:bg-[#131620] text-[#171D30] dark:text-[#F4F4F5] flex flex-col">
       <header className="mx-auto flex w-full max-w-6xl items-center justify-between px-6 py-5 lg:px-8">
         <LokBrandLogo size="sm" />
+        <div className="ml-auto mr-5"><ThemeToggle /></div>
         <button
           type="button"
           onClick={onSignOut}
@@ -291,7 +293,7 @@ export const VaultUnlockPage: React.FC<VaultUnlockPageProps> = ({
       <main className="mx-auto flex w-full max-w-5xl flex-1 items-center px-6 py-10 lg:px-8">
         <div className="grid w-full grid-cols-1 items-center gap-12 lg:grid-cols-12">
           <div className="hidden lg:flex lg:col-span-6 justify-center">
-            <HandDrawnKeySVG className="w-full max-w-[390px] h-auto" />
+            <VaultArt />
           </div>
 
           <motion.div

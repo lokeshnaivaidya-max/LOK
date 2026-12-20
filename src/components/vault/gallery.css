@@ -1,0 +1,386 @@
+.lok-shell,
+.lok-access {
+  --paper: #fff;
+  --ink: #121212;
+  --soft: #f5f5f5;
+  --rule: #dedede;
+  --quiet: #595959;
+  background: var(--paper);
+  color: var(--ink);
+}
+.dark :is(.lok-shell, .lok-access) {
+  --paper: #090909;
+  --ink: #fafafa;
+  --soft: #1a1a1a;
+  --rule: #353535;
+  --quiet: #bbb;
+}
+.lok-shell {
+  height: 100dvh;
+}
+.lok-shell > header,
+.lok-access > header {
+  background: var(--paper);
+  border-bottom: 1px solid var(--rule);
+}
+.lok-shell > header {
+  height: 70px;
+  padding-inline: 4%;
+  gap: 10px;
+}
+.lok-shell main > div:first-child,
+.lok-access main > div {
+  background: var(--paper);
+}
+.lok-shell main :is(h1, h2),
+.lok-access h1 {
+  letter-spacing: -0.035em;
+}
+.lok-shell main :is(input, textarea, select) {
+  font-size: max(0.9rem, 14px);
+}
+.lok-shell main button,
+.lok-access button {
+  cursor: pointer;
+}
+.lok-shell main button:focus-visible,
+.lok-dock button:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: -3px;
+}
+.lok-gallery {
+  width: min(92%, 1180px);
+  margin: auto;
+  padding: clamp(22px, 4vw, 54px) 0;
+}
+.lok-row,
+.lok-tabs,
+.lok-controls label,
+.lok-sort,
+.lok-new,
+.lok-empty,
+.lok-dock,
+.lok-dock button,
+.lok-services button {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+.lok-row {
+  justify-content: space-between;
+  margin-bottom: 22px;
+}
+.lok-row h1 {
+  font: 600 clamp(28px, 4.6vw, 62px) / 1.1 var(--font-serif);
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.lok-new,
+.lok-tabs button,
+.lok-dock,
+.lok-dock button {
+  border-radius: 999px;
+  padding: 10px 16px;
+  font-size: 14px;
+  white-space: nowrap;
+}
+.lok-new,
+.lok-dock {
+  background: var(--ink);
+  color: var(--paper);
+}
+.lok-tabs {
+  overflow-x: auto;
+  min-width: 0;
+  gap: 4px;
+  flex: 1;
+}
+.lok-tabs button[aria-pressed='true'],
+.lok-tabs button:hover {
+  background: var(--soft);
+  font-weight: 700;
+}
+.lok-controls label {
+  border-bottom: 1px solid var(--rule);
+  padding: 8px;
+}
+.lok-controls input {
+  background: transparent;
+  width: 170px;
+}
+.lok-sort {
+  font-size: 13px;
+  color: var(--quiet);
+}
+.lok-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 18px;
+}
+.lok-tile,
+.lok-empty {
+  border-radius: 22px;
+  border: 1px solid var(--rule);
+  overflow: hidden;
+  background: var(--soft);
+}
+.lok-face {
+  position: relative;
+  height: 184px;
+}
+.lok-open {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+  text-align: left;
+  padding: 6%;
+  gap: 4px;
+}
+.lok-open > strong,
+.lok-open > span:not(.lok-watermark),
+.lok-open small {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  max-width: 68%;
+}
+.lok-open strong {
+  font-size: clamp(20px, 2vw, 30px);
+  letter-spacing: -0.04em;
+}
+.lok-open small,
+.lok-open > span:not(.lok-watermark) {
+  font-size: 14px;
+  color: var(--quiet);
+}
+.lok-open small {
+  margin-top: 6px;
+}
+.lok-star {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--paper);
+  width: 36px;
+  height: 36px;
+}
+.lok-watermark {
+  position: absolute;
+  right: 7%;
+  top: 54%;
+  transform: translateY(-50%);
+  opacity: 0.58;
+  transition:
+    opacity 0.3s,
+    transform 0.35s;
+}
+.lok-watermark > span {
+  width: clamp(44px, 5vw, 66px);
+  height: clamp(44px, 5vw, 66px);
+  background: transparent;
+  border: 0;
+  padding: 0;
+  border-radius: 0;
+}
+.lok-watermark img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+.dark .lok-watermark [data-brand-id='github'] img {
+  filter: brightness(0) invert(1);
+}
+.lok-open:hover .lok-watermark,
+.expanded .lok-watermark {
+  transform: translateY(-56%);
+  opacity: 0.9;
+}
+.lok-empty {
+  background: transparent;
+  border: 1px dashed var(--quiet);
+  justify-content: center;
+  min-height: 94px;
+}
+.lok-tile.expanded {
+  grid-column: 1/-1;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.6fr);
+}
+.expanded .lok-face {
+  height: 100%;
+  min-height: 168px;
+}
+.lok-detail {
+  min-width: 0;
+  max-height: 65dvh;
+  height: 540px;
+  background: var(--paper);
+}
+.lok-dock {
+  margin: 8px auto max(12px, env(safe-area-inset-bottom));
+  padding: 7px;
+  max-width: 96%;
+  gap: 2px;
+  overflow: auto;
+  flex-shrink: 0;
+  box-shadow: 0 8px 32px #0002;
+}
+.lok-dock button {
+  cursor: pointer;
+  justify-content: center;
+}
+.lok-dock button[aria-current],
+.lok-dock button:hover {
+  color: var(--ink);
+  background: var(--paper);
+}
+.lok-services {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(96px, 1fr));
+  gap: 8px;
+}
+.lok-services button {
+  flex-direction: column;
+  border: 1px solid var(--rule);
+  border-radius: 14px;
+  justify-content: center;
+  min-height: 78px;
+  font-size: 13px;
+}
+.lok-services button:hover,
+.lok-services button[aria-pressed='true'] {
+  border-color: var(--ink);
+  background: var(--soft);
+}
+.lok-art,
+.lok-secret {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  background: var(--ink);
+  color: var(--paper);
+}
+.lok-art {
+  width: 100%;
+  height: clamp(390px, 60vh, 630px);
+  max-width: 530px;
+  display: grid;
+  place-items: center;
+  border-radius: 50% 50% 22px 22px;
+  margin: auto;
+  font: 600 clamp(40px, 4.4vw, 68px) / 1.08 var(--font-serif);
+  text-align: center;
+}
+.lok-wave {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0.36;
+  pointer-events: none;
+  z-index: -1;
+}
+.lok-secret {
+  padding: 24px;
+  border-radius: 18px;
+}
+.lok-secret :is(div, button) {
+  color: inherit;
+}
+.lok-secret .lok-wave {
+  opacity: 0.18;
+}
+.lok-shell .lok-tool > div > div:first-child {
+  padding-bottom: 1rem;
+}
+.lok-shell .lok-tool h1 {
+  font-size: clamp(32px, 4vw, 52px);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .lok-detail,
+  .lok-gallery,
+  .lok-tool,
+  .lok-access main {
+    animation: lok-enter 0.35s ease-out;
+  }
+  @keyframes lok-enter {
+    from {
+      opacity: 0;
+      transform: translateY(9px);
+    }
+  }
+}
+@media (max-width: 950px) {
+  .lok-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .lok-tile.expanded {
+    display: block;
+  }
+  .expanded .lok-face {
+    height: 160px;
+  }
+}
+@media (max-width: 760px) {
+  .lok-controls {
+    flex-wrap: wrap;
+  }
+  .lok-tabs {
+    order: 3;
+    flex-basis: 100%;
+  }
+  .lok-controls label {
+    flex: 1;
+    min-width: 0;
+  }
+  .lok-controls input {
+    width: 100%;
+    min-width: 0;
+  }
+  .lok-dock button {
+    padding: 8px;
+    gap: 4px;
+    font-size: 11px;
+    flex-direction: column;
+    flex: 1;
+  }
+  .lok-dock {
+    border-radius: 22px;
+    width: min(96%, 420px);
+  }
+  .lok-shell > header {
+    gap: 4px;
+    padding: 0 8px;
+    overflow-x: auto;
+  }
+  .lok-shell > header > div {
+    gap: 5px;
+  }
+  .lok-art {
+    height: 150px;
+    font-size: 32px;
+    border-radius: 18px;
+  }
+  .lok-secret > div {
+    flex-wrap: wrap;
+  }
+}
+@media (max-width: 580px) {
+  .lok-grid {
+    grid-template-columns: 1fr;
+    gap: 12px;
+  }
+  .lok-face {
+    height: 155px;
+  }
+  .lok-new {
+    font-size: 13px;
+    padding: 10px 13px;
+  }
+}

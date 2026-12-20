@@ -719,7 +719,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
   };
 
   return (
-    <div className="h-full overflow-y-auto bg-[#FFFFFF] dark:bg-[#121214] px-6 py-8 sm:px-12">
+    <div className="lok-tool h-full overflow-y-auto bg-[#FFFFFF] dark:bg-[#121214] px-6 py-8 sm:px-12">
       <div className="mx-auto max-w-2xl space-y-7">
         {/* Heading + Horizontal Tabs */}
         <div className="space-y-4">

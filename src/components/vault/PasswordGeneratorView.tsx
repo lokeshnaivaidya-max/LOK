@@ -1,3 +1,4 @@
+import { VaultArt } from './VaultArt';
 import React, { useMemo, useState } from 'react';
 import { ArrowRight, Check, RefreshCw } from 'lucide-react';
 import {
@@ -42,14 +43,14 @@ export const PasswordGeneratorView: React.FC<PasswordGeneratorViewProps> = ({
   };
 
   return (
-    <div className="h-full overflow-y-auto bg-[#FFFFFF] dark:bg-[#121214] px-6 py-8 sm:px-12">
+    <div className="lok-tool h-full overflow-y-auto bg-[#FFFFFF] dark:bg-[#121214] px-6 py-8 sm:px-12">
       <div className="mx-auto max-w-2xl space-y-8">
         <div className="space-y-2">
           <p className="text-[11px] font-medium tracking-[0.16em] uppercase text-[#304DA8] dark:text-[#8FA6FF]">
             TOOLS
           </p>
           <h1 className="font-serif text-4xl sm:text-[2.7rem] leading-tight text-[#171D30] dark:text-[#F4F4F5]">
-            A stronger password.
+            Generator
           </h1>
         </div>
 
@@ -80,7 +81,8 @@ export const PasswordGeneratorView: React.FC<PasswordGeneratorViewProps> = ({
         </div>
 
         {/* Underline Generated Secret Display */}
-        <div className="space-y-2">
+        <div className="lok-secret space-y-2">
+          <VaultArt compact />
           <div className="text-[11px] font-medium text-[#5E657A] dark:text-[#A1A1AA]">
             Your generated {options.mode === 'password' ? 'password' : 'passphrase'}
           </div>
