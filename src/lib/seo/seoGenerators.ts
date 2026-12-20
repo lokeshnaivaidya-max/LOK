@@ -1,3 +1,4 @@
+import { HEADLINE, INTRO, STEPS, ANSWERS } from './home';
 import {
   ACCEPTABLE_USE_DOCUMENT,
   COPYRIGHT_DOCUMENT,
@@ -137,7 +138,7 @@ export function generateLlmsTxt(): string {
   return [
     `# ${SITE_NAME} — ${SITE_TAGLINE}`,
     '',
-    '> LOK is a personal password manager and encrypted digital vault built for modern web browsers. All saved passwords, API keys, Wi-Fi passwords, card summaries (without security codes), and private notes are locked on your device before they are synchronized.',
+    '> L.O.K (LOK) is a browser-based password manager. It encrypts vault entries on your device before syncing them.',
     '',
     'Notice: This llms.txt file is an optional informational convenience index for AI-assisted discovery and is not a ranking guarantee.',
     '',
@@ -148,13 +149,19 @@ export function generateLlmsTxt(): string {
     `- Official Support Email: ${OFFICIAL_EMAIL}`,
     '- Platform Availability: Browser-based web application (desktop and mobile browsers). No Android or native mobile app has been released.',
     '- Account Sign-In & Two-Step Verification: Google and GitHub sign-in, plus optional authenticator app two-step verification.',
-    '- Vault Protection: Locked with your personal vault passphrase and an optional offline Personal Recovery Key. Every entry and saved password history is encrypted on your device before cloud sync.',
+    '- Vault Protection: Your passphrase unlocks your vault. Keep your Personal Recovery Key offline. Every entry and saved password history is encrypted on your device before cloud sync.',
     '- Cloud Storage & Access Control: Encrypted vault entries and basic account details (active devices, security alerts, and timestamps) are stored privately under account-scoped access controls.',
     '- Implemented Features: 11 built-in categories + custom collections, instant local search (`Cmd/Ctrl+K`), strong password and passphrase generator, saved password history, Password Health Check with opt-in data breach checking, browser and password manager import, active device session management, permanent account deletion, and encrypted backup export/import.',
     '- Recovery & Security Boundaries: LOK never transmits your vault passphrase or stores unencrypted recovery keys on our servers. An email verification code alone cannot unlock your vault without your offline Personal Recovery Key.',
     '',
+    '## Inside your vault',
+    ...STEPS.map(([heading, text]) => `- **${heading}** ${text}`),
+    '',
+    '## Security and recovery',
+    ...ANSWERS.map(([question, answer]) => `- **${question}** ${answer}`),
+    '',
     '## Public Documentation',
-    `- [Home](${PRODUCTION_ORIGIN}/): Overview, live device-side protection demonstration, organization model, and two-layer access model.`,
+    `- [Home](${PRODUCTION_ORIGIN}/): Your entire digital life. Explore the sample vault, setup guide and recovery answers.`,
     `- [Security & Privacy](${PRODUCTION_ORIGIN}/security): How your passphrase, Personal Recovery Key, and device-side locking protect your vault.`,
     `- [Help Center & Answers](${PRODUCTION_ORIGIN}/help): Direct answers on encryption, supported items, Google/GitHub sign-in, multi-device sync, backups, and data deletion.`,
     `- [Privacy Policy](${PRODUCTION_ORIGIN}/privacy): Transparent separation between encrypted vault items and essential account information.`,
@@ -176,7 +183,7 @@ function renderSharedPublicHeaderHtml(minimal = false): string {
         <source srcset="/brand/logo-ui.webp" type="image/webp" />
         <img src="/brand/logo-ui.png" alt="LOK — Lock. Organize. Keep." width="32" height="32" style="border-radius:0.5rem;border:1px solid var(--lok-border,rgba(23,29,48,0.1));background:#fff;" />
       </picture>
-      <span>LOK</span>
+      <span>L.O.K</span>
     </a>
     <nav aria-label="Primary" style="display:flex;align-items:center;gap:1.25rem;font-size:0.75rem;">
       ${
@@ -195,7 +202,7 @@ function renderSharedPublicHeaderHtml(minimal = false): string {
 function renderSharedPublicFooterHtml(): string {
   return `
   <footer style="border-top:1px solid var(--lok-border,rgba(23,29,48,0.1));max-width:72rem;margin:3rem auto 0;padding:2rem 1.5rem 3rem;font-size:0.875rem;color:var(--lok-muted,#5E657A);">
-    <p style="margin-bottom:1rem;color:var(--lok-ink,#171D30);font-weight:500;">LOK — Lock. Organize. Keep.</p>
+    <p style="margin-bottom:1rem;color:var(--lok-ink,#171D30);font-weight:500;">L.O.K — Lock. Organize. Keep.</p>
     <nav aria-label="Footer navigation" style="display:flex;flex-wrap:wrap;gap:1rem 1.5rem;margin-bottom:1rem;">
       <a href="/security" style="color:var(--lok-cobalt,#304DA8);">Security</a>
       <a href="/help" style="color:var(--lok-cobalt,#304DA8);">Help and support</a>
@@ -243,39 +250,26 @@ function renderLegalDocHtml(doc: LegalDocumentSpec): string {
 export function renderPublicRouteBodyHtml(route: PublicIndexableRoute): string {
   if (route === '/') {
     return `
-  <div style="min-height:100vh;background:var(--lok-paper,#F6F7FA);color:var(--lok-ink,#171D30);font-family:'Lato',system-ui,sans-serif;line-height:1.65;">
-    ${renderSharedPublicHeaderHtml(true)}
-    <main style="max-width:72rem;margin:0 auto;padding:0 1.5rem;">
-      <section style="min-height:max(540px,78vh);display:flex;align-items:center;padding:2.5rem 0 3.5rem;">
-        <div style="max-width:34rem;">
-          <p style="font-size:0.6875rem;font-weight:500;letter-spacing:0.16em;text-transform:uppercase;color:var(--lok-muted,#5E657A);margin:0 0 1.25rem;">Your personal password manager</p>
-          <h1 style="font-family:'Cinzel',system-ui,sans-serif;font-weight:650;font-size:clamp(3.25rem,5.5vw,5.25rem);line-height:0.95;letter-spacing:-0.02em;margin:0 0 1.5rem;color:var(--lok-ink,#171D30);">Lock.<br/>Organize.<br/><em style="font-style:italic;color:var(--lok-cobalt,#304DA8);">Keep.</em></h1>
-          <p style="font-size:0.9375rem;line-height:1.62;color:var(--lok-muted,#5E657A);margin:0 0 1.75rem;max-width:28rem;">One quiet place for every password, private note, API key, and recovery code—protected on your device before it ever syncs.</p>
-          <div style="display:flex;flex-wrap:wrap;align-items:center;gap:1.25rem;">
-            <a href="/auth" style="display:inline-flex;align-items:center;gap:0.5rem;border-radius:0.5rem;background:var(--lok-navy,#18213B);color:var(--lok-paper,#F6F7FA);padding:0.75rem 1.25rem;font-size:0.8125rem;font-weight:500;text-decoration:none;">Open your vault</a>
-            <a href="/help" style="font-size:0.8125rem;font-weight:500;color:var(--lok-cobalt,#304DA8);text-decoration:none;">Read Help Center</a>
-          </div>
+  <div class="lok-story">
+    <div class="landing-nav"><header>
+      <a href="/"><img src="/brand/logo-ui.png" alt="L.O.K home" width="44" height="44" style="border-radius:8px;background:white"></a>
+      <nav class="story-actions"><a href="#guide">How it works</a><a href="/help">Help</a><a class="screenplay" href="/auth">Sign in ↗</a></nav>
+    </header></div>
+    <main>
+      <section style="min-height:100svh;display:grid;align-content:center;justify-items:center;text-align:center;padding:5rem 1rem">
+        <div class="over">L.O.K　 /　 Password manager</div>
+        <h1 style="font:600 min(9vw,11.8svh)/1.03 Cinzel,serif;letter-spacing:-.025em;margin:23px 0 38px">${escapeHtml(HEADLINE[0])} <br><span style="font-weight:400">${escapeHtml(HEADLINE[1])}</span></h1>
+        <p style="max-width:52ch;font-size:clamp(15px,1.3vw,20px)">${escapeHtml(INTRO)}</p>
+        <div class="intro-actions"><a class="screenplay" href="/auth">Get started ↗</a><a href="#guide">Explore features ↓</a></div>
+      </section>
+      <section class="guide" id="guide">
+        <div class="over">L.O.K / Getting started</div>
+        <h2>Inside your <i>vault.</i></h2>
+        <div class="steps">${STEPS.map(([heading, text]) => `<article><h3>${escapeHtml(heading)}</h3><p>${escapeHtml(text)}</p></article>`).join('')}</div>
+        <div class="answers">
+          <div><div class="over">Security &amp; recovery</div><h2>What stays <i>private?</i></h2><a href="/security">Explore security ↗</a></div>
+          <div>${ANSWERS.map(([question, answer], index) => `<details${index === 0 ? ' open' : ''}><summary>${escapeHtml(question)}</summary><p>${escapeHtml(answer)}</p></details>`).join('')}</div>
         </div>
-      </section>
-      <section style="margin-top:3rem;max-width:56rem;">
-        <h2>Your secrets stay yours.</h2>
-        <p style="color:var(--lok-muted,#5E657A);">Your private information is encrypted on your device before it is synchronized. Only you can unlock your vault with your personal passphrase. <a href="/security" style="color:var(--lok-cobalt,#304DA8);">Learn about security</a></p>
-      </section>
-      <section style="margin-top:2rem;max-width:56rem;">
-        <h2>A little less chaos.</h2>
-        <p style="color:var(--lok-muted,#5E657A);">Work accounts, banking logins, Wi-Fi passwords, and private notes settle cleanly into your personal collections.</p>
-      </section>
-      <section style="margin-top:2rem;max-width:56rem;">
-        <h2>Find it. Just like that.</h2>
-        <p style="color:var(--lok-muted,#5E657A);">Use Cmd/Ctrl+K inside your unlocked vault to pull up the right login, bank account, or Wi-Fi password in an instant, generate strong passwords, check password health, and keep personal backups.</p>
-      </section>
-      <section style="margin-top:2rem;max-width:56rem;">
-        <h2>Your vault. Your key.</h2>
-        <ol style="color:var(--lok-muted,#5E657A);">
-          <li><strong>01 — Sign in:</strong> Continue securely with Google or GitHub.</li>
-          <li><strong>02 — Unlock your vault:</strong> Your personal passphrase keeps your vault protected.</li>
-          <li><strong>03 — Access anywhere:</strong> Your encrypted information stays synchronized across your devices.</li>
-        </ol>
       </section>
     </main>
     ${renderSharedPublicFooterHtml()}
@@ -316,7 +310,7 @@ export function renderPublicRouteBodyHtml(route: PublicIndexableRoute): string {
     <main style="max-width:52rem;margin:0 auto;padding:2rem 1.5rem;">
       <article>
         <p style="font-size:0.75rem;letter-spacing:0.12em;text-transform:uppercase;color:var(--lok-cobalt,#304DA8);">HELP CENTER &amp; ANSWERS</p>
-        <h1>Clear answers on how LOK works.</h1>
+        <h1>Clear answers on how L.O.K works.</h1>
         <p>Clear answers covering how LOK protects your data on your device, Google and GitHub sign-in, syncing across devices, encrypted backups, and passphrase recovery limits for LOK — Lock. Organize. Keep.</p>
         ${qaHtml}
       </article>
@@ -353,7 +347,7 @@ export function renderPublicRouteBodyHtml(route: PublicIndexableRoute): string {
     <main style="max-width:52rem;margin:0 auto;padding:2rem 1.5rem;">
       <article>
         <p style="font-size:0.75rem;letter-spacing:0.12em;text-transform:uppercase;color:var(--lok-cobalt,#304DA8);">SUPPORT &amp; CONTACT</p>
-        <h1>Reach the LOK team directly.</h1>
+        <h1>Reach the L.O.K team directly.</h1>
         <p>Official Support &amp; Transactional Address: <a href="mailto:${OFFICIAL_EMAIL}" style="color:var(--lok-cobalt,#304DA8);">${OFFICIAL_EMAIL}</a></p>
         <section id="security-report"><h2>Report a security vulnerability</h2><p>Send clear reproduction details privately to <a href="mailto:${OFFICIAL_EMAIL}" style="color:var(--lok-cobalt,#304DA8);">${OFFICIAL_EMAIL}</a>. Do not run automated scanners or access other users' data.</p></section>
         <section><h2>Never share secrets in support emails</h2><p>Never include passwords, API keys, OTPs, your vault passphrase, or recovery codes when emailing support. LOK support cannot recover a forgotten vault passphrase or inspect encrypted records.</p></section>

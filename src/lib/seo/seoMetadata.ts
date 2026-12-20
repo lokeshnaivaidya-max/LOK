@@ -1,9 +1,10 @@
+const SHARE_ALT = 'L.O.K password manager — Your entire digital life. White lettering on black with the L.O.K logo.';
 export const PRODUCTION_ORIGIN = 'https://lok-snowy.vercel.app';
-export const SITE_NAME = 'LOK';
+export const SITE_NAME = 'L.O.K';
 export const SITE_TAGLINE = 'Lock. Organize. Keep.';
 export const OFFICIAL_EMAIL = 'lokvaultsafe@gmail.com';
 export const REPOSITORY_URL = 'https://github.com/lokeshnaivaidya-max/LOK';
-export const OG_IMAGE_URL = `${PRODUCTION_ORIGIN}/brand/og-lok.png`;
+export const OG_IMAGE_URL = `${PRODUCTION_ORIGIN}/brand/og-lok-v2.png`;
 export const LOGO_URL = `${PRODUCTION_ORIGIN}/brand/logo.png`;
 
 export type PublicIndexableRoute =
@@ -83,7 +84,7 @@ export const HELP_QA_ITEMS: readonly HelpQuestionAnswer[] = [
     number: '01',
     question: 'What is LOK?',
     answer:
-      'LOK is a personal encrypted password manager and digital vault built for modern web browsers. You can store website logins, developer API keys, Wi-Fi passwords, payment card summaries (without card security codes), private notes, and custom collections.',
+      'L.O.K (LOK) is a browser-based password manager that encrypts vault entries on your device before syncing them. You can store website logins, developer API keys, Wi-Fi passwords, payment card summaries (without card security codes), private notes, and custom collections.',
     relatedLinks: [
       { label: 'Security & privacy', to: '/security' },
       { label: 'Home', to: '/' },
@@ -121,7 +122,7 @@ export const HELP_QA_ITEMS: readonly HelpQuestionAnswer[] = [
     number: '05',
     question: 'How does LOK protect my data?',
     answer:
-      'Your passwords and private information are protected on your device before they are synchronized. Only your personal passphrase unlocks your vault, so neither LOK nor anyone else can read your saved entries.',
+      'Your passwords and private information are protected on your device before they are synchronized. Unlock your vault with your passphrase. If you forget it, recovery requires email verification and your Personal Recovery Key.',
     relatedLinks: [{ label: 'Security & privacy', to: '/security' }],
   },
   {
@@ -208,32 +209,34 @@ const ROUTE_SEO_MAP: Record<AnySeoRoute, RouteSeoSpec> = {
   '/': {
     route: '/',
     indexable: true,
-    title: 'LOK — Personal Password Manager & Digital Vault',
+    title: 'L.O.K — Password Manager & Encrypted Vault',
     description:
-      'Lock. Organize. Keep. Manage passwords, API keys, private notes and digital credentials in your personal encrypted vault with LOK.',
+      'Keep passwords, private notes and recovery codes in one encrypted vault with L.O.K. Sign in with Google or GitHub and unlock your vault with a passphrase.',
     canonicalUrl: `${PRODUCTION_ORIGIN}/`,
     robots: 'index, follow',
     ogType: 'website',
-    ogImageAlt: 'LOK — Lock. Organize. Keep. Personal zero-knowledge password manager',
+    ogImageAlt: SHARE_ALT,
     breadcrumbName: 'Home',
     changefreq: 'weekly',
     priority: '1.0',
     sourceFiles: [
       'src/components/landing/LandingPage.tsx',
-      'src/components/landing/EditorialFooter.tsx',
+      'src/components/landing/story.css',
+      'src/lib/seo/home.ts',
+      'public/brand/og-lok-v2.png',
       'src/lib/seo/seoMetadata.ts',
     ],
   },
   '/security': {
     route: '/security',
     indexable: true,
-    title: 'Security & Privacy — LOK',
+    title: 'Security & Privacy — L.O.K',
     description:
       'Your privacy comes first. Learn how LOK protects passwords, API keys, and private notes on your device before syncing across devices.',
     canonicalUrl: `${PRODUCTION_ORIGIN}/security`,
     robots: 'index, follow',
     ogType: 'article',
-    ogImageAlt: 'LOK Security & Privacy — Protected on your device first',
+    ogImageAlt: SHARE_ALT,
     breadcrumbName: 'Security',
     changefreq: 'monthly',
     priority: '0.8',
@@ -242,13 +245,13 @@ const ROUTE_SEO_MAP: Record<AnySeoRoute, RouteSeoSpec> = {
   '/help': {
     route: '/help',
     indexable: true,
-    title: 'Help Center & Answers — LOK',
+    title: 'Help Center & Answers — L.O.K',
     description:
       'Answers to common questions about LOK, on-device protection, Google and GitHub sign-in, syncing across devices, backups, and vault recovery.',
     canonicalUrl: `${PRODUCTION_ORIGIN}/help`,
     robots: 'index, follow',
     ogType: 'website',
-    ogImageAlt: 'LOK Help Center — Answers about privacy, backups, and vault access',
+    ogImageAlt: SHARE_ALT,
     breadcrumbName: 'Help Center',
     changefreq: 'monthly',
     priority: '0.8',
@@ -257,13 +260,13 @@ const ROUTE_SEO_MAP: Record<AnySeoRoute, RouteSeoSpec> = {
   '/privacy': {
     route: '/privacy',
     indexable: true,
-    title: 'Privacy Policy — LOK',
+    title: 'Privacy Policy — L.O.K',
     description:
       'Learn how LOK separates your encrypted vault records from basic account information across Google, GitHub, Supabase, and Vercel.',
     canonicalUrl: `${PRODUCTION_ORIGIN}/privacy`,
     robots: 'index, follow',
     ogType: 'article',
-    ogImageAlt: 'LOK Privacy Policy — Protected vault vs account metadata',
+    ogImageAlt: SHARE_ALT,
     breadcrumbName: 'Privacy Policy',
     changefreq: 'monthly',
     priority: '0.7',
@@ -272,13 +275,13 @@ const ROUTE_SEO_MAP: Record<AnySeoRoute, RouteSeoSpec> = {
   '/terms': {
     route: '/terms',
     indexable: true,
-    title: 'Terms of Use — LOK',
+    title: 'Terms of Use — L.O.K',
     description:
       'Review the Terms of Use governing personal encrypted vault accounts, passphrase responsibility, backups, and third-party service boundaries on LOK.',
     canonicalUrl: `${PRODUCTION_ORIGIN}/terms`,
     robots: 'index, follow',
     ogType: 'article',
-    ogImageAlt: 'LOK Terms of Use',
+    ogImageAlt: SHARE_ALT,
     breadcrumbName: 'Terms of Use',
     changefreq: 'monthly',
     priority: '0.7',
@@ -287,13 +290,13 @@ const ROUTE_SEO_MAP: Record<AnySeoRoute, RouteSeoSpec> = {
   '/cookies': {
     route: '/cookies',
     indexable: true,
-    title: 'Cookie Policy & Browser Storage — LOK',
+    title: 'Cookie Policy & Browser Storage — L.O.K',
     description:
       'See how LOK uses essential browser storage for sign-in, themes, and consent choices, plus optional opt-in analytics on public pages only and zero marketing cookies.',
     canonicalUrl: `${PRODUCTION_ORIGIN}/cookies`,
     robots: 'index, follow',
     ogType: 'article',
-    ogImageAlt: 'LOK Cookie Policy and Browser Storage',
+    ogImageAlt: SHARE_ALT,
     breadcrumbName: 'Cookie Policy',
     changefreq: 'monthly',
     priority: '0.6',
@@ -302,13 +305,13 @@ const ROUTE_SEO_MAP: Record<AnySeoRoute, RouteSeoSpec> = {
   '/disclaimer': {
     route: '/disclaimer',
     indexable: true,
-    title: 'Disclaimer & Vault Boundaries — LOK',
+    title: 'Disclaimer & Vault Boundaries — L.O.K',
     description:
       'Understand practical software limitations, encrypted backup practices, non-affiliation notices, and permanent access loss risks for forgotten passphrases.',
     canonicalUrl: `${PRODUCTION_ORIGIN}/disclaimer`,
     robots: 'index, follow',
     ogType: 'article',
-    ogImageAlt: 'LOK Disclaimer',
+    ogImageAlt: SHARE_ALT,
     breadcrumbName: 'Disclaimer',
     changefreq: 'monthly',
     priority: '0.6',
@@ -317,13 +320,13 @@ const ROUTE_SEO_MAP: Record<AnySeoRoute, RouteSeoSpec> = {
   '/acceptable-use': {
     route: '/acceptable-use',
     indexable: true,
-    title: 'Acceptable Use Policy — LOK',
+    title: 'Acceptable Use Policy — L.O.K',
     description:
       'Guidelines for lawful, responsible use of the LOK web application, cloud storage, and notification services.',
     canonicalUrl: `${PRODUCTION_ORIGIN}/acceptable-use`,
     robots: 'index, follow',
     ogType: 'article',
-    ogImageAlt: 'LOK Acceptable Use Policy',
+    ogImageAlt: SHARE_ALT,
     breadcrumbName: 'Acceptable Use Policy',
     changefreq: 'monthly',
     priority: '0.6',
@@ -332,13 +335,13 @@ const ROUTE_SEO_MAP: Record<AnySeoRoute, RouteSeoSpec> = {
   '/copyright': {
     route: '/copyright',
     indexable: true,
-    title: 'Copyright & Intellectual Property — LOK',
+    title: 'Copyright & Intellectual Property — L.O.K',
     description:
       'Copyright ownership, original brand asset protection, source-code restrictions, third-party acknowledgments, and copyright infringement reporting for LOK.',
     canonicalUrl: `${PRODUCTION_ORIGIN}/copyright`,
     robots: 'index, follow',
     ogType: 'article',
-    ogImageAlt: 'LOK Copyright & Intellectual Property Policy',
+    ogImageAlt: SHARE_ALT,
     breadcrumbName: 'Copyright & IP',
     changefreq: 'monthly',
     priority: '0.7',
@@ -347,13 +350,13 @@ const ROUTE_SEO_MAP: Record<AnySeoRoute, RouteSeoSpec> = {
   '/contact': {
     route: '/contact',
     indexable: true,
-    title: 'Contact & Support — LOK',
+    title: 'Contact & Support — L.O.K',
     description:
       'Contact the LOK support team at lokvaultsafe@gmail.com for product questions, privacy requests, or private security disclosures.',
     canonicalUrl: `${PRODUCTION_ORIGIN}/contact`,
     robots: 'index, follow',
     ogType: 'website',
-    ogImageAlt: 'LOK Contact and Support',
+    ogImageAlt: SHARE_ALT,
     breadcrumbName: 'Contact',
     changefreq: 'monthly',
     priority: '0.7',
@@ -362,96 +365,96 @@ const ROUTE_SEO_MAP: Record<AnySeoRoute, RouteSeoSpec> = {
   '/auth': {
     route: '/auth',
     indexable: false,
-    title: 'Sign In — LOK',
+    title: 'Sign In — L.O.K',
     description: 'Sign in with Google or GitHub to access your personal encrypted LOK vault.',
     canonicalUrl: null,
     robots: 'noindex, nofollow',
     ogType: 'website',
-    ogImageAlt: 'LOK Sign In',
+    ogImageAlt: SHARE_ALT,
     breadcrumbName: 'Sign In',
     sourceFiles: ['src/components/auth/AuthPage.tsx'],
   },
   '/auth/callback': {
     route: '/auth/callback',
     indexable: false,
-    title: 'Completing Sign-In — LOK',
+    title: 'Completing Sign-In — L.O.K',
     description: 'Completing sign-in verification for LOK.',
     canonicalUrl: null,
     robots: 'noindex, nofollow',
     ogType: 'website',
-    ogImageAlt: 'LOK Authentication Callback',
+    ogImageAlt: SHARE_ALT,
     breadcrumbName: 'Authentication Callback',
     sourceFiles: ['src/components/auth/AuthCallbackPage.tsx'],
   },
   '/onboarding': {
     route: '/onboarding',
     indexable: false,
-    title: 'Initialize Vault — LOK',
+    title: 'Initialize Vault — L.O.K',
     description: 'Create your local zero-knowledge vault passphrase for LOK.',
     canonicalUrl: null,
     robots: 'noindex, nofollow',
     ogType: 'website',
-    ogImageAlt: 'LOK Vault Initialization',
+    ogImageAlt: SHARE_ALT,
     breadcrumbName: 'Onboarding',
     sourceFiles: ['src/components/vault/OnboardingPage.tsx'],
   },
   '/vault': {
     route: '/vault',
     indexable: false,
-    title: 'Encrypted Vault — LOK',
+    title: 'Encrypted Vault — L.O.K',
     description: 'Private zero-knowledge credential vault workspace.',
     canonicalUrl: null,
     robots: 'noindex, nofollow',
     ogType: 'website',
-    ogImageAlt: 'LOK Vault',
+    ogImageAlt: SHARE_ALT,
     breadcrumbName: 'Vault',
     sourceFiles: ['src/components/vault/VaultDashboard.tsx'],
   },
   '/settings': {
     route: '/settings',
     indexable: false,
-    title: 'Vault Settings — LOK',
+    title: 'Vault Settings — L.O.K',
     description: 'Manage local vault passphrase, encrypted backups, and preferences in LOK.',
     canonicalUrl: null,
     robots: 'noindex, nofollow',
     ogType: 'website',
-    ogImageAlt: 'LOK Vault Settings',
+    ogImageAlt: SHARE_ALT,
     breadcrumbName: 'Settings',
     sourceFiles: ['src/components/vault/SettingsPage.tsx'],
   },
   '/403': {
     route: '/403',
     indexable: false,
-    title: 'Access Denied (403) — LOK',
+    title: 'Access Denied (403) — L.O.K',
     description: 'This section is restricted to the authenticated owner account.',
     canonicalUrl: null,
     robots: 'noindex, nofollow',
     ogType: 'website',
-    ogImageAlt: 'LOK Access Denied',
+    ogImageAlt: SHARE_ALT,
     breadcrumbName: 'Access Denied',
     sourceFiles: ['src/components/errors/ErrorPage.tsx'],
   },
   '/offline': {
     route: '/offline',
     indexable: false,
-    title: 'Network Offline — LOK',
+    title: 'Network Offline — L.O.K',
     description: 'Internet connectivity is unavailable for encrypted cloud synchronization.',
     canonicalUrl: null,
     robots: 'noindex, nofollow',
     ogType: 'website',
-    ogImageAlt: 'LOK Offline',
+    ogImageAlt: SHARE_ALT,
     breadcrumbName: 'Offline',
     sourceFiles: ['src/components/errors/ErrorPage.tsx'],
   },
   '/not-found': {
     route: '/not-found',
     indexable: false,
-    title: 'Page Not Found (404) — LOK',
+    title: 'Page Not Found (404) — L.O.K',
     description: 'The requested LOK page could not be found.',
     canonicalUrl: null,
     robots: 'noindex, nofollow',
     ogType: 'website',
-    ogImageAlt: 'LOK 404 Page Not Found',
+    ogImageAlt: SHARE_ALT,
     breadcrumbName: 'Not Found',
     sourceFiles: ['src/components/errors/ErrorPage.tsx'],
   },
@@ -500,8 +503,8 @@ export function buildStructuredDataGraph(route: AnySeoRoute): Record<string, unk
     '@type': 'WebSite',
     '@id': `${PRODUCTION_ORIGIN}/#website`,
     url: `${PRODUCTION_ORIGIN}/`,
-    name: `${SITE_NAME} — ${SITE_TAGLINE}`,
-    alternateName: SITE_NAME,
+    name: SITE_NAME,
+    alternateName: 'LOK',
     description: ROUTE_SEO_MAP['/'].description,
     inLanguage: 'en',
     publisher: { '@id': `${PRODUCTION_ORIGIN}/#organization` },
@@ -511,14 +514,15 @@ export function buildStructuredDataGraph(route: AnySeoRoute): Record<string, unk
     '@type': 'WebApplication',
     '@id': `${PRODUCTION_ORIGIN}/#webapp`,
     name: SITE_NAME,
-    alternateName: `${SITE_NAME} — ${SITE_TAGLINE}`,
+    alternateName: 'LOK',
+    slogan: SITE_TAGLINE,
     url: `${PRODUCTION_ORIGIN}/`,
     applicationCategory: 'SecurityApplication',
     operatingSystem: 'Web browser',
     browserRequirements: 'Modern web browser with Web Crypto support',
     description:
       'Personal encrypted password manager and digital vault for passwords, API keys, Wi-Fi passwords, card summaries, and private notes protected on your device.',
-    screenshot: OG_IMAGE_URL,
+    image: OG_IMAGE_URL,
     featureList: [
       'On-device encryption before cloud synchronization',
       'Personal vault passphrase and offline Personal Recovery Kits',
@@ -562,9 +566,8 @@ export function buildStructuredDataGraph(route: AnySeoRoute): Record<string, unk
 
   const graph: Record<string, unknown>[] = [organizationNode, websiteNode, pageNode];
 
-  if (route === '/' || route === '/security') {
-    graph.push(webAppNode);
-  }
+  graph.push(webAppNode);
+  if (route === '/') pageNode.mainEntity = { '@id': webAppNode['@id'] };
 
   if (route !== '/') {
     graph.push({

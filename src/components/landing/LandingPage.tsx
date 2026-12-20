@@ -1,3 +1,4 @@
+import { HEADLINE, INTRO, STEPS, ANSWERS } from '../../lib/seo/home';
 import React, { useEffect, useRef, useState } from 'react';
 import { LokBrandLogo, PUBLIC_SHOWCASE_BRANDS, PublicBrandMark } from '../branding/LokBrandMark';
 import { ThemeToggle } from '../ThemeToggle';
@@ -88,14 +89,11 @@ export function LandingPage({
             <div className="shot">
               <div className="over">L.O.K　 /　 Password manager</div>
               <h1>
-                Your entire
+                {HEADLINE[0]}
                 <br />
-                <i>digital life.</i>
+                <i>{HEADLINE[1]}</i>
               </h1>
-              <p className="intro">
-                Keep passwords, private notes and recovery codes in one encrypted vault. Unlock it
-                with a single passphrase.
-              </p>
+              <p className="intro">{INTRO}</p>
               <div className="intro-actions">
                 {link(
                   target,
@@ -162,20 +160,7 @@ export function LandingPage({
           Inside your <i>vault.</i>
         </h2>
         <div className="steps">
-          {[
-            [
-              'Set up your vault',
-              'Sign in with Google or GitHub, then create a vault passphrase. Your account gets you signed in. Your passphrase unlocks your saved items.',
-            ],
-            [
-              'Save your first login',
-              'Choose a site, enter your username and save your password. For a new account, generate a unique password and use it when you register.',
-            ],
-            [
-              'Find what you need',
-              'Search for a service by name to find its login. Keep private notes, API keys and backup codes in the same vault.',
-            ],
-          ].map(([title, body], i) => (
+          {STEPS.map(([title, body], i) => (
             <article key={title}>
               <span className="over">0{i + 1} / 03</span>
               <h3>{title}</h3>
@@ -192,20 +177,7 @@ export function LandingPage({
             {link('/security', 'Explore security ↗', 'textlink')}
           </div>
           <div>
-            {[
-              [
-                'What gets synced?',
-                'Your browser encrypts vault entries before uploading them. When you unlock the vault, your device decrypts those entries locally.',
-              ],
-              [
-                'What if I forget my passphrase?',
-                'Save your Personal Recovery Key somewhere safe outside your vault during setup. To recover access, verify your email and use that key. An email code alone cannot unlock your vault.',
-              ],
-              [
-                'What if I lose a device?',
-                'From a device you trust, review your active sessions and revoke the lost device’s session. Change any passwords you think may have been exposed.',
-              ],
-            ].map(([q, a], i) => (
+            {ANSWERS.map(([q, a], i) => (
               <details key={q} open={i === 0}>
                 <summary>{q}</summary>
                 <p>{a}</p>

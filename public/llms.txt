@@ -1,23 +1,33 @@
-# LOK — Lock. Organize. Keep.
+# L.O.K — Lock. Organize. Keep.
 
-> LOK is a personal password manager and encrypted digital vault built for modern web browsers. All saved passwords, API keys, Wi-Fi passwords, card summaries (without security codes), and private notes are locked on your device before they are synchronized.
+> L.O.K (LOK) is a browser-based password manager. It encrypts vault entries on your device before syncing them.
 
 Notice: This llms.txt file is an optional informational convenience index for AI-assisted discovery and is not a ranking guarantee.
 
 ## Core Facts
-- Product Name: LOK (Lock. Organize. Keep.)
+- Product Name: L.O.K (Lock. Organize. Keep.)
 - Official Website: https://lok-snowy.vercel.app/
 - Source Repository: https://github.com/lokeshnaivaidya-max/LOK
 - Official Support Email: lokvaultsafe@gmail.com
 - Platform Availability: Browser-based web application (desktop and mobile browsers). No Android or native mobile app has been released.
 - Account Sign-In & Two-Step Verification: Google and GitHub sign-in, plus optional authenticator app two-step verification.
-- Vault Protection: Locked with your personal vault passphrase and an optional offline Personal Recovery Key. Every entry and saved password history is encrypted on your device before cloud sync.
+- Vault Protection: Your passphrase unlocks your vault. Keep your Personal Recovery Key offline. Every entry and saved password history is encrypted on your device before cloud sync.
 - Cloud Storage & Access Control: Encrypted vault entries and basic account details (active devices, security alerts, and timestamps) are stored privately under account-scoped access controls.
 - Implemented Features: 11 built-in categories + custom collections, instant local search (`Cmd/Ctrl+K`), strong password and passphrase generator, saved password history, Password Health Check with opt-in data breach checking, browser and password manager import, active device session management, permanent account deletion, and encrypted backup export/import.
 - Recovery & Security Boundaries: LOK never transmits your vault passphrase or stores unencrypted recovery keys on our servers. An email verification code alone cannot unlock your vault without your offline Personal Recovery Key.
 
+## Inside your vault
+- **Set up your vault** Sign in with Google or GitHub, then create a vault passphrase. Your account gets you signed in. Your passphrase unlocks your saved items.
+- **Save your first login** Choose a site, enter your username and save your password. For a new account, generate a unique password and use it when you register.
+- **Find what you need** Search for a service by name to find its login. Keep private notes, API keys and backup codes in the same vault.
+
+## Security and recovery
+- **What gets synced?** Your browser encrypts vault entries before uploading them. When you unlock the vault, your device decrypts those entries locally.
+- **What if I forget my passphrase?** Save your Personal Recovery Key somewhere safe outside your vault during setup. To recover access, verify your email and use that key. An email code alone cannot unlock your vault.
+- **What if I lose a device?** From a device you trust, review your active sessions and revoke the lost device’s session. Change any passwords you think may have been exposed.
+
 ## Public Documentation
-- [Home](https://lok-snowy.vercel.app/): Overview, live device-side protection demonstration, organization model, and two-layer access model.
+- [Home](https://lok-snowy.vercel.app/): Your entire digital life. Explore the sample vault, setup guide and recovery answers.
 - [Security & Privacy](https://lok-snowy.vercel.app/security): How your passphrase, Personal Recovery Key, and device-side locking protect your vault.
 - [Help Center & Answers](https://lok-snowy.vercel.app/help): Direct answers on encryption, supported items, Google/GitHub sign-in, multi-device sync, backups, and data deletion.
 - [Privacy Policy](https://lok-snowy.vercel.app/privacy): Transparent separation between encrypted vault items and essential account information.

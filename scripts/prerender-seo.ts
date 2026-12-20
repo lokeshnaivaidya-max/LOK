@@ -76,7 +76,7 @@ function main() {
   const lastmodMap: Partial<Record<PublicIndexableRoute, string>> = {};
   for (const route of PUBLIC_INDEXABLE_ROUTES) {
     const spec = getRouteSeoMetadata(route);
-    lastmodMap[route] = resolveGitLastMod(spec.sourceFiles, fallbackDate);
+    lastmodMap[route] = resolveGitLastMod([...spec.sourceFiles, 'src/lib/seo/seoGenerators.ts', 'src/lib/seo/seoMetadata.ts'], fallbackDate);
     const routeHtml = injectRouteMetadataIntoHtml(templateHtml, route, {
       googleSiteVerification: googleVerify,
       bingSiteVerification: bingVerify,
