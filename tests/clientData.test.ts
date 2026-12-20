@@ -3,11 +3,13 @@ import test from 'node:test';
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 import handler from '../api/client-data.js';
 
-async function call(path: string, method: string, authenticated = true) {
+import { validateRequestOrigin } from '../api/_lib/securityServer.js';
+
+async function call(path: string, method: string, authenticated = true, search = '', body?: object) {
   const req = {
     method: 'POST',
     headers: authenticated ? { authorization: 'Bearer fixture.session.token' } : {},
-    body: { method, path, search: '' },
+    body: { method, path, search, body },
   } as VercelRequest;
   let status = 0;
   const headers = new Map<string, string>();
@@ -70,6 +72,59 @@ test('rate limit checks are isolated from end-user data requests', async () => {
     globalThis.fetch = async () => Response.json({}, { status: 500 });
     assert.equal((await call('/rest/v1/vault_items', 'GET')).status, 503);
     assert.equal(reads, 1);
+  } finally {
+    globalThis.fetch = original;
+    process.env = env;
+  }
+});
+
+test('production browser origins and non-browser callers', () => {
+  const env = process.env;
+  const valid = (headers: object) => validateRequestOrigin({
+    headers: { host: 'lok-snowy.vercel.app', ...headers },
+  } as VercelRequest);
+  try {
+    process.env = { ...env, VERCEL_ENV: 'production' };
+    assert.ok(valid({}));
+    assert.ok(valid({ origin: 'https://lok-snowy.vercel.app' }));
+    assert.ok(valid({ referer: 'https://lok-snowy.vercel.app/vault' }));
+    assert.ok(valid({ 'sec-fetch-site': 'same-origin' }));
+    for (const origin of ['http://localhost:3000', 'http://lok-snowy.vercel.app',
+      'https://other.invalid', 'null', '', ['https://lok-snowy.vercel.app']]) {
+      assert.equal(valid({ origin }), false);
+    }
+    assert.equal(valid({ 'sec-fetch-site': 'same-site' }), false);
+    assert.equal(valid({ 'sec-fetch-site': 'cross-site' }), false);
+  } finally {
+    process.env = env;
+  }
+});
+
+test('token exchange validates the exact SDK payload before forwarding', async () => {
+  const env = process.env;
+  const original = globalThis.fetch;
+  const exchange = (grant: string, body: object) =>
+    call('/auth/v1/token', 'POST', false, '?grant_type=' + grant, body);
+  const pkce = { auth_code: 'sample', code_verifier: 'fixture' };
+  const refresh = { refresh_token: 'fixture' };
+  const sent: unknown[] = [];
+  try {
+    process.env = { ...env, NEXT_PUBLIC_SUPABASE_URL: 'https://example.invalid',
+      NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: 'sb_publishable_fixture',
+      SUPABASE_SERVICE_ROLE_KEY: 'sb_secret_fixture' };
+    globalThis.fetch = async (url, init) => {
+      if (String(url).endsWith('/check_and_increment_rate_limit'))
+        return Response.json([{ allowed: true }]);
+      assert.equal(new Headers(init?.headers).has('authorization'), false);
+      sent.push(JSON.parse(String(init?.body)));
+      return Response.json({});
+    };
+    assert.equal((await exchange('pkce', refresh)).status, 403);
+    assert.equal((await exchange('refresh_token', { ...refresh, role: 'admin' })).status, 403);
+    assert.equal((await exchange('pkce', { ...pkce, code_verifier: '' })).status, 403);
+    assert.equal((await exchange('pkce', pkce)).status, 200);
+    assert.equal((await exchange('refresh_token', refresh)).status, 200);
+    assert.deepEqual(sent, [pkce, refresh]);
   } finally {
     globalThis.fetch = original;
     process.env = env;

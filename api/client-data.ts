@@ -22,6 +22,10 @@ const input = z
   })
   .strict();
 
+const tokenField = z.string().min(1).max(8192).regex(/^\S+$/);
+const pkceBody = z.object({ auth_code: tokenField, code_verifier: tokenField }).strict();
+const refreshBody = z.object({ refresh_token: tokenField }).strict();
+
 const operations = new Set([
   'GET vault_configs',
   'POST vault_configs',
@@ -46,7 +50,9 @@ const challenge = /^\/auth\/v1\/factors\/[a-f0-9-]{36}\/(challenge|verify)$/i;
 
 function allowed({ method, path, search, body }: z.infer<typeof input>): boolean {
   if (path === '/auth/v1/token') {
-    return method === 'POST' && ['?grant_type=pkce', '?grant_type=refresh_token'].includes(search);
+    if (method !== 'POST') return false;
+    if (search === '?grant_type=pkce') return pkceBody.safeParse(body).success;
+    return search === '?grant_type=refresh_token' && refreshBody.safeParse(body).success;
   }
   if (path === '/auth/v1/logout')
     return method === 'POST' && ['', '?scope=global', '?scope=local', '?scope=others'].includes(search);

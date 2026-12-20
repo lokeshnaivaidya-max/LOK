@@ -79,8 +79,6 @@ export function isPayloadWithinLimit(req: VercelRequest, maxBytes = 16_384): boo
 function getAllowedOriginSet(): Set<string> {
   const allowedOrigins = new Set<string>([
     'https://lok-snowy.vercel.app',
-    'http://localhost:3000',
-    'http://127.0.0.1:3000',
   ]);
 
   const configuredSite = (
@@ -111,16 +109,18 @@ function isTrustedOriginString(raw: string, hostHeader: string | string[] | unde
     return false;
   }
 
-  const allowedOrigins = getAllowedOriginSet();
-  const host = Array.isArray(hostHeader) ? hostHeader[0] : hostHeader;
-  if (host && (parsed.host === host || allowedOrigins.has(parsed.origin))) {
-    return true;
-  }
-
-  return allowedOrigins.has(parsed.origin);
+  if (parsed.username || parsed.password || Array.isArray(hostHeader)) return false;
+  const local = ['localhost', '127.0.0.1', '[::1]'].includes(parsed.hostname);
+  const deployed = process.env.VERCEL_ENV === 'production' ||
+    process.env.VERCEL_ENV === 'preview' || process.env.NODE_ENV === 'production';
+  if (local) return !deployed && ['http:', 'https:'].includes(parsed.protocol) &&
+    (parsed.host === hostHeader || parsed.port === '3000');
+  return parsed.protocol === 'https:' &&
+    (parsed.host === hostHeader || getAllowedOriginSet().has(parsed.origin));
 }
 
 export function validateRequestOrigin(req: VercelRequest): boolean {
+  if (['sec-fetch-site', 'origin', 'referer'].some(key => Array.isArray(req.headers[key]))) return false;
   const fetchSiteHeader = req.headers['sec-fetch-site'];
   const fetchSite = Array.isArray(fetchSiteHeader) ? fetchSiteHeader[0] : fetchSiteHeader;
   if (fetchSite && fetchSite.toLowerCase() === 'cross-site') {
@@ -129,18 +129,18 @@ export function validateRequestOrigin(req: VercelRequest): boolean {
 
   const originHeader = req.headers.origin;
   const origin = Array.isArray(originHeader) ? originHeader[0] : originHeader;
-  if (origin) {
+  if (origin !== undefined) {
     return isTrustedOriginString(origin, req.headers.host);
   }
 
   const refererHeader = req.headers.referer;
   const referer = Array.isArray(refererHeader) ? refererHeader[0] : refererHeader;
-  if (referer) {
+  if (referer !== undefined) {
     return isTrustedOriginString(referer, req.headers.host);
   }
 
-  // Server-to-server calls without browser Origin/Referer headers are permitted when Sec-Fetch-Site is not cross-site.
-  return true;
+  // Preserve non-browser API clients and same-origin requests with referrer suppression.
+  return !fetchSite || fetchSite.toLowerCase() === 'same-origin';
 }
 
 export function getClientIpHash(req: VercelRequest, saltSecret: string): string {
