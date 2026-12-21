@@ -178,10 +178,10 @@ export function generateLlmsTxt(): string {
 function renderSharedPublicHeaderHtml(minimal = false): string {
   return `
   <header style="max-width:72rem;margin:0 auto;padding:1.75rem 1.5rem 0;display:flex;align-items:center;justify-content:space-between;">
-    <a href="/" style="display:inline-flex;align-items:center;gap:0.65rem;text-decoration:none;color:var(--lok-ink,#171D30);font-weight:600;letter-spacing:-0.01em;">
+    <a href="/" style="display:inline-flex;align-items:center;gap:0.65rem;text-decoration:none;color:var(--lok-ink,#090909);font-weight:600;letter-spacing:-0.01em;">
       <picture>
         <source srcset="/brand/logo-ui.webp" type="image/webp" />
-        <img src="/brand/logo-ui.png" alt="LOK — Lock. Organize. Keep." width="32" height="32" style="border-radius:0.5rem;border:1px solid var(--lok-border,rgba(23,29,48,0.1));background:#fff;" />
+        <img src="/brand/logo-ui.png" alt="LOK — Lock. Organize. Keep." width="32" height="32" style="border-radius:0.5rem;border:1px solid var(--lok-border,rgba(0,0,0,0.1));background:#fff;" />
       </picture>
       <span>L.O.K</span>
     </a>
@@ -189,31 +189,31 @@ function renderSharedPublicHeaderHtml(minimal = false): string {
       ${
         minimal
           ? ''
-          : `<a href="/security" style="color:var(--lok-cobalt,#304DA8);text-decoration:none;">Security</a>
-      <a href="/help" style="color:var(--lok-cobalt,#304DA8);text-decoration:none;">Help</a>
-      <a href="/privacy" style="color:var(--lok-cobalt,#304DA8);text-decoration:none;">Privacy</a>
-      <a href="/contact" style="color:var(--lok-cobalt,#304DA8);text-decoration:none;">Contact</a>`
+          : `<a href="/security" style="color:var(--lok-cobalt,#333333);text-decoration:none;">Security</a>
+      <a href="/help" style="color:var(--lok-cobalt,#333333);text-decoration:none;">Help</a>
+      <a href="/privacy" style="color:var(--lok-cobalt,#333333);text-decoration:none;">Privacy</a>
+      <a href="/contact" style="color:var(--lok-cobalt,#333333);text-decoration:none;">Contact</a>`
       }
-      <a href="/auth" style="color:var(--lok-ink,#171D30);font-weight:500;text-decoration:none;">Open vault</a>
+      <a href="/auth" style="color:var(--lok-ink,#090909);font-weight:500;text-decoration:none;">Open vault</a>
     </nav>
   </header>`;
 }
 
 function renderSharedPublicFooterHtml(): string {
   return `
-  <footer style="border-top:1px solid var(--lok-border,rgba(23,29,48,0.1));max-width:72rem;margin:3rem auto 0;padding:2rem 1.5rem 3rem;font-size:0.875rem;color:var(--lok-muted,#5E657A);">
-    <p style="margin-bottom:1rem;color:var(--lok-ink,#171D30);font-weight:500;">L.O.K — Lock. Organize. Keep.</p>
+  <footer style="border-top:1px solid var(--lok-border,rgba(0,0,0,0.1));max-width:72rem;margin:3rem auto 0;padding:2rem 1.5rem 3rem;font-size:0.875rem;color:var(--lok-muted,#535353);">
+    <p style="margin-bottom:1rem;color:var(--lok-ink,#090909);font-weight:500;">L.O.K — Lock. Organize. Keep.</p>
     <nav aria-label="Footer navigation" style="display:flex;flex-wrap:wrap;gap:1rem 1.5rem;margin-bottom:1rem;">
-      <a href="/security" style="color:var(--lok-cobalt,#304DA8);">Security</a>
-      <a href="/help" style="color:var(--lok-cobalt,#304DA8);">Help and support</a>
-      <a href="/terms" style="color:var(--lok-cobalt,#304DA8);">Terms of Use</a>
-      <a href="/privacy" style="color:var(--lok-cobalt,#304DA8);">Privacy Policy</a>
-      <a href="/cookies" style="color:var(--lok-cobalt,#304DA8);">Cookie Policy</a>
-      <a href="/disclaimer" style="color:var(--lok-cobalt,#304DA8);">Disclaimer</a>
-      <a href="/acceptable-use" style="color:var(--lok-cobalt,#304DA8);">Acceptable Use Policy</a>
-      <a href="/copyright" style="color:var(--lok-cobalt,#304DA8);">Copyright &amp; IP</a>
-      <a href="/contact" style="color:var(--lok-cobalt,#304DA8);">Contact</a>
-      <a href="mailto:${OFFICIAL_EMAIL}" style="color:var(--lok-ink,#171D30);">${OFFICIAL_EMAIL}</a>
+      <a href="/security" style="color:var(--lok-cobalt,#333333);">Security</a>
+      <a href="/help" style="color:var(--lok-cobalt,#333333);">Help and support</a>
+      <a href="/terms" style="color:var(--lok-cobalt,#333333);">Terms of Use</a>
+      <a href="/privacy" style="color:var(--lok-cobalt,#333333);">Privacy Policy</a>
+      <a href="/cookies" style="color:var(--lok-cobalt,#333333);">Cookie Policy</a>
+      <a href="/disclaimer" style="color:var(--lok-cobalt,#333333);">Disclaimer</a>
+      <a href="/acceptable-use" style="color:var(--lok-cobalt,#333333);">Acceptable Use Policy</a>
+      <a href="/copyright" style="color:var(--lok-cobalt,#333333);">Copyright &amp; IP</a>
+      <a href="/contact" style="color:var(--lok-cobalt,#333333);">Contact</a>
+      <a href="mailto:${OFFICIAL_EMAIL}" style="color:var(--lok-ink,#090909);">${OFFICIAL_EMAIL}</a>
     </nav>
     <p>© 2026 LOK. All rights reserved. Third-party names and trademarks belong to their respective owners.</p>
   </footer>`;
@@ -223,7 +223,7 @@ function renderLegalDocHtml(doc: LegalDocumentSpec): string {
   const sectionsHtml = doc.sections
     .map(
       (sec) => `
-      <section id="${escapeHtml(sec.id)}" style="padding:1.25rem 0;border-bottom:1px solid var(--lok-border,rgba(23,29,48,0.1));">
+      <section id="${escapeHtml(sec.id)}" style="padding:1.25rem 0;border-bottom:1px solid var(--lok-border,rgba(0,0,0,0.1));">
         <h2>${escapeHtml(sec.number)}. ${escapeHtml(sec.title)}</h2>
         ${sec.paragraphs.map((p) => `<p>${escapeHtml(p)}</p>`).join('\n')}
       </section>`
@@ -231,16 +231,16 @@ function renderLegalDocHtml(doc: LegalDocumentSpec): string {
     .join('\n');
 
   return `
-  <div style="min-height:100vh;background:var(--lok-paper,#F6F7FA);color:var(--lok-ink,#171D30);font-family:'Lato',system-ui,sans-serif;line-height:1.65;">
+  <div style="min-height:100vh;background:var(--lok-paper,#FFFFFF);color:var(--lok-ink,#090909);font-family:'Lato',system-ui,sans-serif;line-height:1.65;">
     ${renderSharedPublicHeaderHtml(false)}
     <main style="max-width:52rem;margin:0 auto;padding:2rem 1.5rem;">
       <article>
-        <p style="font-size:0.75rem;letter-spacing:0.12em;text-transform:uppercase;color:var(--lok-cobalt,#304DA8);">${escapeHtml(doc.kicker)}</p>
+        <p style="font-size:0.75rem;letter-spacing:0.12em;text-transform:uppercase;color:var(--lok-cobalt,#333333);">${escapeHtml(doc.kicker)}</p>
         <h1 style="font-size:2.25rem;line-height:1.1;margin:0.5rem 0 1rem;">${escapeHtml(doc.title)}</h1>
-        <p style="color:var(--lok-muted,#5E657A);">${escapeHtml(doc.subtitle)}</p>
-        <p style="font-size:0.875rem;color:var(--lok-muted,#5E657A);">Effective: ${escapeHtml(doc.effectiveDate)} · Last updated: ${escapeHtml(doc.lastUpdated)}</p>
+        <p style="color:var(--lok-muted,#535353);">${escapeHtml(doc.subtitle)}</p>
+        <p style="font-size:0.875rem;color:var(--lok-muted,#535353);">Effective: ${escapeHtml(doc.effectiveDate)} · Last updated: ${escapeHtml(doc.lastUpdated)}</p>
         ${sectionsHtml}
-        <p style="margin-top:1.5rem;font-size:0.875rem;color:var(--lok-muted,#5E657A);">${escapeHtml(doc.legalReviewNote)}</p>
+        <p style="margin-top:1.5rem;font-size:0.875rem;color:var(--lok-muted,#535353);">${escapeHtml(doc.legalReviewNote)}</p>
       </article>
     </main>
     ${renderSharedPublicFooterHtml()}
@@ -279,11 +279,11 @@ export function renderPublicRouteBodyHtml(route: PublicIndexableRoute): string {
 
   if (route === '/security') {
     return `
-  <div style="min-height:100vh;background:var(--lok-paper,#F6F7FA);color:var(--lok-ink,#171D30);font-family:'Lato',system-ui,sans-serif;line-height:1.65;">
+  <div style="min-height:100vh;background:var(--lok-paper,#FFFFFF);color:var(--lok-ink,#090909);font-family:'Lato',system-ui,sans-serif;line-height:1.65;">
     ${renderSharedPublicHeaderHtml(false)}
     <main style="max-width:52rem;margin:0 auto;padding:2rem 1.5rem;">
       <article>
-        <p style="font-size:0.75rem;letter-spacing:0.12em;text-transform:uppercase;color:var(--lok-cobalt,#304DA8);">SECURITY &amp; PRIVACY</p>
+        <p style="font-size:0.75rem;letter-spacing:0.12em;text-transform:uppercase;color:var(--lok-cobalt,#333333);">SECURITY &amp; PRIVACY</p>
         <h1>Your privacy comes first.</h1>
         <p>Your passwords and private information are protected on your device before they are synchronized. Your vault stays under your control.</p>
         <section><h2>01. Protected on your device first</h2><p>Your browser encrypts vault records using a random vault key. Your passphrase protects that key. The server receives encrypted records and sync metadata, not your readable vault contents or passphrase.</p></section>
@@ -291,7 +291,7 @@ export function renderPublicRouteBodyHtml(route: PublicIndexableRoute): string {
         <section><h2>03. Account separation and extra sign-in protection</h2><p>Google or GitHub verifies your account identity, not your vault passphrase. After sign-in, your browser still needs your separate passphrase to decrypt the saved items. Optional authenticator-app MFA protects account access, and Settings lets you revoke other sessions.</p></section>
         <section><h2>04. Private imports and exposed password checks</h2><p>Service icons, search, and password imports from other browsers or managers happen directly inside your browser without uploading readable files. When you run an optional exposed password check, your actual passwords are never shared.</p></section>
         <section><h2>05. Technical security and source review</h2><p>AES-256-GCM for encryption, PBKDF2-HMAC-SHA256 (600,000 default iterations) for passphrase key derivation, and HKDF-SHA256 for recovery. LOK has not undergone an independent security audit.</p><p><a href="${SECURITY_WHITEPAPER_URL}">Read the security whitepaper ↗</a> · <a href="${PUBLIC_SOURCE_URL}">Review the source code ↗</a></p></section>
-        <section><h2>06. Report a security concern</h2><p>If you notice a potential security issue, notify us privately at <a href="mailto:${OFFICIAL_EMAIL}" style="color:var(--lok-cobalt,#304DA8);">${OFFICIAL_EMAIL}</a> with clear steps to reproduce it. Please do not test against other people's accounts and never share passwords, verification codes, recovery keys, or passphrases.</p></section>
+        <section><h2>06. Report a security concern</h2><p>If you notice a potential security issue, notify us privately at <a href="mailto:${OFFICIAL_EMAIL}" style="color:var(--lok-cobalt,#333333);">${OFFICIAL_EMAIL}</a> with clear steps to reproduce it. Please do not test against other people's accounts and never share passwords, verification codes, recovery keys, or passphrases.</p></section>
       </article>
     </main>
     ${renderSharedPublicFooterHtml()}
@@ -301,17 +301,17 @@ export function renderPublicRouteBodyHtml(route: PublicIndexableRoute): string {
   if (route === '/help') {
     const qaHtml = HELP_QA_ITEMS.map(
       (item) => `
-      <section id="${escapeHtml(item.id)}" style="padding:1.25rem 0;border-bottom:1px solid var(--lok-border,rgba(23,29,48,0.1));">
+      <section id="${escapeHtml(item.id)}" style="padding:1.25rem 0;border-bottom:1px solid var(--lok-border,rgba(0,0,0,0.1));">
         <h2>${escapeHtml(item.number)}. ${escapeHtml(item.question)}</h2>
         <p>${escapeHtml(item.answer)}</p>
       </section>`
     ).join('\n');
     return `
-  <div style="min-height:100vh;background:var(--lok-paper,#F6F7FA);color:var(--lok-ink,#171D30);font-family:'Lato',system-ui,sans-serif;line-height:1.65;">
+  <div style="min-height:100vh;background:var(--lok-paper,#FFFFFF);color:var(--lok-ink,#090909);font-family:'Lato',system-ui,sans-serif;line-height:1.65;">
     ${renderSharedPublicHeaderHtml(false)}
     <main style="max-width:52rem;margin:0 auto;padding:2rem 1.5rem;">
       <article>
-        <p style="font-size:0.75rem;letter-spacing:0.12em;text-transform:uppercase;color:var(--lok-cobalt,#304DA8);">HELP CENTER &amp; ANSWERS</p>
+        <p style="font-size:0.75rem;letter-spacing:0.12em;text-transform:uppercase;color:var(--lok-cobalt,#333333);">HELP CENTER &amp; ANSWERS</p>
         <h1>Clear answers on how L.O.K works.</h1>
         <p>Clear answers covering how LOK protects your data on your device, Google and GitHub sign-in, syncing across devices, encrypted backups, and passphrase recovery limits for LOK — Lock. Organize. Keep.</p>
         ${qaHtml}
@@ -330,11 +330,11 @@ export function renderPublicRouteBodyHtml(route: PublicIndexableRoute): string {
 
   if (route === '/cookies') {
     return `
-  <div style="min-height:100vh;background:var(--lok-paper,#F6F7FA);color:var(--lok-ink,#171D30);font-family:'Lato',system-ui,sans-serif;line-height:1.65;">
+  <div style="min-height:100vh;background:var(--lok-paper,#FFFFFF);color:var(--lok-ink,#090909);font-family:'Lato',system-ui,sans-serif;line-height:1.65;">
     ${renderSharedPublicHeaderHtml(false)}
     <main style="max-width:52rem;margin:0 auto;padding:2rem 1.5rem;">
       <article>
-        <p style="font-size:0.75rem;letter-spacing:0.12em;text-transform:uppercase;color:var(--lok-cobalt,#304DA8);">COOKIE POLICY &amp; BROWSER STORAGE</p>
+        <p style="font-size:0.75rem;letter-spacing:0.12em;text-transform:uppercase;color:var(--lok-cobalt,#333333);">COOKIE POLICY &amp; BROWSER STORAGE</p>
         <h1>Transparent browser storage.</h1>
         <p>LOK runs zero advertising or marketing cookies. Essential browser storage keeps you signed in, remembers your light or dark appearance choice, and saves your privacy preferences, while optional Google Analytics runs on public informational pages only after you opt in.</p>
       </article>
@@ -345,14 +345,14 @@ export function renderPublicRouteBodyHtml(route: PublicIndexableRoute): string {
 
   // /contact
   return `
-  <div style="min-height:100vh;background:var(--lok-paper,#F6F7FA);color:var(--lok-ink,#171D30);font-family:'Lato',system-ui,sans-serif;line-height:1.65;">
+  <div style="min-height:100vh;background:var(--lok-paper,#FFFFFF);color:var(--lok-ink,#090909);font-family:'Lato',system-ui,sans-serif;line-height:1.65;">
     ${renderSharedPublicHeaderHtml(false)}
     <main style="max-width:52rem;margin:0 auto;padding:2rem 1.5rem;">
       <article>
-        <p style="font-size:0.75rem;letter-spacing:0.12em;text-transform:uppercase;color:var(--lok-cobalt,#304DA8);">SUPPORT &amp; CONTACT</p>
+        <p style="font-size:0.75rem;letter-spacing:0.12em;text-transform:uppercase;color:var(--lok-cobalt,#333333);">SUPPORT &amp; CONTACT</p>
         <h1>Reach the L.O.K team directly.</h1>
-        <p>Official Support &amp; Transactional Address: <a href="mailto:${OFFICIAL_EMAIL}" style="color:var(--lok-cobalt,#304DA8);">${OFFICIAL_EMAIL}</a></p>
-        <section id="security-report"><h2>Report a security vulnerability</h2><p>Send clear reproduction details privately to <a href="mailto:${OFFICIAL_EMAIL}" style="color:var(--lok-cobalt,#304DA8);">${OFFICIAL_EMAIL}</a>. Do not run automated scanners or access other users' data.</p></section>
+        <p>Official Support &amp; Transactional Address: <a href="mailto:${OFFICIAL_EMAIL}" style="color:var(--lok-cobalt,#333333);">${OFFICIAL_EMAIL}</a></p>
+        <section id="security-report"><h2>Report a security vulnerability</h2><p>Send clear reproduction details privately to <a href="mailto:${OFFICIAL_EMAIL}" style="color:var(--lok-cobalt,#333333);">${OFFICIAL_EMAIL}</a>. Do not run automated scanners or access other users' data.</p></section>
         <section><h2>Never share secrets in support emails</h2><p>Never include passwords, API keys, OTPs, your vault passphrase, or recovery codes when emailing support. LOK support cannot recover a forgotten vault passphrase or inspect encrypted records.</p></section>
       </article>
     </main>
@@ -362,11 +362,11 @@ export function renderPublicRouteBodyHtml(route: PublicIndexableRoute): string {
 
 export function renderNotFoundBodyHtml(): string {
   return `
-  <div style="min-height:100vh;background:var(--lok-paper,#F6F7FA);color:var(--lok-ink,#171D30);font-family:'Lato',system-ui,sans-serif;line-height:1.65;padding:3rem 1.5rem;max-width:44rem;margin:0 auto;">
-    <p style="font-size:0.75rem;letter-spacing:0.12em;text-transform:uppercase;color:var(--lok-cobalt,#304DA8);">PAGE NOT FOUND</p>
+  <div style="min-height:100vh;background:var(--lok-paper,#FFFFFF);color:var(--lok-ink,#090909);font-family:'Lato',system-ui,sans-serif;line-height:1.65;padding:3rem 1.5rem;max-width:44rem;margin:0 auto;">
+    <p style="font-size:0.75rem;letter-spacing:0.12em;text-transform:uppercase;color:var(--lok-cobalt,#333333);">PAGE NOT FOUND</p>
     <h1>404 — This page wandered off the notebook.</h1>
     <p>The address you requested does not match a known LOK page. Your encrypted vault and account data remain untouched.</p>
-    <p><a href="/" style="color:var(--lok-cobalt,#304DA8);">Return home</a> · <a href="/help" style="color:var(--lok-cobalt,#304DA8);">Help Center</a></p>
+    <p><a href="/" style="color:var(--lok-cobalt,#333333);">Return home</a> · <a href="/help" style="color:var(--lok-cobalt,#333333);">Help Center</a></p>
   </div>`;
 }
 

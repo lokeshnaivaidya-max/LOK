@@ -375,7 +375,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
         margin: 1,
         width: 184,
         color: {
-          dark: '#18213B',
+          dark: '#090909',
           light: '#FFFFFF',
         },
       });
@@ -709,25 +709,25 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
   };
 
   const underlineInput =
-    'w-full bg-transparent border-b border-[#171D30]/20 dark:border-white/20 pb-2 pt-1 font-mono text-xs text-[#171D30] dark:text-[#F4F4F5] placeholder:text-[#5E657A]/60 dark:placeholder:text-[#A1A1AA]/60 focus:border-[#304DA8] dark:focus:border-[#8FA6FF] focus:outline-none';
-  const selectOptionClass = 'bg-white dark:bg-[#121214] text-[#171D30] dark:text-[#F4F4F5]';
+    'w-full bg-transparent border-b border-[#090909]/20 dark:border-white/20 pb-2 pt-1 font-mono text-xs text-[#090909] dark:text-[#FFFFFF] placeholder:text-[#535353]/60 dark:placeholder:text-[#BBBBBB]/60 focus:border-[#333333] dark:focus:border-[#DDDDDD] focus:outline-none';
+  const selectOptionClass = 'bg-white dark:bg-[#121212] text-[#090909] dark:text-[#FFFFFF]';
 
   const DeviceIcon = ({ type }: { type: string }) => {
-    if (type === 'Mobile') return <Smartphone className="h-4 w-4 text-[#304DA8] dark:text-[#8FA6FF]" />;
-    if (type === 'Tablet') return <Tablet className="h-4 w-4 text-[#304DA8] dark:text-[#8FA6FF]" />;
-    return <Laptop className="h-4 w-4 text-[#304DA8] dark:text-[#8FA6FF]" />;
+    if (type === 'Mobile') return <Smartphone className="h-4 w-4 text-[#333333] dark:text-[#DDDDDD]" />;
+    if (type === 'Tablet') return <Tablet className="h-4 w-4 text-[#333333] dark:text-[#DDDDDD]" />;
+    return <Laptop className="h-4 w-4 text-[#333333] dark:text-[#DDDDDD]" />;
   };
 
   return (
-    <div className="lok-tool h-full overflow-y-auto bg-[#FFFFFF] dark:bg-[#121214] px-6 py-8 sm:px-12">
+    <div className="lok-tool h-full overflow-y-auto bg-[#FFFFFF] dark:bg-[#121212] px-6 py-8 sm:px-12">
       <div className="mx-auto max-w-2xl space-y-7">
         {/* Heading + Horizontal Tabs */}
         <div className="space-y-4">
-          <h1 className="font-serif text-4xl sm:text-[2.7rem] leading-tight text-[#171D30] dark:text-[#F4F4F5]">
+          <h1 className="font-serif text-4xl sm:text-[2.7rem] leading-tight text-[#090909] dark:text-[#FFFFFF]">
             Settings
           </h1>
 
-          <div className="flex flex-wrap items-center gap-6 border-b border-[#171D30]/12 dark:border-white/14">
+          <div className="flex flex-wrap items-center gap-6 border-b border-[#090909]/12 dark:border-white/14">
             {(
               [
                 { id: 'profile', label: 'Profile' },
@@ -749,8 +749,8 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                   }}
                   className={`pb-2.5 text-xs -mb-px transition-colors cursor-pointer ${
                     active
-                      ? 'border-b-2 border-[#18213B] dark:border-[#8FA6FF] font-medium text-[#171D30] dark:text-[#F4F4F5]'
-                      : 'text-[#5E657A] dark:text-[#A1A1AA] hover:text-[#171D30] dark:hover:text-[#F4F4F5]'
+                      ? 'border-b-2 border-[#090909] dark:border-[#DDDDDD] font-medium text-[#090909] dark:text-[#FFFFFF]'
+                      : 'text-[#535353] dark:text-[#BBBBBB] hover:text-[#090909] dark:hover:text-[#FFFFFF]'
                   }`}
                 >
                   {tab.label}
@@ -761,8 +761,8 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
         </div>
 
         {statusMessage && (
-          <div className="flex items-center gap-2 border-l-2 border-[#304DA8] dark:border-[#8FA6FF] pl-3 py-1 text-xs text-[#171D30] dark:text-[#F4F4F5]">
-            <CheckCircle2 className="h-3.5 w-3.5 text-[#304DA8] dark:text-[#8FA6FF] shrink-0" aria-hidden="true" />
+          <div className="flex items-center gap-2 border-l-2 border-[#333333] dark:border-[#DDDDDD] pl-3 py-1 text-xs text-[#090909] dark:text-[#FFFFFF]">
+            <CheckCircle2 className="h-3.5 w-3.5 text-[#333333] dark:text-[#DDDDDD] shrink-0" aria-hidden="true" />
             <span>{statusMessage}</span>
           </div>
         )}
@@ -775,7 +775,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
 
         {/* Security Tab */}
         {activeTab === 'security' && (
-          <div className="divide-y divide-[#171D30]/10 dark:divide-white/12">
+          <div className="divide-y divide-[#090909]/10 dark:divide-white/12">
             {(
               [
                 {
@@ -809,14 +809,14 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
             ).map((row) => (
               <div key={row.ariaLabel} className="flex items-center justify-between gap-4 py-5">
                 <div>
-                  <div className="text-sm font-medium text-[#171D30] dark:text-[#F4F4F5]">{row.title}</div>
-                  <div className="mt-0.5 text-xs text-[#5E657A] dark:text-[#A1A1AA]">{row.subtitle}</div>
+                  <div className="text-sm font-medium text-[#090909] dark:text-[#FFFFFF]">{row.title}</div>
+                  <div className="mt-0.5 text-xs text-[#535353] dark:text-[#BBBBBB]">{row.subtitle}</div>
                 </div>
                 <select
                   aria-label={row.ariaLabel}
                   value={row.value}
                   onChange={(e) => handleSavePrefs(row.onSelect(Number(e.target.value)))}
-                  className="bg-transparent text-xs font-medium text-[#304DA8] dark:text-[#8FA6FF] focus:outline-none cursor-pointer"
+                  className="bg-transparent text-xs font-medium text-[#333333] dark:text-[#DDDDDD] focus:outline-none cursor-pointer"
                 >
                   {row.options.map((opt) => (
                     <option key={opt.value} value={opt.value} className={selectOptionClass}>
@@ -830,15 +830,15 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
             {/* Password History Retention */}
             <div className="flex flex-wrap items-center justify-between gap-4 py-5">
               <div>
-                <div className="text-sm font-medium text-[#171D30] dark:text-[#F4F4F5]">
+                <div className="text-sm font-medium text-[#090909] dark:text-[#FFFFFF]">
                   Saved password history
                 </div>
-                <div className="mt-0.5 text-xs text-[#5E657A] dark:text-[#A1A1AA]">
+                <div className="mt-0.5 text-xs text-[#535353] dark:text-[#BBBBBB]">
                   Keep replaced passwords protected inside each entry
                 </div>
               </div>
               <div className="flex items-center gap-4">
-                <label className="inline-flex items-center gap-1.5 text-xs text-[#171D30] dark:text-[#F4F4F5] cursor-pointer">
+                <label className="inline-flex items-center gap-1.5 text-xs text-[#090909] dark:text-[#FFFFFF] cursor-pointer">
                   <input
                     type="checkbox"
                     checked={preferences.passwordHistoryEnabled}
@@ -848,7 +848,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                         passwordHistoryEnabled: e.target.checked,
                       })
                     }
-                    className="accent-[#304DA8]"
+                    className="accent-[#333333] dark:accent-[#FFFFFF]"
                   />
                   <span>Enabled</span>
                 </label>
@@ -862,7 +862,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                         passwordHistoryLimit: Number(e.target.value),
                       })
                     }
-                    className="bg-transparent text-xs font-medium text-[#304DA8] dark:text-[#8FA6FF] focus:outline-none cursor-pointer"
+                    className="bg-transparent text-xs font-medium text-[#333333] dark:text-[#DDDDDD] focus:outline-none cursor-pointer"
                   >
                     {[1, 3, 5, 10, 25].map((n) => (
                       <option key={n} value={n} className={selectOptionClass}>
@@ -877,12 +877,12 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
             {/* Security Email Preferences */}
             <div className="py-5 space-y-3">
               <div>
-                <div className="text-sm font-medium text-[#171D30] dark:text-[#F4F4F5]">Security email alerts</div>
-                <div className="mt-0.5 text-xs text-[#5E657A] dark:text-[#A1A1AA]">
+                <div className="text-sm font-medium text-[#090909] dark:text-[#FFFFFF]">Security email alerts</div>
+                <div className="mt-0.5 text-xs text-[#535353] dark:text-[#BBBBBB]">
                   Security verification codes are always sent regardless of optional alert settings
                 </div>
               </div>
-              <div className="flex flex-wrap gap-6 text-xs text-[#171D30] dark:text-[#F4F4F5]">
+              <div className="flex flex-wrap gap-6 text-xs text-[#090909] dark:text-[#FFFFFF]">
                 <label className="inline-flex items-center gap-2 cursor-pointer">
                   <input
                     type="checkbox"
@@ -893,7 +893,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                         emailSecurityAlerts: e.target.checked,
                       })
                     }
-                    className="accent-[#304DA8]"
+                    className="accent-[#333333] dark:accent-[#FFFFFF]"
                   />
                   <span>Notify on passphrase, MFA, or recovery changes</span>
                 </label>
@@ -907,7 +907,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                         emailNewDeviceAlerts: e.target.checked,
                       })
                     }
-                    className="accent-[#304DA8]"
+                    className="accent-[#333333] dark:accent-[#FFFFFF]"
                   />
                   <span>Notify on new device sign-in</span>
                 </label>
@@ -918,15 +918,15 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
             <div className="py-5 space-y-4">
               <div className="flex items-center justify-between gap-4">
                 <div>
-                  <div className="text-sm font-medium text-[#171D30] dark:text-[#F4F4F5]">Vault passphrase</div>
-                  <div className="mt-0.5 text-xs text-[#5E657A] dark:text-[#A1A1AA]">
+                  <div className="text-sm font-medium text-[#090909] dark:text-[#FFFFFF]">Vault passphrase</div>
+                  <div className="mt-0.5 text-xs text-[#535353] dark:text-[#BBBBBB]">
                     Change your encryption passphrase without re-encrypting stored items
                   </div>
                 </div>
                 <button
                   type="button"
                   onClick={() => setShowRotateForm((v) => !v)}
-                  className="inline-flex items-center gap-1 text-xs font-medium text-[#304DA8] dark:text-[#8FA6FF] hover:underline cursor-pointer"
+                  className="inline-flex items-center gap-1 text-xs font-medium text-[#333333] dark:text-[#DDDDDD] hover:underline cursor-pointer"
                 >
                   <span>{showRotateForm ? 'Close' : 'Change'}</span>
                   <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
@@ -966,7 +966,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                     <button
                       type="submit"
                       disabled={rotating}
-                      className="rounded-lg bg-[#18213B] dark:bg-[#F4F4F5] px-4 py-2 text-xs font-medium text-[#F6F7FA] dark:text-[#060606] hover:bg-[#304DA8] dark:hover:bg-[#DEE3FF] transition-colors cursor-pointer"
+                      className="rounded-full bg-[#090909] dark:bg-[#FFFFFF] px-4 py-2 text-xs font-medium text-[#FFFFFF] dark:text-[#050505] hover:bg-[#333333] dark:hover:bg-[#EAEAEA] transition-colors cursor-pointer"
                     >
                       {rotating ? 'Updating passphrase...' : 'Update passphrase'}
                     </button>
@@ -979,15 +979,15 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
             <div className="py-5 space-y-4">
               <div className="flex flex-wrap items-start justify-between gap-4">
                 <div>
-                  <div className="inline-flex items-center gap-1.5 text-sm font-medium text-[#171D30] dark:text-[#F4F4F5]">
-                    <KeyRound className="h-3.5 w-3.5 text-[#304DA8] dark:text-[#8FA6FF]" aria-hidden="true" />
+                  <div className="inline-flex items-center gap-1.5 text-sm font-medium text-[#090909] dark:text-[#FFFFFF]">
+                    <KeyRound className="h-3.5 w-3.5 text-[#333333] dark:text-[#DDDDDD]" aria-hidden="true" />
                     <span>Personal Recovery Kit</span>
                   </div>
-                  <div className="mt-0.5 text-xs text-[#5E657A] dark:text-[#A1A1AA]">
+                  <div className="mt-0.5 text-xs text-[#535353] dark:text-[#BBBBBB]">
                     {hasRecoveryKey ? (
                       <>
                         Set up · Recovery key ID{' '}
-                        <span className="font-mono text-[#171D30] dark:text-[#F4F4F5]">
+                        <span className="font-mono text-[#090909] dark:text-[#FFFFFF]">
                           {config.recoveryKeyFingerprint}
                         </span>
                       </>
@@ -1004,7 +1004,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                         m === 'create_or_rotate' ? 'none' : 'create_or_rotate'
                       )
                     }
-                    className="text-[#304DA8] dark:text-[#8FA6FF] hover:underline cursor-pointer"
+                    className="text-[#333333] dark:text-[#DDDDDD] hover:underline cursor-pointer"
                   >
                     {hasRecoveryKey ? 'Regenerate key' : 'Create recovery kit'}
                   </button>
@@ -1025,9 +1025,9 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
               {recoveryPanelMode === 'create_or_rotate' && (
                 <form
                   onSubmit={handleCreateOrRotateRecoveryKey}
-                  className="rounded-lg bg-[#F6F7FA] dark:bg-[#060606] border border-[#171D30]/10 dark:border-white/12 p-4 space-y-3"
+                  className="rounded-lg bg-[#FFFFFF] dark:bg-[#050505] border border-[#090909]/10 dark:border-white/12 p-4 space-y-3"
                 >
-                  <p className="text-xs text-[#5E657A] dark:text-[#A1A1AA] leading-relaxed">
+                  <p className="text-xs text-[#535353] dark:text-[#BBBBBB] leading-relaxed">
                     {hasRecoveryKey
                       ? 'Regenerating creates a brand-new Personal Recovery Key and replaces any previously printed copies.'
                       : 'Enter your current vault passphrase to create a fresh Personal Recovery Key on this device.'}
@@ -1046,7 +1046,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                     <button
                       type="submit"
                       disabled={recoveryBusy}
-                      className="rounded-lg bg-[#18213B] dark:bg-[#F4F4F5] px-4 py-2 text-xs font-medium text-[#F6F7FA] dark:text-[#060606] hover:bg-[#304DA8] dark:hover:bg-[#DEE3FF] disabled:opacity-50 cursor-pointer"
+                      className="rounded-full bg-[#090909] dark:bg-[#FFFFFF] px-4 py-2 text-xs font-medium text-[#FFFFFF] dark:text-[#050505] hover:bg-[#333333] dark:hover:bg-[#EAEAEA] disabled:opacity-50 cursor-pointer"
                     >
                       {recoveryBusy
                         ? 'Creating recovery kit...'
@@ -1061,9 +1061,9 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
               {recoveryPanelMode === 'revoke' && (
                 <form
                   onSubmit={handleRevokeRecoveryKey}
-                  className="rounded-lg bg-[#FCE0CC]/55 dark:bg-[#231814] border border-[#E77A48]/25 dark:border-[#E77A48]/35 p-4 space-y-3"
+                  className="rounded-lg bg-[#EAEAEA]/55 dark:bg-[#202020] border border-[#909090]/25 dark:border-[#909090]/35 p-4 space-y-3"
                 >
-                  <p className="text-xs text-[#171D30] dark:text-[#F4F4F5] leading-relaxed">
+                  <p className="text-xs text-[#090909] dark:text-[#FFFFFF] leading-relaxed">
                     Revoking clears your saved recovery setup from the cloud. Without a Recovery
                     Key, forgetting your vault passphrase makes stored data unrecoverable.
                   </p>
@@ -1111,11 +1111,11 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
             <div className="py-5 space-y-4">
               <div className="flex flex-wrap items-start justify-between gap-4">
                 <div>
-                  <div className="inline-flex items-center gap-1.5 text-sm font-medium text-[#171D30] dark:text-[#F4F4F5]">
-                    <ShieldCheck className="h-3.5 w-3.5 text-[#304DA8] dark:text-[#8FA6FF]" aria-hidden="true" />
+                  <div className="inline-flex items-center gap-1.5 text-sm font-medium text-[#090909] dark:text-[#FFFFFF]">
+                    <ShieldCheck className="h-3.5 w-3.5 text-[#333333] dark:text-[#DDDDDD]" aria-hidden="true" />
                     <span>Two-factor authentication</span>
                   </div>
-                  <div className="mt-0.5 text-xs text-[#5E657A] dark:text-[#A1A1AA]">
+                  <div className="mt-0.5 text-xs text-[#535353] dark:text-[#BBBBBB]">
                     {mfaFactors.length > 0
                       ? `${mfaFactors.length} authenticator ${mfaFactors.length === 1 ? 'app' : 'apps'} protecting vault access`
                       : 'Add an authenticator app for an extra layer of account protection'}
@@ -1126,7 +1126,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                     type="button"
                     disabled={mfaBusy}
                     onClick={handleStartMfaEnroll}
-                    className="rounded-lg border border-[#171D30]/15 dark:border-white/16 px-3 py-1.5 text-xs font-medium text-[#304DA8] dark:text-[#8FA6FF] hover:bg-[#F6F7FA] dark:hover:bg-white/8 cursor-pointer"
+                    className="rounded-lg border border-[#090909]/15 dark:border-white/16 px-3 py-1.5 text-xs font-medium text-[#333333] dark:text-[#DDDDDD] hover:bg-[#FFFFFF] dark:hover:bg-white/8 cursor-pointer"
                   >
                     Add authenticator app
                   </button>
@@ -1135,7 +1135,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
 
               {!mfaEnrolling && mfaFactors.length === 0 && (
                 <div className="flex flex-wrap items-center gap-3 text-xs">
-                  <label htmlFor="mfa-device-label" className="text-[#5E657A] dark:text-[#A1A1AA]">
+                  <label htmlFor="mfa-device-label" className="text-[#535353] dark:text-[#BBBBBB]">
                     Device label:
                   </label>
                   <input
@@ -1143,7 +1143,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                     type="text"
                     value={mfaFriendlyName}
                     onChange={(e) => setMfaFriendlyName(e.target.value)}
-                    className="w-48 bg-transparent border-b border-[#171D30]/20 dark:border-white/20 pb-1 text-xs text-[#171D30] dark:text-[#F4F4F5] focus:border-[#304DA8] focus:outline-none"
+                    className="w-48 bg-transparent border-b border-[#090909]/20 dark:border-white/20 pb-1 text-xs text-[#090909] dark:text-[#FFFFFF] focus:border-[#333333] focus:outline-none"
                   />
                 </div>
               )}
@@ -1151,7 +1151,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
               {mfaEnrolling && (
                 <form
                   onSubmit={handleVerifyMfaEnroll}
-                  className="rounded-lg bg-[#F6F7FA] dark:bg-[#060606] p-5 space-y-4"
+                  className="rounded-lg bg-[#FFFFFF] dark:bg-[#050505] p-5 space-y-4"
                 >
                   <div className="flex flex-col sm:flex-row items-start gap-5">
                     <img
@@ -1159,27 +1159,27 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                       alt="Scan TOTP QR code with authenticator app"
                       width={168}
                       height={168}
-                      className="rounded-md bg-white dark:bg-[#121214] p-2 border border-[#171D30]/12 dark:border-white/14 shrink-0"
+                      className="rounded-md bg-white dark:bg-[#121212] p-2 border border-[#090909]/12 dark:border-white/14 shrink-0"
                     />
                     <div className="space-y-3 min-w-0 flex-1">
-                      <p className="text-xs font-medium text-[#171D30] dark:text-[#F4F4F5]">
+                      <p className="text-xs font-medium text-[#090909] dark:text-[#FFFFFF]">
                         Scan locally with Google Authenticator, 1Password, Authy, or Ente Auth
                       </p>
-                      <p className="text-[11px] text-[#5E657A] dark:text-[#A1A1AA] leading-relaxed">
+                      <p className="text-[11px] text-[#535353] dark:text-[#BBBBBB] leading-relaxed">
                         This QR code was generated inside your browser memory and never sent to any
                         external QR service.
                       </p>
                       <div>
-                        <div className="text-[10px] uppercase tracking-wider text-[#5E657A] dark:text-[#A1A1AA]">
+                        <div className="text-[10px] uppercase tracking-wider text-[#535353] dark:text-[#BBBBBB]">
                           Manual setup key
                         </div>
-                        <div className="mt-1 font-mono text-xs break-all text-[#171D30] dark:text-[#F4F4F5]">
+                        <div className="mt-1 font-mono text-xs break-all text-[#090909] dark:text-[#FFFFFF]">
                           {mfaEnrolling.secret}
                         </div>
                       </div>
                       <div className="flex flex-wrap items-end gap-3 pt-1">
                         <div className="w-40">
-                          <label htmlFor="mfa-verify-code" className="block text-[11px] text-[#304DA8] dark:text-[#8FA6FF]">
+                          <label htmlFor="mfa-verify-code" className="block text-[11px] text-[#333333] dark:text-[#DDDDDD]">
                             6-digit code
                           </label>
                           <input
@@ -1193,20 +1193,20 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                               setMfaVerifyCode(e.target.value.replace(/\D/g, '').slice(0, 6))
                             }
                             placeholder="000000"
-                            className="mt-1 w-full bg-transparent border-b-2 border-[#304DA8] pb-1 font-mono text-base tracking-[0.2em] text-[#171D30] dark:text-[#F4F4F5] focus:outline-none"
+                            className="mt-1 w-full bg-transparent border-b-2 border-[#333333] pb-1 font-mono text-base tracking-[0.2em] text-[#090909] dark:text-[#FFFFFF] focus:outline-none"
                           />
                         </div>
                         <button
                           type="submit"
                           disabled={mfaBusy}
-                          className="rounded-lg bg-[#18213B] dark:bg-[#F4F4F5] px-4 py-2 text-xs font-medium text-white dark:text-[#060606] hover:bg-[#304DA8] dark:hover:bg-[#DEE3FF] cursor-pointer"
+                          className="rounded-full bg-[#090909] dark:bg-[#FFFFFF] px-4 py-2 text-xs font-medium text-white dark:text-[#050505] hover:bg-[#333333] dark:hover:bg-[#EAEAEA] cursor-pointer"
                         >
                           {mfaBusy ? 'Verifying...' : 'Verify & enable'}
                         </button>
                         <button
                           type="button"
                           onClick={handleCancelMfaEnroll}
-                          className="text-xs text-[#5E657A] dark:text-[#A1A1AA] hover:text-[#171D30] dark:hover:text-[#F4F4F5] cursor-pointer"
+                          className="text-xs text-[#535353] dark:text-[#BBBBBB] hover:text-[#090909] dark:hover:text-[#FFFFFF] cursor-pointer"
                         >
                           Cancel
                         </button>
@@ -1217,16 +1217,16 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
               )}
 
               {mfaFactors.length > 0 && (
-                <div className="divide-y divide-[#171D30]/8 dark:divide-white/10 border-t border-[#171D30]/8 dark:border-white/10">
+                <div className="divide-y divide-[#090909]/8 dark:divide-white/10 border-t border-[#090909]/8 dark:border-white/10">
                   {mfaFactors.map((factor) => (
                     <div key={factor.id} className="py-3 space-y-2.5">
                       <div className="flex items-center justify-between gap-4">
                         <div className="min-w-0">
-                          <div className="text-xs font-medium text-[#171D30] dark:text-[#F4F4F5]">
+                          <div className="text-xs font-medium text-[#090909] dark:text-[#FFFFFF]">
                             {factor.friendlyName || 'TOTP Authenticator'}
                           </div>
                           {factor.createdAt && (
-                            <div className="text-[11px] font-mono text-[#5E657A] dark:text-[#A1A1AA]">
+                            <div className="text-[11px] font-mono text-[#535353] dark:text-[#BBBBBB]">
                               Added {new Date(factor.createdAt).toLocaleDateString()}
                             </div>
                           )}
@@ -1258,7 +1258,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                             onChange={(e) =>
                               setUnenrollCode(e.target.value.replace(/\D/g, '').slice(0, 6))
                             }
-                            className="w-48 bg-transparent border-b border-[#B94A48]/60 dark:border-[#F87171]/60 pb-1 font-mono text-xs text-[#171D30] dark:text-[#F4F4F5] placeholder:text-[#5E657A]/60 dark:placeholder:text-[#A1A1AA]/60 focus:outline-none"
+                            className="w-48 bg-transparent border-b border-[#B94A48]/60 dark:border-[#F87171]/60 pb-1 font-mono text-xs text-[#090909] dark:text-[#FFFFFF] placeholder:text-[#535353]/60 dark:placeholder:text-[#BBBBBB]/60 focus:outline-none"
                           />
                           <button
                             type="submit"
@@ -1271,7 +1271,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                       )}
                     </div>
                   ))}
-                  <p className="pt-2.5 text-[11px] leading-relaxed text-[#5E657A] dark:text-[#A1A1AA]">
+                  <p className="pt-2.5 text-[11px] leading-relaxed text-[#535353] dark:text-[#BBBBBB]">
                     Tip: Enroll a second backup authenticator device above so a lost phone never
                     locks you out of your account.
                   </p>
@@ -1285,7 +1285,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                 <div className="flex items-center justify-between gap-4">
                   <div>
                     <div className="text-sm font-medium text-[#B94A48] dark:text-[#F87171]">Reset encrypted vault</div>
-                    <div className="mt-0.5 text-xs text-[#5E657A] dark:text-[#A1A1AA]">
+                    <div className="mt-0.5 text-xs text-[#535353] dark:text-[#BBBBBB]">
                       Erase all encrypted credentials and collections while keeping your sign-in account
                     </div>
                   </div>
@@ -1320,14 +1320,14 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                 )}
               </div>
 
-              <div className="border-t border-[#171D30]/10 dark:border-white/12 pt-5 space-y-3">
+              <div className="border-t border-[#090909]/10 dark:border-white/12 pt-5 space-y-3">
                 <div className="flex items-center justify-between gap-4">
                   <div>
                     <div className="inline-flex items-center gap-1.5 text-sm font-medium text-[#B94A48] dark:text-[#F87171]">
                       <ShieldAlert className="h-3.5 w-3.5" aria-hidden="true" />
                       <span>Delete account permanently</span>
                     </div>
-                    <div className="mt-0.5 text-xs text-[#5E657A] dark:text-[#A1A1AA]">
+                    <div className="mt-0.5 text-xs text-[#535353] dark:text-[#BBBBBB]">
                       Permanently deletes your LOK user account, vault records, preferences,
                       sessions, and authentication record after email verification.
                     </div>
@@ -1342,8 +1342,8 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                 </div>
 
                 {showAccountDelete && (
-                  <div className="rounded-lg bg-[#FCE0CC]/55 dark:bg-[#231814] border border-[#E77A48]/25 dark:border-[#E77A48]/35 p-4 space-y-4">
-                    <div className="flex items-start gap-2 text-xs text-[#171D30] dark:text-[#F4F4F5] leading-relaxed">
+                  <div className="rounded-lg bg-[#EAEAEA]/55 dark:bg-[#202020] border border-[#909090]/25 dark:border-[#909090]/35 p-4 space-y-4">
+                    <div className="flex items-start gap-2 text-xs text-[#090909] dark:text-[#FFFFFF] leading-relaxed">
                       <AlertTriangle className="h-4 w-4 text-[#B94A48] dark:text-[#F87171] shrink-0 mt-0.5" />
                       <span>
                         Permanent deletion erases all cloud records immediately. Any encrypted
@@ -1355,14 +1355,14 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                     {!acctDeleteAuthToken ? (
                       <div className="space-y-3">
                         <div className="flex flex-wrap items-center justify-between gap-3">
-                          <span className="text-xs text-[#5E657A] dark:text-[#A1A1AA]">
+                          <span className="text-xs text-[#535353] dark:text-[#BBBBBB]">
                             Step 1: Verify your email with a 6-digit security code.
                           </span>
                           <button
                             type="button"
                             disabled={acctDeleteBusy}
                             onClick={handleRequestAccountDeleteOtp}
-                            className="inline-flex items-center gap-1.5 rounded-lg bg-[#18213B] dark:bg-[#F4F4F5] px-3.5 py-2 text-xs font-medium text-white dark:text-[#060606] hover:bg-[#304DA8] dark:hover:bg-[#DEE3FF] cursor-pointer"
+                            className="inline-flex items-center gap-1.5 rounded-full bg-[#090909] dark:bg-[#FFFFFF] px-3.5 py-2 text-xs font-medium text-white dark:text-[#050505] hover:bg-[#333333] dark:hover:bg-[#EAEAEA] cursor-pointer"
                           >
                             <Mail className="h-3.5 w-3.5" aria-hidden="true" />
                             <span>{acctDeleteChallengeId ? 'Resend code' : 'Send 6-digit code'}</span>
@@ -1384,7 +1384,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                               onChange={(e) =>
                                 setAcctDeleteOtp(e.target.value.replace(/\D/g, '').slice(0, 6))
                               }
-                              className="w-48 bg-transparent border-b border-[#B94A48]/60 dark:border-[#F87171]/60 pb-1 font-mono text-xs text-[#171D30] dark:text-[#F4F4F5] placeholder:text-[#5E657A]/60 dark:placeholder:text-[#A1A1AA]/60 focus:outline-none"
+                              className="w-48 bg-transparent border-b border-[#B94A48]/60 dark:border-[#F87171]/60 pb-1 font-mono text-xs text-[#090909] dark:text-[#FFFFFF] placeholder:text-[#535353]/60 dark:placeholder:text-[#BBBBBB]/60 focus:outline-none"
                             />
                             <button
                               type="submit"
@@ -1398,7 +1398,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                       </div>
                     ) : (
                       <form onSubmit={handlePermanentAccountDelete} className="space-y-3">
-                        <p className="text-xs font-medium text-[#171D30] dark:text-[#F4F4F5]">
+                        <p className="text-xs font-medium text-[#090909] dark:text-[#FFFFFF]">
                           Step 2: Type <span className="font-mono">DELETE MY ACCOUNT</span> to
                           permanently erase your account.
                         </p>
@@ -1446,11 +1446,11 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
             <div className="space-y-4">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div>
-                  <h2 className="text-base font-medium text-[#171D30] dark:text-[#F4F4F5] flex items-center gap-2">
-                    <MonitorSmartphone className="h-4 w-4 text-[#304DA8] dark:text-[#8FA6FF]" aria-hidden="true" />
+                  <h2 className="text-base font-medium text-[#090909] dark:text-[#FFFFFF] flex items-center gap-2">
+                    <MonitorSmartphone className="h-4 w-4 text-[#333333] dark:text-[#DDDDDD]" aria-hidden="true" />
                     <span>Signed-in devices &amp; browser sessions</span>
                   </h2>
-                  <p className="mt-0.5 text-xs text-[#5E657A] dark:text-[#A1A1AA]">
+                  <p className="mt-0.5 text-xs text-[#535353] dark:text-[#BBBBBB]">
                     Revoking sessions clears server refresh tokens and prompts immediate sign-out on
                     active browser tabs.
                   </p>
@@ -1460,7 +1460,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                     type="button"
                     disabled={revokingSessions}
                     onClick={handleRevokeOtherSessions}
-                    className="rounded-lg border border-[#171D30]/15 dark:border-white/16 px-3 py-1.5 font-medium text-[#171D30] dark:text-[#F4F4F5] hover:bg-[#F6F7FA] dark:hover:bg-white/8 cursor-pointer"
+                    className="rounded-lg border border-[#090909]/15 dark:border-white/16 px-3 py-1.5 font-medium text-[#090909] dark:text-[#FFFFFF] hover:bg-[#FFFFFF] dark:hover:bg-white/8 cursor-pointer"
                   >
                     Sign out other sessions
                   </button>
@@ -1475,9 +1475,9 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                 </div>
               </div>
 
-              <div className="divide-y divide-[#171D30]/10 dark:divide-white/12 border-t border-b border-[#171D30]/10 dark:border-white/12">
+              <div className="divide-y divide-[#090909]/10 dark:divide-white/12 border-t border-b border-[#090909]/10 dark:border-white/12">
                 {sessions.length === 0 ? (
-                  <div className="py-5 text-xs text-[#5E657A] dark:text-[#A1A1AA]">
+                  <div className="py-5 text-xs text-[#535353] dark:text-[#BBBBBB]">
                     No device sessions recorded yet.
                   </div>
                 ) : (
@@ -1494,21 +1494,21 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                           <DeviceIcon type={sess.deviceType} />
                           <div className="min-w-0">
                             <div className="flex flex-wrap items-center gap-2">
-                              <span className="text-sm font-medium text-[#171D30] dark:text-[#F4F4F5]">
+                              <span className="text-sm font-medium text-[#090909] dark:text-[#FFFFFF]">
                                 {sess.browserName} · {sess.osName}
                               </span>
                               {isCurrent && (
-                                <span className="rounded bg-[#DEE3FF] dark:bg-[#131620] px-1.5 py-0.5 text-[10px] font-medium text-[#304DA8] dark:text-[#8FA6FF]">
+                                <span className="rounded bg-[#EAEAEA] dark:bg-[#171717] px-1.5 py-0.5 text-[10px] font-medium text-[#333333] dark:text-[#DDDDDD]">
                                   Current session
                                 </span>
                               )}
                               {sess.revokedAt && (
-                                <span className="rounded bg-[#FCE0CC] dark:bg-[#231814] px-1.5 py-0.5 text-[10px] font-medium text-[#B94A48] dark:text-[#F87171]">
+                                <span className="rounded bg-[#EAEAEA] dark:bg-[#202020] px-1.5 py-0.5 text-[10px] font-medium text-[#B94A48] dark:text-[#F87171]">
                                   Revoked
                                 </span>
                               )}
                             </div>
-                            <div className="mt-0.5 text-[11px] font-mono text-[#5E657A] dark:text-[#A1A1AA]">
+                            <div className="mt-0.5 text-[11px] font-mono text-[#535353] dark:text-[#BBBBBB]">
                               Last active {new Date(sess.lastActiveAt).toLocaleString()} · Signed in{' '}
                               {new Date(sess.createdAt).toLocaleDateString()}
                             </div>
@@ -1522,10 +1522,10 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
             </div>
 
             <div className="space-y-3">
-              <h2 className="text-base font-medium text-[#171D30] dark:text-[#F4F4F5]">Recent security events</h2>
-              <div className="divide-y divide-[#171D30]/10 dark:divide-white/12 border-t border-b border-[#171D30]/10 dark:border-white/12">
+              <h2 className="text-base font-medium text-[#090909] dark:text-[#FFFFFF]">Recent security events</h2>
+              <div className="divide-y divide-[#090909]/10 dark:divide-white/12 border-t border-b border-[#090909]/10 dark:border-white/12">
                 {securityEvents.length === 0 ? (
-                  <div className="py-5 text-xs text-[#5E657A] dark:text-[#A1A1AA]">
+                  <div className="py-5 text-xs text-[#535353] dark:text-[#BBBBBB]">
                     No security events logged yet.
                   </div>
                 ) : (
@@ -1535,14 +1535,14 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                       className="flex flex-wrap items-center justify-between gap-3 py-3 text-xs"
                     >
                       <div className="min-w-0">
-                        <div className="font-medium text-[#171D30] dark:text-[#F4F4F5]">
+                        <div className="font-medium text-[#090909] dark:text-[#FFFFFF]">
                           {evt.eventSummary || evt.eventType.replaceAll('_', ' ')}
                         </div>
                         {evt.deviceSummary && (
-                          <div className="text-[11px] text-[#5E657A] dark:text-[#A1A1AA]">{evt.deviceSummary}</div>
+                          <div className="text-[11px] text-[#535353] dark:text-[#BBBBBB]">{evt.deviceSummary}</div>
                         )}
                       </div>
-                      <div className="font-mono text-[11px] text-[#5E657A] dark:text-[#A1A1AA] shrink-0">
+                      <div className="font-mono text-[11px] text-[#535353] dark:text-[#BBBBBB] shrink-0">
                         {new Date(evt.createdAt).toLocaleString()}
                       </div>
                     </div>
@@ -1555,34 +1555,34 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
 
         {/* Profile Tab */}
         {activeTab === 'profile' && (
-          <div className="divide-y divide-[#171D30]/10 dark:divide-white/12">
+          <div className="divide-y divide-[#090909]/10 dark:divide-white/12">
             <div className="flex items-center justify-between py-5">
-              <div className="text-xs text-[#5E657A] dark:text-[#A1A1AA]">Account holder</div>
-              <div className="text-sm font-medium text-[#171D30] dark:text-[#F4F4F5]">{userDisplay.name}</div>
+              <div className="text-xs text-[#535353] dark:text-[#BBBBBB]">Account holder</div>
+              <div className="text-sm font-medium text-[#090909] dark:text-[#FFFFFF]">{userDisplay.name}</div>
             </div>
             {userDisplay.email && (
               <div className="flex items-center justify-between py-5">
-                <div className="text-xs text-[#5E657A] dark:text-[#A1A1AA]">Email</div>
-                <div className="font-mono text-xs text-[#171D30] dark:text-[#F4F4F5]">{userDisplay.email}</div>
+                <div className="text-xs text-[#535353] dark:text-[#BBBBBB]">Email</div>
+                <div className="font-mono text-xs text-[#090909] dark:text-[#FFFFFF]">{userDisplay.email}</div>
               </div>
             )}
             <div className="flex items-center justify-between py-5">
-              <div className="text-xs text-[#5E657A] dark:text-[#A1A1AA]">Authentication provider</div>
-              <div className="text-xs font-medium uppercase tracking-wider text-[#304DA8] dark:text-[#8FA6FF]">
+              <div className="text-xs text-[#535353] dark:text-[#BBBBBB]">Authentication provider</div>
+              <div className="text-xs font-medium uppercase tracking-wider text-[#333333] dark:text-[#DDDDDD]">
                 {userDisplay.providerLabel}
               </div>
             </div>
             <div className="flex items-center justify-between py-5">
               <div>
-                <div className="text-sm font-medium text-[#171D30] dark:text-[#F4F4F5]">Account session</div>
-                <div className="mt-0.5 text-xs text-[#5E657A] dark:text-[#A1A1AA]">
+                <div className="text-sm font-medium text-[#090909] dark:text-[#FFFFFF]">Account session</div>
+                <div className="mt-0.5 text-xs text-[#535353] dark:text-[#BBBBBB]">
                   Clears decrypted memory key and signs out
                 </div>
               </div>
               <button
                 type="button"
                 onClick={onSignOut}
-                className="inline-flex items-center gap-1 text-xs font-medium text-[#304DA8] dark:text-[#8FA6FF] hover:underline cursor-pointer"
+                className="inline-flex items-center gap-1 text-xs font-medium text-[#333333] dark:text-[#DDDDDD] hover:underline cursor-pointer"
               >
                 <span>Sign out</span>
                 <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
@@ -1593,19 +1593,19 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
 
         {/* Appearance Tab */}
         {activeTab === 'appearance' && (
-          <div className="divide-y divide-[#171D30]/10 dark:divide-white/12">
+          <div className="divide-y divide-[#090909]/10 dark:divide-white/12">
             <div className="flex items-center justify-between gap-6 py-5">
               <div>
-                <div className="text-sm font-medium text-[#171D30] dark:text-[#F4F4F5]">
+                <div className="text-sm font-medium text-[#090909] dark:text-[#FFFFFF]">
                   Black &amp; Light theme
                 </div>
-                <div className="mt-0.5 text-xs text-[#5E657A] dark:text-[#A1A1AA]">
+                <div className="mt-0.5 text-xs text-[#535353] dark:text-[#BBBBBB]">
                   {resolvedTheme === 'dark'
                     ? 'Black theme active — toggle off for editorial light'
                     : 'Editorial light active — toggle on for black theme'}
                 </div>
               </div>
-              <ThemeToggle
+              <ThemeToggle monochrome
                 checked={resolvedTheme === 'dark'}
                 ariaLabel="Toggle black and light theme"
                 onChange={(on) => handleSavePrefs({ ...preferences, theme: on ? 'dark' : 'light' })}
@@ -1617,18 +1617,18 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
               className="flex w-full items-center justify-between py-5 text-left cursor-pointer"
             >
               <div>
-                <div className="text-sm font-medium text-[#171D30] dark:text-[#F4F4F5]">
+                <div className="text-sm font-medium text-[#090909] dark:text-[#FFFFFF]">
                   Match system
                 </div>
-                <div className="mt-0.5 text-xs text-[#5E657A] dark:text-[#A1A1AA]">
+                <div className="mt-0.5 text-xs text-[#535353] dark:text-[#BBBBBB]">
                   Follow your operating system appearance preference
                 </div>
               </div>
               <span
                 className={`text-xs font-medium ${
                   themePref === 'system'
-                    ? 'text-[#304DA8] dark:text-[#8FA6FF]'
-                    : 'text-[#5E657A] dark:text-[#A1A1AA]'
+                    ? 'text-[#333333] dark:text-[#DDDDDD]'
+                    : 'text-[#535353] dark:text-[#BBBBBB]'
                 }`}
               >
                 {themePref === 'system' ? 'Active' : 'Select'}
@@ -1639,10 +1639,10 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
             <div className="py-5 space-y-4">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div>
-                  <div className="text-sm font-medium text-[#171D30] dark:text-[#F4F4F5]">
+                  <div className="text-sm font-medium text-[#090909] dark:text-[#FFFFFF]">
                     Keyboard shortcuts
                   </div>
-                  <div className="mt-0.5 text-xs text-[#5E657A] dark:text-[#A1A1AA]">
+                  <div className="mt-0.5 text-xs text-[#535353] dark:text-[#BBBBBB]">
                     Works across Windows, macOS, and Linux while preserving browser reload controls
                   </div>
                 </div>
@@ -1650,7 +1650,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                   <button
                     type="button"
                     onClick={onOpenShortcuts}
-                    className="inline-flex items-center gap-1.5 text-xs font-medium text-[#304DA8] dark:text-[#8FA6FF] hover:underline cursor-pointer"
+                    className="inline-flex items-center gap-1.5 text-xs font-medium text-[#333333] dark:text-[#DDDDDD] hover:underline cursor-pointer"
                   >
                     <span>View full guide</span>
                     <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
@@ -1658,7 +1658,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                 )}
               </div>
 
-              <div className="divide-y divide-[#171D30]/8 dark:divide-white/10 border-t border-b border-[#171D30]/8 dark:border-white/10">
+              <div className="divide-y divide-[#090909]/8 dark:divide-white/10 border-t border-b border-[#090909]/8 dark:border-white/10">
                 {(
                   [
                     { id: 'open_search', label: 'Universal search' },
@@ -1679,16 +1679,16 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                       key={entry.id}
                       className="flex items-center justify-between gap-4 py-2 text-xs"
                     >
-                      <span className="text-[#171D30] dark:text-[#F4F4F5]">{entry.label}</span>
+                      <span className="text-[#090909] dark:text-[#FFFFFF]">{entry.label}</span>
                       <div className="flex items-center gap-1 shrink-0">
                         {keys.map((part, idx) => (
                           <React.Fragment key={`${entry.id}-${part}-${idx}`}>
                             {idx > 0 && (
-                              <span className="text-[10px] text-[#5E657A] dark:text-[#A1A1AA]">
+                              <span className="text-[10px] text-[#535353] dark:text-[#BBBBBB]">
                                 +
                               </span>
                             )}
-                            <kbd className="rounded border border-[#171D30]/14 dark:border-white/16 bg-[#F6F7FA] dark:bg-[#060606] px-1.5 py-0.5 font-mono text-[11px] text-[#171D30] dark:text-[#F4F4F5]">
+                            <kbd className="rounded border border-[#090909]/14 dark:border-white/16 bg-[#FFFFFF] dark:bg-[#050505] px-1.5 py-0.5 font-mono text-[11px] text-[#090909] dark:text-[#FFFFFF]">
                               {part}
                             </kbd>
                           </React.Fragment>
@@ -1704,14 +1704,14 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
 
         {/* Backups & Import Tab */}
         {activeTab === 'backups' && (
-          <div className="divide-y divide-[#171D30]/10 dark:divide-white/12">
+          <div className="divide-y divide-[#090909]/10 dark:divide-white/12">
             {onOpenPasswordImport && (
               <div className="py-5 flex flex-wrap items-center justify-between gap-4">
                 <div>
-                  <div className="text-sm font-medium text-[#171D30] dark:text-[#F4F4F5]">
+                  <div className="text-sm font-medium text-[#090909] dark:text-[#FFFFFF]">
                     Import from browser or password manager
                   </div>
-                  <div className="mt-0.5 text-xs text-[#5E657A] dark:text-[#A1A1AA]">
+                  <div className="mt-0.5 text-xs text-[#535353] dark:text-[#BBBBBB]">
                     Import CSV or JSON exports from Google Chrome, Edge, Firefox, Bitwarden, or
                     1Password locally with duplicate detection.
                   </div>
@@ -1719,7 +1719,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                 <button
                   type="button"
                   onClick={onOpenPasswordImport}
-                  className="inline-flex items-center gap-1.5 rounded-lg bg-[#18213B] dark:bg-[#F4F4F5] px-4 py-2 text-xs font-medium text-[#F6F7FA] dark:text-[#060606] hover:bg-[#304DA8] dark:hover:bg-[#DEE3FF] cursor-pointer"
+                  className="inline-flex items-center gap-1.5 rounded-full bg-[#090909] dark:bg-[#FFFFFF] px-4 py-2 text-xs font-medium text-[#FFFFFF] dark:text-[#050505] hover:bg-[#333333] dark:hover:bg-[#EAEAEA] cursor-pointer"
                 >
                   <Upload className="h-3.5 w-3.5" aria-hidden="true" />
                   <span>Open password importer</span>
@@ -1729,8 +1729,8 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
 
             <form onSubmit={handleExportBackup} className="py-5 space-y-4">
               <div>
-                <div className="text-sm font-medium text-[#171D30] dark:text-[#F4F4F5]">Export encrypted backup</div>
-                <div className="mt-0.5 text-xs text-[#5E657A] dark:text-[#A1A1AA]">
+                <div className="text-sm font-medium text-[#090909] dark:text-[#FFFFFF]">Export encrypted backup</div>
+                <div className="mt-0.5 text-xs text-[#535353] dark:text-[#BBBBBB]">
                   Downloads an encrypted backup file containing all {items.length} entries.
                 </div>
               </div>
@@ -1748,7 +1748,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                 </div>
                 <button
                   type="submit"
-                  className="inline-flex items-center gap-1.5 rounded-lg bg-[#18213B] dark:bg-[#F4F4F5] px-4 py-2 text-xs font-medium text-[#F6F7FA] dark:text-[#060606] hover:bg-[#304DA8] dark:hover:bg-[#DEE3FF] cursor-pointer"
+                  className="inline-flex items-center gap-1.5 rounded-full bg-[#090909] dark:bg-[#FFFFFF] px-4 py-2 text-xs font-medium text-[#FFFFFF] dark:text-[#050505] hover:bg-[#333333] dark:hover:bg-[#EAEAEA] cursor-pointer"
                 >
                   <Download className="h-3.5 w-3.5" aria-hidden="true" />
                   <span>Export archive</span>
@@ -1760,8 +1760,8 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
 
             <form onSubmit={handleImportBackup} className="py-5 space-y-4">
               <div>
-                <div className="text-sm font-medium text-[#171D30] dark:text-[#F4F4F5]">Import encrypted backup</div>
-                <div className="mt-0.5 text-xs text-[#5E657A] dark:text-[#A1A1AA]">
+                <div className="text-sm font-medium text-[#090909] dark:text-[#FFFFFF]">Import encrypted backup</div>
+                <div className="mt-0.5 text-xs text-[#535353] dark:text-[#BBBBBB]">
                   Decrypt a backup file on your device and merge it into your vault.
                 </div>
               </div>
@@ -1773,7 +1773,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                   if (!file) return;
                   file.text().then(setImportFileText);
                 }}
-                className="block w-full text-xs text-[#5E657A] dark:text-[#A1A1AA]"
+                className="block w-full text-xs text-[#535353] dark:text-[#BBBBBB]"
               />
               <div className="flex flex-wrap items-end gap-4">
                 <div className="flex-1 min-w-[200px]">
@@ -1788,7 +1788,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                 </div>
                 <button
                   type="submit"
-                  className="rounded-lg border border-[#171D30]/15 dark:border-white/16 px-4 py-2 text-xs font-medium text-[#171D30] dark:text-[#F4F4F5] hover:bg-[#F6F7FA] dark:hover:bg-white/8 cursor-pointer"
+                  className="rounded-lg border border-[#090909]/15 dark:border-white/16 px-4 py-2 text-xs font-medium text-[#090909] dark:text-[#FFFFFF] hover:bg-[#FFFFFF] dark:hover:bg-white/8 cursor-pointer"
                 >
                   Import &amp; merge
                 </button>

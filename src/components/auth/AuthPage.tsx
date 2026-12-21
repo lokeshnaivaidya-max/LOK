@@ -85,9 +85,9 @@ export const AuthPage: React.FC<AuthPageProps> = ({ onNavigate }) => {
   ];
 
   return (
-    <div className="lok-access min-h-screen bg-[#F6F7FA] dark:bg-[#060606] text-[#171D30] dark:text-[#F4F4F5] flex flex-col">
+    <div className="lok-access min-h-screen bg-[#FFFFFF] dark:bg-[#050505] text-[#090909] dark:text-[#FFFFFF] flex flex-col">
       {/* Minimal split-page header */}
-      <header className="relative z-10 flex w-full items-center justify-between px-6 py-4 lg:px-10 bg-transparent lg:bg-gradient-to-r lg:from-[#DEE3FF] lg:dark:from-[#131620] lg:from-50% lg:to-[#F6F7FA] lg:dark:to-[#060606] lg:to-50%">
+      <header className="relative z-10 flex w-full items-center justify-between px-6 py-4 lg:px-10 bg-transparent lg:bg-gradient-to-r lg:from-[#EAEAEA] lg:dark:from-[#171717] lg:from-50% lg:to-[#FFFFFF] lg:dark:to-[#050505] lg:to-50%">
         <a
           href="/"
           onClick={(e) => {
@@ -101,7 +101,7 @@ export const AuthPage: React.FC<AuthPageProps> = ({ onNavigate }) => {
           <LokBrandLogo size="sm" surface="light" />
         </a>
         <div className="flex items-center gap-4 shrink-0">
-          <ThemeToggle />
+          <ThemeToggle monochrome />
           <a
             href="/"
             onClick={(e) => {
@@ -109,7 +109,7 @@ export const AuthPage: React.FC<AuthPageProps> = ({ onNavigate }) => {
               e.preventDefault();
               onNavigate('/');
             }}
-            className="inline-flex items-center gap-1.5 text-xs font-medium text-[#5E657A] dark:text-[#A1A1AA] hover:text-[#171D30] dark:hover:text-[#F4F4F5] transition-colors cursor-pointer"
+            className="inline-flex items-center gap-1.5 text-xs font-medium text-[#535353] dark:text-[#BBBBBB] hover:text-[#090909] dark:hover:text-[#FFFFFF] transition-colors cursor-pointer"
           >
             <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
             <span>Back to L.O.K</span>
@@ -121,7 +121,7 @@ export const AuthPage: React.FC<AuthPageProps> = ({ onNavigate }) => {
       <main className="flex-1 grid grid-cols-1 lg:grid-cols-2">
         <div className="grid place-items-center p-6"><VaultArt /></div>
         {/* Right: Open Hairline OAuth Column */}
-        <div className="bg-[#F6F7FA] dark:bg-[#060606] px-6 py-7 lg:px-16 lg:py-12 flex flex-col justify-center">
+        <div className="bg-[#FFFFFF] dark:bg-[#050505] px-6 py-7 lg:px-16 lg:py-12 flex flex-col justify-center">
           <motion.div
             initial={{ opacity: 0, y: 10 }}
             animate={{ opacity: 1, y: 0 }}
@@ -129,10 +129,10 @@ export const AuthPage: React.FC<AuthPageProps> = ({ onNavigate }) => {
             className="mx-auto w-full max-w-md space-y-5 lg:space-y-8"
           >
             <div className="space-y-2">
-              <h1 className="font-serif text-4xl sm:text-[2.6rem] leading-tight text-[#171D30] dark:text-[#F4F4F5]">
+              <h1 className="font-serif text-4xl sm:text-[2.6rem] leading-tight text-[#090909] dark:text-[#FFFFFF]">
                 Welcome to L.O.K.
               </h1>
-              <p className="text-sm text-[#5E657A] dark:text-[#A1A1AA]">
+              <p className="text-sm text-[#535353] dark:text-[#BBBBBB]">
                 Sign in to access your account. Your separate vault passphrase unlocks your encrypted items on this device; Google and GitHub cannot decrypt your vault.
               </p>
             </div>
@@ -146,7 +146,7 @@ export const AuthPage: React.FC<AuthPageProps> = ({ onNavigate }) => {
               </div>
             )}
 
-            <div className="divide-y divide-[#171D30]/12 dark:divide-white/14 border-t border-b border-[#171D30]/12 dark:border-white/14">
+            <div className="divide-y divide-[#090909]/12 dark:divide-white/14 border-t border-b border-[#090909]/12 dark:border-white/14">
               {providers.map((p) => {
                 const isLoading = loadingProvider === p.id;
                 return (
@@ -155,18 +155,18 @@ export const AuthPage: React.FC<AuthPageProps> = ({ onNavigate }) => {
                     type="button"
                     disabled={!configured || loadingProvider !== null}
                     onClick={() => handleOAuth(p.id)}
-                    className="flex w-full items-center justify-between py-4 px-1 text-left text-sm font-medium text-[#171D30] dark:text-[#F4F4F5] hover:text-[#304DA8] dark:hover:text-[#8FA6FF] disabled:opacity-45 disabled:cursor-not-allowed transition-colors cursor-pointer group"
+                    className="flex w-full items-center justify-between py-4 px-1 text-left text-sm font-medium text-[#090909] dark:text-[#FFFFFF] hover:text-[#333333] dark:hover:text-[#DDDDDD] disabled:opacity-45 disabled:cursor-not-allowed transition-colors cursor-pointer group"
                   >
                     <span className="inline-flex items-center gap-3.5">
                       {isLoading ? (
-                        <Loader2 className="h-4 w-4 animate-spin text-[#304DA8] dark:text-[#8FA6FF]" aria-hidden="true" />
+                        <Loader2 className="h-4 w-4 animate-spin text-[#333333] dark:text-[#DDDDDD]" aria-hidden="true" />
                       ) : (
                         p.icon
                       )}
                       <span>{isLoading ? 'Redirecting...' : p.label}</span>
                     </span>
                     <ArrowRight
-                      className="h-4 w-4 text-[#5E657A] dark:text-[#A1A1AA] group-hover:text-[#304DA8] dark:group-hover:text-[#8FA6FF] transition-colors"
+                      className="h-4 w-4 text-[#535353] dark:text-[#BBBBBB] group-hover:text-[#333333] dark:group-hover:text-[#DDDDDD] transition-colors"
                       aria-hidden="true"
                     />
                   </button>
@@ -175,14 +175,14 @@ export const AuthPage: React.FC<AuthPageProps> = ({ onNavigate }) => {
             </div>
 
             {!configured && (
-              <div role="alert" className="border-l-2 border-[#304DA8] dark:border-[#8FA6FF] pl-3.5 py-1 space-y-2">
+              <div role="alert" className="border-l-2 border-[#333333] dark:border-[#DDDDDD] pl-3.5 py-1 space-y-2">
                 <div className="flex items-start gap-2">
-                  <AlertCircle className="h-4 w-4 shrink-0 mt-0.5 text-[#304DA8] dark:text-[#8FA6FF]" />
+                  <AlertCircle className="h-4 w-4 shrink-0 mt-0.5 text-[#333333] dark:text-[#DDDDDD]" />
                   <div className="text-xs space-y-1">
-                    <div className="font-medium text-[#171D30] dark:text-[#F4F4F5]">
+                    <div className="font-medium text-[#090909] dark:text-[#FFFFFF]">
                       Sign-in is not enabled on this preview
                     </div>
-                    <p className="text-[#5E657A] dark:text-[#A1A1AA] leading-relaxed">
+                    <p className="text-[#535353] dark:text-[#BBBBBB] leading-relaxed">
                       Account sign-in is disabled here until cloud authentication is connected for
                       this site.
                     </p>
@@ -193,7 +193,7 @@ export const AuthPage: React.FC<AuthPageProps> = ({ onNavigate }) => {
                   type="button"
                   onClick={() => setShowSetupGuide((v) => !v)}
                   aria-expanded={showSetupGuide}
-                  className="inline-flex items-center gap-1 text-[11px] font-medium text-[#304DA8] dark:text-[#8FA6FF] hover:underline cursor-pointer"
+                  className="inline-flex items-center gap-1 text-[11px] font-medium text-[#333333] dark:text-[#DDDDDD] hover:underline cursor-pointer"
                 >
                   <span>Why am I seeing this?</span>
                   <ChevronDown
@@ -202,7 +202,7 @@ export const AuthPage: React.FC<AuthPageProps> = ({ onNavigate }) => {
                 </button>
 
                 {showSetupGuide && (
-                  <div className="pt-1 space-y-1.5 text-[11px] leading-relaxed text-[#5E657A] dark:text-[#A1A1AA]">
+                  <div className="pt-1 space-y-1.5 text-[11px] leading-relaxed text-[#535353] dark:text-[#BBBBBB]">
                     <p>
                       This preview environment is running without connected sign-in credentials.
                       Site administrators can configure Google and GitHub sign-in using the
@@ -213,7 +213,7 @@ export const AuthPage: React.FC<AuthPageProps> = ({ onNavigate }) => {
               </div>
             )}
 
-            <div className="pt-2 flex flex-wrap items-center gap-6 text-xs text-[#5E657A] dark:text-[#A1A1AA]">
+            <div className="pt-2 flex flex-wrap items-center gap-6 text-xs text-[#535353] dark:text-[#BBBBBB]">
               {[
                 { to: '/terms', label: 'Terms of use' },
                 { to: '/privacy', label: 'Privacy policy' },
@@ -228,7 +228,7 @@ export const AuthPage: React.FC<AuthPageProps> = ({ onNavigate }) => {
                     e.preventDefault();
                     onNavigate(item.to);
                   }}
-                  className="hover:text-[#171D30] dark:hover:text-[#F4F4F5] transition-colors cursor-pointer"
+                  className="hover:text-[#090909] dark:hover:text-[#FFFFFF] transition-colors cursor-pointer"
                 >
                   {item.label}
                 </a>

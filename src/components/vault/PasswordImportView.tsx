@@ -103,37 +103,37 @@ export const PasswordImportView: React.FC<PasswordImportViewProps> = ({
   };
 
   return (
-    <div className="h-full overflow-y-auto bg-[#FFFFFF] dark:bg-[#121214] px-6 py-8 sm:px-12">
+    <div className="h-full overflow-y-auto bg-[#FFFFFF] dark:bg-[#121212] px-6 py-8 sm:px-12">
       <div className="mx-auto max-w-2xl space-y-7">
         <button
           type="button"
           onClick={onCancel}
-          className="inline-flex items-center gap-1.5 text-xs text-[#5E657A] dark:text-[#A1A1AA] hover:text-[#171D30] dark:hover:text-[#F4F4F5] cursor-pointer"
+          className="inline-flex items-center gap-1.5 text-xs text-[#535353] dark:text-[#BBBBBB] hover:text-[#090909] dark:hover:text-[#FFFFFF] cursor-pointer"
         >
           <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
           <span>Back to Settings</span>
         </button>
 
         <div className="space-y-2">
-          <p className="text-[11px] font-medium tracking-[0.16em] uppercase text-[#304DA8] dark:text-[#8FA6FF]">
+          <p className="text-[11px] font-medium tracking-[0.16em] uppercase text-[#333333] dark:text-[#DDDDDD]">
             LOCAL IMPORT
           </p>
-          <h1 className="font-serif text-4xl sm:text-[2.6rem] leading-tight text-[#171D30] dark:text-[#F4F4F5]">
+          <h1 className="font-serif text-4xl sm:text-[2.6rem] leading-tight text-[#090909] dark:text-[#FFFFFF]">
             Import passwords locally.
           </h1>
-          <p className="text-xs leading-relaxed text-[#5E657A] dark:text-[#A1A1AA]">
+          <p className="text-xs leading-relaxed text-[#535353] dark:text-[#BBBBBB]">
             Files are parsed strictly on your device, matched against offline service icons,
             encrypted before upload, and never overwrite existing vault items.
           </p>
         </div>
 
         {/* Step 1: Choose Source */}
-        <div className="border-t border-b border-[#171D30]/12 dark:border-white/14 py-5 space-y-4">
+        <div className="border-t border-b border-[#090909]/12 dark:border-white/14 py-5 space-y-4">
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 items-end">
             <div>
               <label
                 htmlFor="import-source-select"
-                className="block text-[11px] font-medium text-[#304DA8] dark:text-[#8FA6FF]"
+                className="block text-[11px] font-medium text-[#333333] dark:text-[#DDDDDD]"
               >
                 Export source
               </label>
@@ -147,10 +147,10 @@ export const PasswordImportView: React.FC<PasswordImportViewProps> = ({
                   setParseError(null);
                   setImportSummary(null);
                 }}
-                className="mt-1.5 w-full bg-transparent border-b border-[#171D30]/20 dark:border-white/20 pb-2 text-xs font-medium text-[#171D30] dark:text-[#F4F4F5] focus:border-[#304DA8] dark:focus:border-[#8FA6FF] focus:outline-none cursor-pointer"
+                className="mt-1.5 w-full bg-transparent border-b border-[#090909]/20 dark:border-white/20 pb-2 text-xs font-medium text-[#090909] dark:text-[#FFFFFF] focus:border-[#333333] dark:focus:border-[#DDDDDD] focus:outline-none cursor-pointer"
               >
                 {IMPORT_SOURCE_GUIDES.map((g) => (
-                  <option key={g.id} value={g.id} className="bg-white dark:bg-[#121214] text-[#171D30] dark:text-[#F4F4F5]">
+                  <option key={g.id} value={g.id} className="bg-white dark:bg-[#121212] text-[#090909] dark:text-[#FFFFFF]">
                     {g.label}
                   </option>
                 ))}
@@ -160,9 +160,9 @@ export const PasswordImportView: React.FC<PasswordImportViewProps> = ({
             <div>
               <label
                 htmlFor="import-file-input"
-                className="flex items-center justify-center gap-2 rounded-lg border border-[#171D30]/20 dark:border-white/20 px-4 py-2 text-xs font-medium text-[#171D30] dark:text-[#F4F4F5] hover:bg-[#F6F7FA] dark:hover:bg-white/8 cursor-pointer"
+                className="flex items-center justify-center gap-2 rounded-lg border border-[#090909]/20 dark:border-white/20 px-4 py-2 text-xs font-medium text-[#090909] dark:text-[#FFFFFF] hover:bg-[#FFFFFF] dark:hover:bg-white/8 cursor-pointer"
               >
-                <FileUp className="h-3.5 w-3.5 text-[#304DA8] dark:text-[#8FA6FF]" aria-hidden="true" />
+                <FileUp className="h-3.5 w-3.5 text-[#333333] dark:text-[#DDDDDD]" aria-hidden="true" />
                 <span>Select {activeGuide.fileHint} file</span>
               </label>
               <input
@@ -175,7 +175,7 @@ export const PasswordImportView: React.FC<PasswordImportViewProps> = ({
             </div>
           </div>
 
-          <ol className="list-decimal pl-4 space-y-1 text-xs leading-relaxed text-[#5E657A] dark:text-[#A1A1AA]">
+          <ol className="list-decimal pl-4 space-y-1 text-xs leading-relaxed text-[#535353] dark:text-[#BBBBBB]">
             {activeGuide.steps.map((step, i) => (
               <li key={i}>{step}</li>
             ))}
@@ -192,8 +192,8 @@ export const PasswordImportView: React.FC<PasswordImportViewProps> = ({
         )}
 
         {importSummary && (
-          <div className="space-y-3 rounded-lg bg-[#DEE3FF]/60 dark:bg-[#1A2033] p-4 text-xs text-[#171D30] dark:text-[#F4F4F5]">
-            <div className="flex items-center gap-2 font-medium text-[#304DA8] dark:text-[#8FA6FF]">
+          <div className="space-y-3 rounded-lg bg-[#EAEAEA]/60 dark:bg-[#202020] p-4 text-xs text-[#090909] dark:text-[#FFFFFF]">
+            <div className="flex items-center gap-2 font-medium text-[#333333] dark:text-[#DDDDDD]">
               <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
               <span>
                 Imported and encrypted {importSummary.imported} credential(s). Skipped{' '}
@@ -201,7 +201,7 @@ export const PasswordImportView: React.FC<PasswordImportViewProps> = ({
                 {importSummary.errors > 0 ? ` ${importSummary.errors} malformed row(s) ignored.` : ''}
               </span>
             </div>
-            <p className="text-[#171D30]/80 dark:text-[#D4D4D8]">
+            <p className="text-[#090909]/80 dark:text-[#D4D4D4]">
               Security reminder: permanently delete the unencrypted export file from your Downloads
               folder or trash right away.
             </p>
@@ -212,11 +212,11 @@ export const PasswordImportView: React.FC<PasswordImportViewProps> = ({
         {entries.length > 0 && (
           <div className="space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-3">
-              <div className="text-xs text-[#5E657A] dark:text-[#A1A1AA]">
-                Found <strong className="text-[#171D30] dark:text-[#F4F4F5]">{entries.length}</strong> entries ·{' '}
-                <strong className="text-[#304DA8] dark:text-[#8FA6FF]">{selectedCount}</strong> selected
+              <div className="text-xs text-[#535353] dark:text-[#BBBBBB]">
+                Found <strong className="text-[#090909] dark:text-[#FFFFFF]">{entries.length}</strong> entries ·{' '}
+                <strong className="text-[#333333] dark:text-[#DDDDDD]">{selectedCount}</strong> selected
               </div>
-              <div className="flex items-center gap-4 text-xs font-medium text-[#304DA8] dark:text-[#8FA6FF]">
+              <div className="flex items-center gap-4 text-xs font-medium text-[#333333] dark:text-[#DDDDDD]">
                 <button
                   type="button"
                   onClick={() =>
@@ -245,18 +245,18 @@ export const PasswordImportView: React.FC<PasswordImportViewProps> = ({
                   onClick={() =>
                     setEntries((prev) => prev.map((e) => ({ ...e, selected: false })))
                   }
-                  className="text-[#5E657A] dark:text-[#A1A1AA] hover:underline cursor-pointer"
+                  className="text-[#535353] dark:text-[#BBBBBB] hover:underline cursor-pointer"
                 >
                   Clear
                 </button>
               </div>
             </div>
 
-            <div className="divide-y divide-[#171D30]/10 dark:divide-white/12 border-t border-b border-[#171D30]/12 dark:border-white/14 max-h-96 overflow-y-auto">
+            <div className="divide-y divide-[#090909]/10 dark:divide-white/12 border-t border-b border-[#090909]/12 dark:border-white/14 max-h-96 overflow-y-auto">
               {entries.map((entry) => (
                 <label
                   key={entry.tempId}
-                  className="flex items-center justify-between gap-3 py-3 px-1 cursor-pointer hover:bg-[#F6F7FA] dark:hover:bg-white/8"
+                  className="flex items-center justify-between gap-3 py-3 px-1 cursor-pointer hover:bg-[#FFFFFF] dark:hover:bg-white/8"
                 >
                   <div className="flex items-center gap-3 min-w-0">
                     <input
@@ -271,7 +271,7 @@ export const PasswordImportView: React.FC<PasswordImportViewProps> = ({
                           )
                         )
                       }
-                      className="h-4 w-4 accent-[#304DA8] shrink-0"
+                      className="h-4 w-4 accent-[#333333] dark:accent-[#FFFFFF] shrink-0"
                     />
                     <ServiceIcon
                       title={entry.item.title}
@@ -281,10 +281,10 @@ export const PasswordImportView: React.FC<PasswordImportViewProps> = ({
                       size="sm"
                     />
                     <div className="min-w-0">
-                      <div className="text-sm font-medium text-[#171D30] dark:text-[#F4F4F5] truncate">
+                      <div className="text-sm font-medium text-[#090909] dark:text-[#FFFFFF] truncate">
                         {entry.item.title}
                       </div>
-                      <div className="text-xs font-mono text-[#5E657A] dark:text-[#A1A1AA] truncate">
+                      <div className="text-xs font-mono text-[#535353] dark:text-[#BBBBBB] truncate">
                         {entry.item.email || entry.item.username || entry.item.websiteUrl || 'No account name'}
                       </div>
                     </div>
@@ -292,13 +292,13 @@ export const PasswordImportView: React.FC<PasswordImportViewProps> = ({
 
                   <div className="shrink-0 text-right text-[11px]">
                     {entry.duplicateStatus === 'exact_duplicate' ? (
-                      <span className="text-[#5E657A] dark:text-[#A1A1AA]">Exact duplicate</span>
+                      <span className="text-[#535353] dark:text-[#BBBBBB]">Exact duplicate</span>
                     ) : entry.duplicateStatus === 'same_account_different_password' ? (
-                      <span className="font-medium text-[#E77A48]">
+                      <span className="font-medium text-[#909090]">
                         Differs from "{entry.existingMatchTitle}"
                       </span>
                     ) : (
-                      <span className="text-[#304DA8] dark:text-[#8FA6FF]">New</span>
+                      <span className="text-[#333333] dark:text-[#DDDDDD]">New</span>
                     )}
                   </div>
                 </label>
@@ -306,7 +306,7 @@ export const PasswordImportView: React.FC<PasswordImportViewProps> = ({
             </div>
 
             {errors.length > 0 && (
-              <div className="flex items-start gap-2 text-xs text-[#E77A48]">
+              <div className="flex items-start gap-2 text-xs text-[#909090]">
                 <ShieldAlert className="h-4 w-4 shrink-0 mt-0.5" aria-hidden="true" />
                 <span>
                   Ignored {errors.length} incomplete row(s) (first issue: row {errors[0].rowNumber}:{' '}
@@ -316,14 +316,14 @@ export const PasswordImportView: React.FC<PasswordImportViewProps> = ({
             )}
 
             <div className="flex items-center justify-between gap-4 pt-2">
-              <p className="text-[11px] text-[#5E657A] dark:text-[#A1A1AA]">
+              <p className="text-[11px] text-[#535353] dark:text-[#BBBBBB]">
                 Remember to delete your plaintext export file after importing.
               </p>
               <button
                 type="button"
                 disabled={importing || selectedCount === 0}
                 onClick={handleImportSelected}
-                className="inline-flex items-center gap-2 rounded-lg bg-[#18213B] dark:bg-[#F4F4F5] px-5 py-2.5 text-xs font-medium text-[#F6F7FA] dark:text-[#060606] hover:bg-[#304DA8] dark:hover:bg-[#DEE3FF] disabled:opacity-50 cursor-pointer shrink-0"
+                className="inline-flex items-center gap-2 rounded-full bg-[#090909] dark:bg-[#FFFFFF] px-5 py-2.5 text-xs font-medium text-[#FFFFFF] dark:text-[#050505] hover:bg-[#333333] dark:hover:bg-[#EAEAEA] disabled:opacity-50 cursor-pointer shrink-0"
               >
                 {importing ? (
                   <>

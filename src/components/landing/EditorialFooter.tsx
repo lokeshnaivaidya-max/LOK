@@ -243,9 +243,9 @@ export const EditorialFooter: React.FC<EditorialFooterProps> = ({
   };
 
   const linkClass =
-    'text-[12px] leading-[1.35] text-[#171D30]/85 dark:text-[#D4D4D8] hover:text-[#304DA8] dark:hover:text-[#8FA6FF] transition-colors whitespace-nowrap cursor-pointer text-left';
+    'text-[12px] leading-[1.35] text-[#090909]/85 dark:text-[#D4D4D4] hover:text-[#333333] dark:hover:text-[#DDDDDD] transition-colors whitespace-nowrap cursor-pointer text-left';
   const headingClass =
-    'text-[10px] font-semibold tracking-[0.12em] uppercase text-[#5E657A] dark:text-[#A1A1AA] pb-1';
+    'text-[10px] font-semibold tracking-[0.12em] uppercase text-[#535353] dark:text-[#BBBBBB] pb-1';
 
   return (
     <>
@@ -260,14 +260,14 @@ export const EditorialFooter: React.FC<EditorialFooterProps> = ({
         onFocusCapture={handleFooterFocusCapture}
         className={`${
           !reducedMotion && canStick ? 'sticky bottom-0' : 'relative'
-        } z-10 w-full bg-[#F6F7FA] dark:bg-[#060606] text-[#171D30] dark:text-[#F4F4F5] border-t border-[#171D30]/12 dark:border-white/12 overflow-hidden`}
+        } z-10 w-full bg-[#FFFFFF] dark:bg-[#050505] text-[#090909] dark:text-[#FFFFFF] border-t border-[#090909]/12 dark:border-white/12 overflow-hidden`}
       >
         <div
           ref={stageRef}
           className="footer-depth-stage origin-bottom will-change-transform mx-auto w-full max-w-7xl px-5 pt-2.5 pb-1 sm:px-8 sm:pt-2.5 sm:pb-1.5 lg:px-10"
         >
           {/* Compact Top Brand & Navigation Columns */}
-          <div className="grid grid-cols-1 gap-2.5 pb-2 border-b border-[#171D30]/12 dark:border-white/12 sm:gap-4 sm:pb-2 lg:grid-cols-12">
+          <div className="grid grid-cols-1 gap-2.5 pb-2 border-b border-[#090909]/12 dark:border-white/12 sm:gap-4 sm:pb-2 lg:grid-cols-12">
             <div
               ref={brandColRef}
               className="footer-brand-parallax lg:col-span-4 space-y-1.5 will-change-transform"
@@ -280,7 +280,7 @@ export const EditorialFooter: React.FC<EditorialFooterProps> = ({
               >
                 <LokBrandLogo size="sm" surface="light" />
               </a>
-              <p className="max-w-xs text-[12px] leading-snug text-[#5E657A] dark:text-[#A1A1AA]">
+              <p className="max-w-xs text-[12px] leading-snug text-[#535353] dark:text-[#BBBBBB]">
                 Personal encrypted vault. Everything private is protected on your device before it
                 ever syncs.
               </p>
@@ -386,7 +386,7 @@ export const EditorialFooter: React.FC<EditorialFooterProps> = ({
                 </a>
                 <a
                   href="mailto:lokvaultsafe@gmail.com"
-                  className="font-mono text-[11.5px] text-[#171D30] dark:text-[#F4F4F5] hover:text-[#304DA8] dark:hover:text-[#8FA6FF] transition-colors pt-0.5"
+                  className="font-mono text-[11.5px] text-[#090909] dark:text-[#FFFFFF] hover:text-[#333333] dark:hover:text-[#DDDDDD] transition-colors pt-0.5"
                 >
                   lokvaultsafe@gmail.com
                 </a>
@@ -400,16 +400,16 @@ export const EditorialFooter: React.FC<EditorialFooterProps> = ({
             className="footer-legal-parallax flex flex-col gap-1 py-1 lg:flex-row lg:items-baseline lg:justify-between will-change-transform"
           >
             <div className="space-y-0.5 max-w-md">
-              <p className="text-[12px] font-medium text-[#171D30] dark:text-[#F4F4F5]">
+              <p className="text-[12px] font-medium text-[#090909] dark:text-[#FFFFFF]">
                 © {year} LOK. All rights reserved.
               </p>
-              <p className="text-[12px] leading-snug text-[#5E657A] dark:text-[#A1A1AA]">
+              <p className="text-[12px] leading-snug text-[#535353] dark:text-[#BBBBBB]">
                 The original source code, branding, illustrations, visual assets, written content
                 and creative design elements owned by LOK are protected under applicable
                 intellectual property laws.
               </p>
             </div>
-            <p className="max-w-xl text-[12px] leading-snug text-[#5E657A] dark:text-[#A1A1AA]">
+            <p className="max-w-xl text-[12px] leading-snug text-[#535353] dark:text-[#BBBBBB]">
               Unauthorized reproduction, redistribution, modification or commercial use is
               prohibited except where permitted by applicable law or relevant licenses. Third-party
               company names, logos, service marks, and trademarks displayed in LOK belong strictly

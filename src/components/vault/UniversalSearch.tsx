@@ -75,7 +75,7 @@ export const UniversalSearch: React.FC<UniversalSearchProps> = ({
           exit={reduce ? { opacity: 1 } : { opacity: 0 }}
           transition={{ duration: 0.18 }}
           onKeyDown={handleKeyDown}
-          className="fixed inset-0 z-50 flex flex-col bg-[#DEE3FF] dark:bg-[#131620] text-[#171D30] dark:text-[#F4F4F5]"
+          className="fixed inset-0 z-50 flex flex-col bg-[#EAEAEA] dark:bg-[#171717] text-[#090909] dark:text-[#FFFFFF]"
         >
           {/* Top Bar */}
           <header className="mx-auto flex w-full max-w-6xl items-center justify-between px-6 py-5 lg:px-8">
@@ -83,7 +83,7 @@ export const UniversalSearch: React.FC<UniversalSearchProps> = ({
             <button
               type="button"
               onClick={onClose}
-              className="inline-flex items-center gap-2 text-xs font-medium text-[#5E657A] dark:text-[#A1A1AA] hover:text-[#171D30] dark:hover:text-[#F4F4F5] cursor-pointer"
+              className="inline-flex items-center gap-2 text-xs font-medium text-[#535353] dark:text-[#BBBBBB] hover:text-[#090909] dark:hover:text-[#FFFFFF] cursor-pointer"
             >
               <span>Close</span>
               <span className="font-mono text-[11px]">Esc</span>
@@ -95,17 +95,17 @@ export const UniversalSearch: React.FC<UniversalSearchProps> = ({
           <main className="mx-auto flex w-full max-w-2xl flex-1 flex-col justify-center px-6 pb-20">
             <div className="space-y-6">
               <div className="space-y-2">
-                <p className="text-[11px] font-medium tracking-[0.16em] uppercase text-[#304DA8] dark:text-[#8FA6FF]">
+                <p className="text-[11px] font-medium tracking-[0.16em] uppercase text-[#333333] dark:text-[#DDDDDD]">
                   SEARCH YOUR VAULT
                 </p>
-                <h1 className="font-serif text-5xl sm:text-6xl leading-[0.95] text-[#171D30] dark:text-[#F4F4F5]">
+                <h1 className="font-serif text-5xl sm:text-6xl leading-[0.95] text-[#090909] dark:text-[#FFFFFF]">
                   Find anything.
                 </h1>
               </div>
 
               {/* Large underline input */}
-              <div className="flex items-center gap-3 border-b-2 border-[#171D30]/40 dark:border-white/30 pb-3 focus-within:border-[#304DA8] dark:focus-within:border-[#8FA6FF]">
-                <Search className="h-5 w-5 text-[#5E657A] dark:text-[#A1A1AA] shrink-0" aria-hidden="true" />
+              <div className="flex items-center gap-3 border-b-2 border-[#090909]/40 dark:border-white/30 pb-3 focus-within:border-[#333333] dark:focus-within:border-[#DDDDDD]">
+                <Search className="h-5 w-5 text-[#535353] dark:text-[#BBBBBB] shrink-0" aria-hidden="true" />
                 <input
                   ref={inputRef}
                   type="text"
@@ -113,28 +113,28 @@ export const UniversalSearch: React.FC<UniversalSearchProps> = ({
                   onChange={(e) => setQuery(e.target.value)}
                   placeholder="github, wifi, bank, api key..."
                   aria-label="Search decrypted vault locally"
-                  className="w-full bg-transparent font-serif text-2xl sm:text-3xl text-[#171D30] dark:text-[#F4F4F5] placeholder:text-[#5E657A]/55 dark:placeholder:text-[#A1A1AA]/65 focus:outline-none"
+                  className="w-full bg-transparent font-serif text-2xl sm:text-3xl text-[#090909] dark:text-[#FFFFFF] placeholder:text-[#535353]/55 dark:placeholder:text-[#BBBBBB]/65 focus:outline-none"
                 />
                 {query && (
                   <button
                     type="button"
                     onClick={() => setQuery('')}
                     aria-label="Clear search query"
-                    className="text-[#5E657A] dark:text-[#A1A1AA] hover:text-[#171D30] dark:hover:text-[#F4F4F5] cursor-pointer"
+                    className="text-[#535353] dark:text-[#BBBBBB] hover:text-[#090909] dark:hover:text-[#FFFFFF] cursor-pointer"
                   >
                     <X className="h-4 w-4" aria-hidden="true" />
                   </button>
                 )}
               </div>
 
-              <div className="text-xs text-[#5E657A] dark:text-[#A1A1AA]">
+              <div className="text-xs text-[#535353] dark:text-[#BBBBBB]">
                 {matches.length} {matches.length === 1 ? 'result' : 'results'}
               </div>
 
               {/* Results list */}
-              <div className="max-h-[42vh] overflow-y-auto divide-y divide-[#171D30]/10 dark:divide-white/12" role="listbox">
+              <div className="max-h-[42vh] overflow-y-auto divide-y divide-[#090909]/10 dark:divide-white/12" role="listbox">
                 {matches.length === 0 ? (
-                  <p className="py-6 text-sm text-[#5E657A] dark:text-[#A1A1AA]">
+                  <p className="py-6 text-sm text-[#535353] dark:text-[#BBBBBB]">
                     No decrypted credentials match “{query}”.
                   </p>
                 ) : (
@@ -172,16 +172,16 @@ export const UniversalSearch: React.FC<UniversalSearchProps> = ({
                             size="sm"
                           />
                           <div className="min-w-0">
-                            <div className="text-sm font-medium text-[#171D30] dark:text-[#F4F4F5] truncate">
+                            <div className="text-sm font-medium text-[#090909] dark:text-[#FFFFFF] truncate">
                               {match.item.title}
                             </div>
-                            <div className="text-xs text-[#5E657A] dark:text-[#A1A1AA] truncate">
+                            <div className="text-xs text-[#535353] dark:text-[#BBBBBB] truncate">
                               {subtitle} · {CATEGORY_LABELS[match.item.category]}
                             </div>
                           </div>
                         </div>
 
-                        <span className="inline-flex items-center gap-1 text-xs font-medium text-[#304DA8] dark:text-[#8FA6FF] shrink-0">
+                        <span className="inline-flex items-center gap-1 text-xs font-medium text-[#333333] dark:text-[#DDDDDD] shrink-0">
                           <span>Open</span>
                           <CornerDownLeft className="h-3 w-3" aria-hidden="true" />
                         </span>
@@ -192,7 +192,7 @@ export const UniversalSearch: React.FC<UniversalSearchProps> = ({
               </div>
 
               {/* Keyboard hints */}
-              <div className="flex items-center gap-5 pt-4 text-[11px] text-[#5E657A] dark:text-[#A1A1AA]">
+              <div className="flex items-center gap-5 pt-4 text-[11px] text-[#535353] dark:text-[#BBBBBB]">
                 <span>↑↓ Navigate</span>
                 <span>↵ Open</span>
                 <span>Esc Close</span>

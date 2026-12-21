@@ -43,26 +43,26 @@ export const CookiePreferencesPanel: React.FC<CookiePreferencesPanelProps> = ({
 
   return (
     <div className="space-y-6">
-      <div className="divide-y divide-[#171D30]/10 dark:divide-white/12 border-t border-b border-[#171D30]/10 dark:border-white/12">
+      <div className="divide-y divide-[#090909]/10 dark:divide-white/12 border-t border-b border-[#090909]/10 dark:border-white/12">
         {/* Strictly necessary */}
         <div className="flex items-start justify-between gap-4 py-4">
           <div className="space-y-1">
-            <div className="text-sm font-medium text-[#171D30] dark:text-[#F4F4F5]">Strictly necessary</div>
-            <p className="text-xs leading-relaxed text-[#5E657A] dark:text-[#A1A1AA]">
+            <div className="text-sm font-medium text-[#090909] dark:text-[#FFFFFF]">Strictly necessary</div>
+            <p className="text-xs leading-relaxed text-[#535353] dark:text-[#BBBBBB]">
               Required for keeping you safely signed in, theme selection, and saving this privacy
               choice. Cannot be turned off without breaking sign-in.
             </p>
           </div>
-          <span className="shrink-0 font-mono text-[11px] text-[#304DA8] dark:text-[#8FA6FF]">Always active</span>
+          <span className="shrink-0 font-mono text-[11px] text-[#333333] dark:text-[#DDDDDD]">Always active</span>
         </div>
 
         {/* Functional */}
         <div className="flex items-start justify-between gap-4 py-4">
           <div className="space-y-1">
-            <label htmlFor="pref-functional-toggle" className="text-sm font-medium text-[#171D30] dark:text-[#F4F4F5]">
+            <label htmlFor="pref-functional-toggle" className="text-sm font-medium text-[#090909] dark:text-[#FFFFFF]">
               Functional
             </label>
-            <p className="text-xs leading-relaxed text-[#5E657A] dark:text-[#A1A1AA]">
+            <p className="text-xs leading-relaxed text-[#535353] dark:text-[#BBBBBB]">
               Optional local browser preference remembering non-sensitive interactive UI demo states.
               Never contains passwords, notes, or vault metadata.
             </p>
@@ -72,17 +72,17 @@ export const CookiePreferencesPanel: React.FC<CookiePreferencesPanelProps> = ({
             type="checkbox"
             checked={functional}
             onChange={(e) => setFunctional(e.target.checked)}
-            className="mt-1 h-4 w-4 shrink-0 accent-[#304DA8] cursor-pointer"
+            className="mt-1 h-4 w-4 shrink-0 accent-[#333333] dark:accent-[#FFFFFF] cursor-pointer"
           />
         </div>
 
         {/* Analytics */}
         <div className="flex items-start justify-between gap-4 py-4">
           <div className="space-y-1">
-            <label htmlFor="pref-analytics-toggle" className="text-sm font-medium text-[#171D30] dark:text-[#F4F4F5]">
+            <label htmlFor="pref-analytics-toggle" className="text-sm font-medium text-[#090909] dark:text-[#FFFFFF]">
               Analytics
             </label>
-            <p className="text-xs leading-relaxed text-[#5E657A] dark:text-[#A1A1AA]">
+            <p className="text-xs leading-relaxed text-[#535353] dark:text-[#BBBBBB]">
               Optional Google Analytics (G-R8QMKMTLV4) on public informational pages only, loaded
               exclusively after opt-in. Never runs on sign-in, vault, onboarding, recovery, or
               settings pages, and never enables ad personalization.
@@ -93,19 +93,19 @@ export const CookiePreferencesPanel: React.FC<CookiePreferencesPanelProps> = ({
             type="checkbox"
             checked={analytics}
             onChange={(e) => setAnalytics(e.target.checked)}
-            className="mt-1 h-4 w-4 shrink-0 accent-[#304DA8] cursor-pointer"
+            className="mt-1 h-4 w-4 shrink-0 accent-[#333333] dark:accent-[#FFFFFF] cursor-pointer"
           />
         </div>
 
         {/* Marketing */}
         <div className="flex items-start justify-between gap-4 py-4">
           <div className="space-y-1">
-            <div className="text-sm font-medium text-[#171D30] dark:text-[#F4F4F5]">Marketing</div>
-            <p className="text-xs leading-relaxed text-[#5E657A] dark:text-[#A1A1AA]">
+            <div className="text-sm font-medium text-[#090909] dark:text-[#FFFFFF]">Marketing</div>
+            <p className="text-xs leading-relaxed text-[#535353] dark:text-[#BBBBBB]">
               LOK runs zero advertising pixels, cross-site retargeting beacons, or marketing cookies.
             </p>
           </div>
-          <span className="shrink-0 font-mono text-[11px] text-[#5E657A] dark:text-[#A1A1AA]">Not used</span>
+          <span className="shrink-0 font-mono text-[11px] text-[#535353] dark:text-[#BBBBBB]">Not used</span>
         </div>
       </div>
 
@@ -115,13 +115,13 @@ export const CookiePreferencesPanel: React.FC<CookiePreferencesPanelProps> = ({
             <button
               type="button"
               onClick={onNavigateCookies}
-              className="text-[#304DA8] dark:text-[#8FA6FF] hover:underline cursor-pointer"
+              className="text-[#333333] dark:text-[#DDDDDD] hover:underline cursor-pointer"
             >
               Read full Cookie Policy
             </button>
           )}
           {savedFeedback && (
-            <span className="inline-flex items-center gap-1 text-[#304DA8] dark:text-[#8FA6FF]">
+            <span className="inline-flex items-center gap-1 text-[#333333] dark:text-[#DDDDDD]">
               <Check className="h-3.5 w-3.5" aria-hidden="true" />
               <span>Preferences updated</span>
             </span>
@@ -132,7 +132,7 @@ export const CookiePreferencesPanel: React.FC<CookiePreferencesPanelProps> = ({
           <button
             type="button"
             onClick={() => handleSave({ functional: false, analytics: false })}
-            className="rounded-lg border border-[#171D30]/15 dark:border-white/16 px-3.5 py-2 text-xs font-medium text-[#171D30] dark:text-[#F4F4F5] hover:bg-[#F6F7FA] dark:hover:bg-white/8 cursor-pointer"
+            className="rounded-lg border border-[#090909]/15 dark:border-white/16 px-3.5 py-2 text-xs font-medium text-[#090909] dark:text-[#FFFFFF] hover:bg-[#FFFFFF] dark:hover:bg-white/8 cursor-pointer"
           >
             Reject optional
           </button>
@@ -142,7 +142,7 @@ export const CookiePreferencesPanel: React.FC<CookiePreferencesPanelProps> = ({
               handleSave({ functional, analytics });
               if (onClose) window.setTimeout(onClose, 260);
             }}
-            className="rounded-lg bg-[#18213B] dark:bg-[#F4F4F5] px-4 py-2 text-xs font-medium text-[#F6F7FA] dark:text-[#060606] hover:bg-[#304DA8] dark:hover:bg-[#DEE3FF] transition-colors cursor-pointer"
+            className="rounded-full bg-[#090909] dark:bg-[#FFFFFF] px-4 py-2 text-xs font-medium text-[#FFFFFF] dark:text-[#050505] hover:bg-[#333333] dark:hover:bg-[#EAEAEA] transition-colors cursor-pointer"
           >
             Save selection
           </button>
@@ -152,7 +152,7 @@ export const CookiePreferencesPanel: React.FC<CookiePreferencesPanelProps> = ({
               handleSave({ functional: true, analytics: true });
               if (onClose) window.setTimeout(onClose, 260);
             }}
-            className="rounded-lg border border-[#304DA8] dark:border-[#8FA6FF] px-3.5 py-2 text-xs font-medium text-[#304DA8] dark:text-[#8FA6FF] hover:bg-[#DEE3FF]/40 dark:hover:bg-[#8FA6FF]/12 cursor-pointer"
+            className="rounded-lg border border-[#333333] dark:border-[#DDDDDD] px-3.5 py-2 text-xs font-medium text-[#333333] dark:text-[#DDDDDD] hover:bg-[#EAEAEA]/40 dark:hover:bg-[#DDDDDD]/12 cursor-pointer"
           >
             Accept all
           </button>
@@ -199,7 +199,7 @@ export const CookiePreferencesModal: React.FC<CookiePreferencesModalProps> = ({
           animate={{ opacity: 1 }}
           exit={reduce ? { opacity: 1 } : { opacity: 0 }}
           transition={{ duration: 0.2 }}
-          className="fixed inset-0 z-50 flex items-center justify-center bg-[#18213B]/45 px-4 py-6"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-[#090909]/45 px-4 py-6"
           onClick={onClose}
         >
           <motion.div
@@ -208,14 +208,14 @@ export const CookiePreferencesModal: React.FC<CookiePreferencesModalProps> = ({
             exit={reduce ? { opacity: 1 } : { opacity: 0, y: 8 }}
             transition={{ duration: 0.28, ease: [0.16, 1, 0.3, 1] }}
             onClick={(e) => e.stopPropagation()}
-            className="w-full max-w-xl rounded-2xl border border-[#171D30]/12 dark:border-white/14 bg-[#FFFFFF] dark:bg-[#121214] p-6 sm:p-8 text-[#171D30] dark:text-[#F4F4F5] shadow-xl max-h-[90vh] overflow-y-auto"
+            className="w-full max-w-xl rounded-2xl border border-[#090909]/12 dark:border-white/14 bg-[#FFFFFF] dark:bg-[#121212] p-6 sm:p-8 text-[#090909] dark:text-[#FFFFFF] shadow-xl max-h-[90vh] overflow-y-auto"
           >
             <div className="flex items-start justify-between gap-4 pb-4">
               <div>
-                <p className="text-[11px] font-medium tracking-[0.14em] uppercase text-[#304DA8] dark:text-[#8FA6FF]">
+                <p className="text-[11px] font-medium tracking-[0.14em] uppercase text-[#333333] dark:text-[#DDDDDD]">
                   PRIVACY CONTROLS
                 </p>
-                <h2 id="cookie-modal-title" className="mt-1 font-serif text-3xl text-[#171D30] dark:text-[#F4F4F5]">
+                <h2 id="cookie-modal-title" className="mt-1 font-serif text-3xl text-[#090909] dark:text-[#FFFFFF]">
                   Cookie preferences.
                 </h2>
               </div>
@@ -224,7 +224,7 @@ export const CookiePreferencesModal: React.FC<CookiePreferencesModalProps> = ({
                 type="button"
                 onClick={onClose}
                 aria-label="Close cookie preferences"
-                className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-[#5E657A] dark:text-[#A1A1AA] hover:bg-[#F6F7FA] dark:hover:bg-white/8 hover:text-[#171D30] dark:hover:text-[#F4F4F5] cursor-pointer"
+                className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-[#535353] dark:text-[#BBBBBB] hover:bg-[#FFFFFF] dark:hover:bg-white/8 hover:text-[#090909] dark:hover:text-[#FFFFFF] cursor-pointer"
               >
                 <X className="h-4 w-4" aria-hidden="true" />
               </button>

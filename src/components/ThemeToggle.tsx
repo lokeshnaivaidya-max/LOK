@@ -3,6 +3,7 @@ import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { useTheme } from '../hooks/useTheme';
 
 export interface ThemeToggleProps {
+  monochrome?: boolean;
   checked?: boolean;
   onChange?: (isDark: boolean) => void;
   ariaLabel?: string;
@@ -21,6 +22,7 @@ const SUN_RAYS = [
 ] as const;
 
 export const ThemeToggle: React.FC<ThemeToggleProps> = ({
+  monochrome = false,
   checked,
   onChange,
   ariaLabel,
@@ -56,7 +58,7 @@ export const ThemeToggle: React.FC<ThemeToggleProps> = ({
       whileHover={reduceMotion ? undefined : { scale: 1.05 }}
       whileTap={reduceMotion ? undefined : { scale: 0.94 }}
       transition={{ duration: 0.16, ease: easeOut }}
-      className={`group relative inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-[#18213B] transition-colors duration-200 hover:text-[#304DA8] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#304DA8] dark:text-[#F4F4F5] dark:hover:text-[#8FA6FF] dark:focus-visible:outline-[#8FA6FF] cursor-pointer before:absolute before:-inset-1.5 before:content-[''] ${className}`}
+      className={`group relative inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-md ${monochrome ? 'text-[#090909] transition-colors duration-200 hover:text-[#333333] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#333333] dark:text-[#FFFFFF] dark:hover:text-[#DDDDDD] dark:focus-visible:outline-[#DDDDDD]' : 'text-[#18213B] transition-colors duration-200 hover:text-[#304DA8] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#304DA8] dark:text-[#F4F4F5] dark:hover:text-[#8FA6FF] dark:focus-visible:outline-[#8FA6FF]'} cursor-pointer before:absolute before:-inset-1.5 before:content-[''] ${className}`}
     >
       <AnimatePresence mode="wait" initial={false}>
         {isDark ? (
@@ -84,7 +86,7 @@ export const ThemeToggle: React.FC<ThemeToggleProps> = ({
             />
             <motion.path
               d="M10.4 13.8a4.4 4.4 0 0 0 3.7 2.1"
-              stroke="#E77A48"
+              stroke={monochrome ? 'currentColor' : '#E77A48'}
               strokeWidth="1.4"
               strokeLinecap="round"
               initial={reduceMotion ? false : { pathLength: 0 }}
@@ -107,7 +109,7 @@ export const ThemeToggle: React.FC<ThemeToggleProps> = ({
           >
             <motion.path
               d="M12.1 7.6a4.4 4.4 0 1 0 4.3 4.5 4.4 4.4 0 0 0-4.3-4.5Z"
-              fill="#FCE0CC"
+              fill={monochrome ? 'currentColor' : '#FCE0CC'}
               fillOpacity={0.55}
               stroke="currentColor"
               strokeWidth="1.65"
@@ -121,7 +123,7 @@ export const ThemeToggle: React.FC<ThemeToggleProps> = ({
               <motion.path
                 key={d}
                 d={d}
-                stroke={idx === 0 || idx === 3 ? '#E77A48' : 'currentColor'}
+                stroke={!monochrome && (idx === 0 || idx === 3) ? '#E77A48' : 'currentColor'}
                 strokeWidth="1.55"
                 strokeLinecap="round"
                 initial={reduceMotion ? false : { pathLength: 0, opacity: 0.3 }}
@@ -138,7 +140,7 @@ export const ThemeToggle: React.FC<ThemeToggleProps> = ({
       </AnimatePresence>
       <span
         aria-hidden="true"
-        className="pointer-events-none absolute bottom-1 left-2 right-2 h-[1.5px] origin-left scale-x-0 rounded-full bg-[#E77A48] transition-transform duration-200 group-hover:scale-x-100"
+        className={`pointer-events-none absolute bottom-1 left-2 right-2 h-[1.5px] origin-left scale-x-0 rounded-full ${monochrome ? 'bg-current' : 'bg-[#E77A48]'} transition-transform duration-200 group-hover:scale-x-100`}
       />
     </motion.button>
   );

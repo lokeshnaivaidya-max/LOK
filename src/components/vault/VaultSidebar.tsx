@@ -27,17 +27,17 @@ export const CATEGORY_LABELS: Record<BuiltInCategory, string> = {
 };
 
 const CORE_CATEGORIES: Array<{ id: BuiltInCategory; label: string; dotClass: string }> = [
-  { id: 'personal', label: 'Personal', dotClass: 'bg-[#304DA8] dark:bg-[#8FA6FF]' },
-  { id: 'developer', label: 'Developer', dotClass: 'bg-[#E77A48]' },
-  { id: 'wifi', label: 'Wi-Fi', dotClass: 'bg-[#18213B] dark:bg-[#94A3B8]' },
-  { id: 'notes', label: 'Secure notes', dotClass: 'bg-[#5E657A] dark:bg-[#A1A1AA]' },
-  { id: 'api_keys', label: 'API keys', dotClass: 'bg-[#E77A48]' },
-  { id: 'banking', label: 'Banking', dotClass: 'bg-[#304DA8] dark:bg-[#8FA6FF]' },
-  { id: 'cards', label: 'Cards', dotClass: 'bg-[#18213B] dark:bg-[#94A3B8]' },
-  { id: 'college', label: 'Education', dotClass: 'bg-[#304DA8] dark:bg-[#8FA6FF]' },
-  { id: 'email', label: 'Email', dotClass: 'bg-[#5E657A] dark:bg-[#A1A1AA]' },
-  { id: 'social', label: 'Social', dotClass: 'bg-[#E77A48]' },
-  { id: 'gaming', label: 'Gaming', dotClass: 'bg-[#5E657A] dark:bg-[#A1A1AA]' },
+  { id: 'personal', label: 'Personal', dotClass: 'bg-[#333333] dark:bg-[#DDDDDD]' },
+  { id: 'developer', label: 'Developer', dotClass: 'bg-[#909090]' },
+  { id: 'wifi', label: 'Wi-Fi', dotClass: 'bg-[#090909] dark:bg-[#A3A3A3]' },
+  { id: 'notes', label: 'Secure notes', dotClass: 'bg-[#535353] dark:bg-[#BBBBBB]' },
+  { id: 'api_keys', label: 'API keys', dotClass: 'bg-[#909090]' },
+  { id: 'banking', label: 'Banking', dotClass: 'bg-[#333333] dark:bg-[#DDDDDD]' },
+  { id: 'cards', label: 'Cards', dotClass: 'bg-[#090909] dark:bg-[#A3A3A3]' },
+  { id: 'college', label: 'Education', dotClass: 'bg-[#333333] dark:bg-[#DDDDDD]' },
+  { id: 'email', label: 'Email', dotClass: 'bg-[#535353] dark:bg-[#BBBBBB]' },
+  { id: 'social', label: 'Social', dotClass: 'bg-[#909090]' },
+  { id: 'gaming', label: 'Gaming', dotClass: 'bg-[#535353] dark:bg-[#BBBBBB]' },
 ];
 
 interface VaultSidebarProps {
@@ -83,8 +83,8 @@ export const VaultSidebar: React.FC<VaultSidebarProps> = ({
   const navBtnClass = (active: boolean) =>
     `w-full flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg text-[13px] transition-colors cursor-pointer ${
       active
-        ? 'bg-[#DEE3FF] dark:bg-[#131620] text-[#171D30] dark:text-[#F4F4F5] font-medium'
-        : 'text-[#171D30]/80 dark:text-[#D4D4D8] hover:bg-[#171D30]/5 dark:hover:bg-white/8'
+        ? 'bg-[#EAEAEA] dark:bg-[#171717] text-[#090909] dark:text-[#FFFFFF] font-medium'
+        : 'text-[#090909]/80 dark:text-[#D4D4D4] hover:bg-[#090909]/5 dark:hover:bg-white/8'
     }`;
 
   const visibleCategories = CORE_CATEGORIES.filter(
@@ -94,12 +94,12 @@ export const VaultSidebar: React.FC<VaultSidebarProps> = ({
   return (
     <aside
       aria-label="Vault navigation"
-      className="flex h-full flex-col justify-between border-r border-[#171D30]/10 dark:border-white/12 bg-[#F6F7FA] dark:bg-[#060606] px-3 py-4 overflow-y-auto"
+      className="flex h-full flex-col justify-between border-r border-[#090909]/10 dark:border-white/12 bg-[#FFFFFF] dark:bg-[#050505] px-3 py-4 overflow-y-auto"
     >
       <div className="space-y-6">
         {/* WORKSPACE */}
         <div>
-          <p className="px-2.5 pb-1.5 text-[10px] font-medium tracking-[0.14em] uppercase text-[#5E657A] dark:text-[#A1A1AA]">
+          <p className="px-2.5 pb-1.5 text-[10px] font-medium tracking-[0.14em] uppercase text-[#535353] dark:text-[#BBBBBB]">
             Workspace
           </p>
           <div className="space-y-0.5">
@@ -109,10 +109,10 @@ export const VaultSidebar: React.FC<VaultSidebarProps> = ({
               className={navBtnClass(activeSection === 'all')}
             >
               <span className="inline-flex items-center gap-2 truncate">
-                <Layers className="h-3.5 w-3.5 shrink-0 text-[#304DA8] dark:text-[#8FA6FF]" aria-hidden="true" />
+                <Layers className="h-3.5 w-3.5 shrink-0 text-[#333333] dark:text-[#DDDDDD]" aria-hidden="true" />
                 <span className="truncate">All items</span>
               </span>
-              <span className="font-mono text-[11px] text-[#5E657A] dark:text-[#A1A1AA] tabular-nums">
+              <span className="font-mono text-[11px] text-[#535353] dark:text-[#BBBBBB] tabular-nums">
                 {counts.all}
               </span>
             </button>
@@ -122,11 +122,11 @@ export const VaultSidebar: React.FC<VaultSidebarProps> = ({
               className={navBtnClass(activeSection === 'favorites')}
             >
               <span className="inline-flex items-center gap-2 truncate">
-                <Star className="h-3.5 w-3.5 shrink-0 text-[#5E657A] dark:text-[#A1A1AA]" aria-hidden="true" />
+                <Star className="h-3.5 w-3.5 shrink-0 text-[#535353] dark:text-[#BBBBBB]" aria-hidden="true" />
                 <span className="truncate">Favorites</span>
               </span>
               {counts.favorites > 0 && (
-                <span className="font-mono text-[11px] text-[#5E657A] dark:text-[#A1A1AA] tabular-nums">
+                <span className="font-mono text-[11px] text-[#535353] dark:text-[#BBBBBB] tabular-nums">
                   {counts.favorites}
                 </span>
               )}
@@ -137,7 +137,7 @@ export const VaultSidebar: React.FC<VaultSidebarProps> = ({
               className={navBtnClass(activeSection === 'recent')}
             >
               <span className="inline-flex items-center gap-2 truncate">
-                <Clock className="h-3.5 w-3.5 shrink-0 text-[#5E657A] dark:text-[#A1A1AA]" aria-hidden="true" />
+                <Clock className="h-3.5 w-3.5 shrink-0 text-[#535353] dark:text-[#BBBBBB]" aria-hidden="true" />
                 <span className="truncate">Recently added</span>
               </span>
             </button>
@@ -147,13 +147,13 @@ export const VaultSidebar: React.FC<VaultSidebarProps> = ({
         {/* COLLECTIONS */}
         <div>
           <div className="flex items-center justify-between px-2.5 pb-1.5">
-            <p className="text-[10px] font-medium tracking-[0.14em] uppercase text-[#5E657A] dark:text-[#A1A1AA]">
+            <p className="text-[10px] font-medium tracking-[0.14em] uppercase text-[#535353] dark:text-[#BBBBBB]">
               Collections
             </p>
             <button
               type="button"
               onClick={() => setShowAllCats((v) => !v)}
-              className="text-[10px] text-[#304DA8] dark:text-[#8FA6FF] hover:underline cursor-pointer"
+              className="text-[10px] text-[#333333] dark:text-[#DDDDDD] hover:underline cursor-pointer"
             >
               {showAllCats ? 'Less' : 'All'}
             </button>
@@ -164,10 +164,10 @@ export const VaultSidebar: React.FC<VaultSidebarProps> = ({
               const key: SidebarSection = `collection:${col.id}`;
               const dotClass =
                 idx % 3 === 0
-                  ? 'bg-[#304DA8] dark:bg-[#8FA6FF]'
+                  ? 'bg-[#333333] dark:bg-[#DDDDDD]'
                   : idx % 3 === 1
-                    ? 'bg-[#E77A48]'
-                    : 'bg-[#18213B] dark:bg-[#94A3B8]';
+                    ? 'bg-[#909090]'
+                    : 'bg-[#090909] dark:bg-[#A3A3A3]';
               return (
                 <button
                   key={col.id}
@@ -182,7 +182,7 @@ export const VaultSidebar: React.FC<VaultSidebarProps> = ({
                     />
                     <span className="truncate">{col.name}</span>
                   </span>
-                  <span className="font-mono text-[11px] text-[#5E657A] dark:text-[#A1A1AA] tabular-nums">
+                  <span className="font-mono text-[11px] text-[#535353] dark:text-[#BBBBBB] tabular-nums">
                     {counts.byCollection[col.id] ?? 0}
                   </span>
                 </button>
@@ -204,7 +204,7 @@ export const VaultSidebar: React.FC<VaultSidebarProps> = ({
                   <span className="truncate">{cat.label}</span>
                 </span>
                 {counts.byCategory[cat.id] > 0 && (
-                  <span className="font-mono text-[11px] text-[#5E657A] dark:text-[#A1A1AA] tabular-nums">
+                  <span className="font-mono text-[11px] text-[#535353] dark:text-[#BBBBBB] tabular-nums">
                     {counts.byCategory[cat.id]}
                   </span>
                 )}
@@ -215,14 +215,14 @@ export const VaultSidebar: React.FC<VaultSidebarProps> = ({
       </div>
 
       {/* Bottom Tools & Actions */}
-      <div className="mt-6 pt-3 border-t border-[#171D30]/10 dark:border-white/12 space-y-0.5">
+      <div className="mt-6 pt-3 border-t border-[#090909]/10 dark:border-white/12 space-y-0.5">
         <button
           type="button"
           onClick={() => onSelectSection('generator')}
           className={navBtnClass(activeSection === 'generator')}
         >
           <span className="inline-flex items-center gap-2 truncate">
-            <KeyRound className="h-3.5 w-3.5 shrink-0 text-[#5E657A] dark:text-[#A1A1AA]" aria-hidden="true" />
+            <KeyRound className="h-3.5 w-3.5 shrink-0 text-[#535353] dark:text-[#BBBBBB]" aria-hidden="true" />
             <span className="truncate">Password generator</span>
           </span>
         </button>
@@ -233,11 +233,11 @@ export const VaultSidebar: React.FC<VaultSidebarProps> = ({
           className={navBtnClass(activeSection === 'security')}
         >
           <span className="inline-flex items-center gap-2 truncate">
-            <ShieldAlert className="h-3.5 w-3.5 shrink-0 text-[#5E657A] dark:text-[#A1A1AA]" aria-hidden="true" />
+            <ShieldAlert className="h-3.5 w-3.5 shrink-0 text-[#535353] dark:text-[#BBBBBB]" aria-hidden="true" />
             <span className="truncate">Security center</span>
           </span>
           {counts.weakOrReused > 0 && (
-            <span className="font-mono text-[11px] text-[#E77A48] tabular-nums">
+            <span className="font-mono text-[11px] text-[#909090] tabular-nums">
               {counts.weakOrReused}
             </span>
           )}
@@ -250,10 +250,10 @@ export const VaultSidebar: React.FC<VaultSidebarProps> = ({
             className={navBtnClass(activeSection === 'trash')}
           >
             <span className="inline-flex items-center gap-2 truncate">
-              <Trash2 className="h-3.5 w-3.5 shrink-0 text-[#5E657A] dark:text-[#A1A1AA]" aria-hidden="true" />
+              <Trash2 className="h-3.5 w-3.5 shrink-0 text-[#535353] dark:text-[#BBBBBB]" aria-hidden="true" />
               <span className="truncate">Trash</span>
             </span>
-            <span className="font-mono text-[11px] text-[#5E657A] dark:text-[#A1A1AA] tabular-nums">
+            <span className="font-mono text-[11px] text-[#535353] dark:text-[#BBBBBB] tabular-nums">
               {counts.trash}
             </span>
           </button>
@@ -265,7 +265,7 @@ export const VaultSidebar: React.FC<VaultSidebarProps> = ({
           className={navBtnClass(activeSection === 'settings')}
         >
           <span className="inline-flex items-center gap-2 truncate">
-            <Settings className="h-3.5 w-3.5 shrink-0 text-[#5E657A] dark:text-[#A1A1AA]" aria-hidden="true" />
+            <Settings className="h-3.5 w-3.5 shrink-0 text-[#535353] dark:text-[#BBBBBB]" aria-hidden="true" />
             <span className="truncate">Settings</span>
           </span>
         </button>
@@ -273,23 +273,23 @@ export const VaultSidebar: React.FC<VaultSidebarProps> = ({
         <button
           type="button"
           onClick={onLockVault}
-          className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-lg text-[13px] text-[#171D30]/80 dark:text-[#D4D4D8] hover:bg-[#171D30]/5 dark:hover:bg-white/8 transition-colors cursor-pointer"
+          className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-lg text-[13px] text-[#090909]/80 dark:text-[#D4D4D4] hover:bg-[#090909]/5 dark:hover:bg-white/8 transition-colors cursor-pointer"
         >
-          <Lock className="h-3.5 w-3.5 shrink-0 text-[#5E657A] dark:text-[#A1A1AA]" aria-hidden="true" />
+          <Lock className="h-3.5 w-3.5 shrink-0 text-[#535353] dark:text-[#BBBBBB]" aria-hidden="true" />
           <span className="truncate">Lock vault</span>
         </button>
 
         {addingCollection ? (
           <form onSubmit={handleCreateSubmit} className="pt-2 px-1 space-y-1.5">
-            <div className="flex items-center gap-1.5 border-b border-[#304DA8] dark:border-[#8FA6FF] pb-1">
-              <KeyRound className="h-3 w-3 text-[#304DA8] dark:text-[#8FA6FF] shrink-0" aria-hidden="true" />
+            <div className="flex items-center gap-1.5 border-b border-[#333333] dark:border-[#DDDDDD] pb-1">
+              <KeyRound className="h-3 w-3 text-[#333333] dark:text-[#DDDDDD] shrink-0" aria-hidden="true" />
               <input
                 type="text"
                 value={newCollectionName}
                 onChange={(e) => setNewCollectionName(e.target.value)}
                 placeholder="Collection name"
                 aria-label="Collection name"
-                className="w-full bg-transparent text-xs text-[#171D30] dark:text-[#F4F4F5] placeholder:text-[#5E657A]/60 dark:placeholder:text-[#A1A1AA]/65 focus:outline-none"
+                className="w-full bg-transparent text-xs text-[#090909] dark:text-[#FFFFFF] placeholder:text-[#535353]/60 dark:placeholder:text-[#BBBBBB]/65 focus:outline-none"
                 autoFocus
               />
             </div>
@@ -300,13 +300,13 @@ export const VaultSidebar: React.FC<VaultSidebarProps> = ({
                   setAddingCollection(false);
                   setNewCollectionName('');
                 }}
-                className="text-[#5E657A] dark:text-[#A1A1AA] hover:text-[#171D30] dark:hover:text-[#F4F4F5] cursor-pointer"
+                className="text-[#535353] dark:text-[#BBBBBB] hover:text-[#090909] dark:hover:text-[#FFFFFF] cursor-pointer"
               >
                 Cancel
               </button>
               <button
                 type="submit"
-                className="font-medium text-[#304DA8] dark:text-[#8FA6FF] hover:underline cursor-pointer"
+                className="font-medium text-[#333333] dark:text-[#DDDDDD] hover:underline cursor-pointer"
               >
                 Create
               </button>
@@ -316,7 +316,7 @@ export const VaultSidebar: React.FC<VaultSidebarProps> = ({
           <button
             type="button"
             onClick={() => setAddingCollection(true)}
-            className="w-full flex items-center gap-2 px-2.5 pt-2.5 pb-1 text-[12px] font-medium text-[#304DA8] dark:text-[#8FA6FF] hover:text-[#18213B] dark:hover:text-[#F4F4F5] cursor-pointer"
+            className="w-full flex items-center gap-2 px-2.5 pt-2.5 pb-1 text-[12px] font-medium text-[#333333] dark:text-[#DDDDDD] hover:text-[#090909] dark:hover:text-[#FFFFFF] cursor-pointer"
           >
             <Plus className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
             <span>Create collection</span>

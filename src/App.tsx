@@ -841,7 +841,7 @@ function LokApplicationShell({
       if (session) {
         if (!mfaChecked || !configLoaded) {
           return (
-            <div className="min-h-screen bg-[#DEE3FF] dark:bg-[#131620] flex items-center justify-center text-xs text-[#5E657A] dark:text-[#A1A1AA]">
+            <div className="min-h-screen bg-[#EAEAEA] dark:bg-[#171717] flex items-center justify-center text-xs text-[#535353] dark:text-[#BBBBBB]">
               Checking security session...
             </div>
           );
@@ -944,7 +944,7 @@ function LokApplicationShell({
     if (pathname === '/vault' || pathname === '/settings') {
       if (!authReady) {
         return (
-          <div className="min-h-screen bg-[#F6F7FA] dark:bg-[#060606] flex items-center justify-center text-xs text-[#5E657A] dark:text-[#A1A1AA]">
+          <div className="min-h-screen bg-[#FFFFFF] dark:bg-[#050505] flex items-center justify-center text-xs text-[#535353] dark:text-[#BBBBBB]">
             Checking session...
           </div>
         );
@@ -954,7 +954,7 @@ function LokApplicationShell({
       }
       if (!mfaChecked) {
         return (
-          <div className="min-h-screen bg-[#DEE3FF] dark:bg-[#131620] flex items-center justify-center text-xs text-[#5E657A] dark:text-[#A1A1AA]">
+          <div className="min-h-screen bg-[#EAEAEA] dark:bg-[#171717] flex items-center justify-center text-xs text-[#535353] dark:text-[#BBBBBB]">
             Verifying your session...
           </div>
         );
@@ -975,7 +975,7 @@ function LokApplicationShell({
       }
       if (!configLoaded) {
         return (
-          <div className="min-h-screen bg-[#DEE3FF] dark:bg-[#131620] flex items-center justify-center text-xs text-[#5E657A] dark:text-[#A1A1AA]">
+          <div className="min-h-screen bg-[#EAEAEA] dark:bg-[#171717] flex items-center justify-center text-xs text-[#535353] dark:text-[#BBBBBB]">
             Preparing your vault...
           </div>
         );

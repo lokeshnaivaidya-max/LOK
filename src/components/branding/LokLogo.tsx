@@ -40,7 +40,7 @@ export const ServiceIcon: React.FC<{
     return (
       <span
         data-icon-kind="custom"
-        className={`inline-flex shrink-0 items-center justify-center overflow-hidden border border-[#171D30]/12 bg-white dark:bg-white/95 dark:border-white/20 ${dims.box}`}
+        className={`inline-flex shrink-0 items-center justify-center overflow-hidden border border-[#090909]/12 bg-white dark:bg-white/95 dark:border-white/20 ${dims.box}`}
         aria-hidden="true"
       >
         <img
@@ -59,7 +59,7 @@ export const ServiceIcon: React.FC<{
     return (
       <span
         data-icon-kind="identity-document"
-        className={`inline-flex shrink-0 items-center justify-center border bg-[#F6F7FA] text-[#18213B] border-[#171D30]/12 dark:bg-[#1E2438] dark:text-[#DDE3FF] dark:border-white/15 ${dims.box}`}
+        className={`inline-flex shrink-0 items-center justify-center border bg-[#FFFFFF] text-[#090909] border-[#090909]/12 dark:bg-[#202020] dark:text-[#EAEAEA] dark:border-white/15 ${dims.box}`}
         aria-hidden="true"
       >
         <IdCard className={dims.glyph} />
@@ -70,23 +70,23 @@ export const ServiceIcon: React.FC<{
   // 3. Stored brandId or exact non-ambiguous local recognition
   const matchedBrand = resolveItemBrand(brandId, title, websiteUrl);
   if (matchedBrand) {
-    return <BrandLogoMark brand={matchedBrand} size={size} />;
+    return <BrandLogoMark monochrome brand={matchedBrand} size={size} />;
   }
 
   // 4. Neutral fallback monogram / category glyph for unknown or non-brand items
   const cleanTitle = title.trim();
   const swatch =
     category === 'developer'
-      ? 'bg-[#18213B] text-[#F6F7FA] dark:bg-[#222D4F]'
+      ? 'bg-[#090909] text-[#FFFFFF] dark:bg-[#262626]'
       : category === 'api_keys'
-        ? 'bg-[#FCE0CC] text-[#B85324] dark:bg-[#3A2824] dark:text-[#FCE0CC]'
+        ? 'bg-[#EAEAEA] text-[#333333] dark:bg-[#262626] dark:text-[#EAEAEA]'
         : category === 'wifi'
-          ? 'bg-[#DEE3FF] text-[#304DA8] dark:bg-[#222D4F] dark:text-[#DEE3FF]'
+          ? 'bg-[#EAEAEA] text-[#333333] dark:bg-[#262626] dark:text-[#EAEAEA]'
           : category === 'social'
-            ? 'bg-[#FCE0CC] text-[#B85324] dark:bg-[#3A2824] dark:text-[#FCE0CC]'
+            ? 'bg-[#EAEAEA] text-[#333333] dark:bg-[#262626] dark:text-[#EAEAEA]'
             : category === 'banking' || category === 'cards'
-              ? 'bg-[#DEE3FF] text-[#18213B] dark:bg-[#222D4F] dark:text-[#DEE3FF]'
-              : 'bg-[#F6F7FA] text-[#5E657A] border border-[#171D30]/12 dark:bg-[#222D4F] dark:text-[#C5CCE3] dark:border-white/15';
+              ? 'bg-[#EAEAEA] text-[#090909] dark:bg-[#262626] dark:text-[#EAEAEA]'
+              : 'bg-[#FFFFFF] text-[#535353] border border-[#090909]/12 dark:bg-[#262626] dark:text-[#CCCCCC] dark:border-white/15';
 
   const isNonBrandFunctionalCategory =
     category === 'wifi' || category === 'notes' || category === 'cards';

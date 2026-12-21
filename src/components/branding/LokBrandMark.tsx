@@ -76,9 +76,10 @@ export const ICON_SIZE_MAP = {
 
 export const BrandLogoMark: React.FC<{
   brand: BrandMarkVisual;
+  monochrome?: boolean;
   size?: 'sm' | 'md' | 'lg';
   className?: string;
-}> = ({ brand, size = 'md', className = '' }) => {
+}> = ({ brand, monochrome = false, size = 'md', className = '' }) => {
   const dims = ICON_SIZE_MAP[size];
   const [imgFailed, setImgFailed] = useState(false);
 
@@ -87,7 +88,11 @@ export const BrandLogoMark: React.FC<{
   }, [brand.assetPath]);
 
   const surfaceClasses =
-    brand.surfaceHint === 'dark'
+    monochrome
+      ? (brand.surfaceHint === 'dark'
+        ? 'bg-[#090909] border-[#090909]/15 dark:bg-[#121212] dark:border-white/20'
+        : 'bg-white border-[#090909]/10 dark:bg-white/95 dark:border-white/20')
+      : brand.surfaceHint === 'dark'
       ? 'bg-[#18213B] border-[#171D30]/15 dark:bg-[#0E1426] dark:border-white/20'
       : 'bg-white border-[#171D30]/10 dark:bg-white/95 dark:border-white/20';
 
@@ -96,7 +101,7 @@ export const BrandLogoMark: React.FC<{
       <span
         data-brand-id={brand.id}
         data-icon-kind="fallback-monogram"
-        className={`inline-flex shrink-0 items-center justify-center border font-sans font-semibold tracking-tight bg-[#F6F7FA] text-[#18213B] border-[#171D30]/12 dark:bg-[#222D4F] dark:text-[#EEF1FC] dark:border-white/15 ${dims.box} ${dims.text} ${className}`}
+        className={`inline-flex shrink-0 items-center justify-center border font-sans font-semibold tracking-tight ${monochrome ? 'bg-[#FFFFFF] text-[#090909] border-[#090909]/12 dark:bg-[#262626] dark:text-[#EEEEEE] dark:border-white/15' : 'bg-[#F6F7FA] text-[#18213B] border-[#171D30]/12 dark:bg-[#222D4F] dark:text-[#EEF1FC] dark:border-white/15'} ${dims.box} ${dims.text} ${className}`}
         aria-hidden="true"
       >
         {quickMonogram(brand.displayName)}

@@ -54,7 +54,7 @@ export function VaultPreview() {
     <section id="vault-preview" className="mt-12 scroll-mt-8 space-y-4" aria-labelledby="preview-title">
       <h2 id="preview-title" className="font-serif text-3xl sm:text-4xl">Try the vault preview.</h2>
       <p className="text-sm leading-relaxed">Search the sample logins, select one, then reveal or copy a sample password. This uses LOK's actual vault list and details with fictional, read-only data; nothing is saved or synced.</p>
-      <div className="lok-access border border-[#171D30]/12 dark:border-white/14 rounded-lg">
+      <div className="lok-access border border-[#090909]/12 dark:border-white/14 rounded-lg">
         <CredentialList
           title="Sample vault" items={filtered} selectedId={selected?.id ?? null}
           searchQuery={query} sortMode={sort} onSortChange={setSort}

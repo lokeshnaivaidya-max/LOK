@@ -23,39 +23,39 @@
   --font-sans: "Lato", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   --font-mono: "Geist Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
 
-  --color-paper-white: #F6F7FA;
-  --color-periwinkle: #DEE3FF;
-  --color-peach: #FCE0CC;
-  --color-midnight: #18213B;
-  --color-cobalt: #304DA8;
-  --color-orange-accent: #E77A48;
-  --color-ink: #171D30;
+  --color-paper-white: #FFFFFF;
+  --color-periwinkle: #EAEAEA;
+  --color-peach: #EAEAEA;
+  --color-midnight: #090909;
+  --color-cobalt: #333333;
+  --color-orange-accent: #909090;
+  --color-ink: #090909;
 }
 
 :root {
-  --lok-paper: #F6F7FA;
+  --lok-paper: #FFFFFF;
   --lok-surface: #FFFFFF;
-  --lok-periwinkle: #DEE3FF;
-  --lok-peach: #FCE0CC;
-  --lok-navy: #18213B;
-  --lok-cobalt: #304DA8;
-  --lok-orange: #E77A48;
-  --lok-ink: #171D30;
-  --lok-muted: #5E657A;
-  --lok-border: rgba(23, 29, 48, 0.1);
+  --lok-periwinkle: #EAEAEA;
+  --lok-peach: #EAEAEA;
+  --lok-navy: #090909;
+  --lok-cobalt: #333333;
+  --lok-orange: #909090;
+  --lok-ink: #090909;
+  --lok-muted: #535353;
+  --lok-border: rgba(0, 0, 0, 0.1);
   color-scheme: light;
 }
 
 .dark {
-  --lok-paper: #060606;
-  --lok-surface: #121214;
-  --lok-periwinkle: #161A26;
-  --lok-peach: #1C1512;
-  --lok-navy: #F4F4F5;
-  --lok-cobalt: #8FA6FF;
-  --lok-orange: #E77A48;
-  --lok-ink: #F4F4F5;
-  --lok-muted: #A1A1AA;
+  --lok-paper: #050505;
+  --lok-surface: #121212;
+  --lok-periwinkle: #1A1A1A;
+  --lok-peach: #202020;
+  --lok-navy: #FFFFFF;
+  --lok-cobalt: #DDDDDD;
+  --lok-orange: #909090;
+  --lok-ink: #FFFFFF;
+  --lok-muted: #BBBBBB;
   --lok-border: rgba(255, 255, 255, 0.14);
   color-scheme: dark;
 }
@@ -122,13 +122,13 @@ html.lok-theme-ready body {
   }
 }
 
-/* Custom thin sketchbook slider with burnt orange thumb */
+/* Neutral slider matching the active interior theme. */
 .lok-range {
   -webkit-appearance: none;
   appearance: none;
   width: 100%;
   height: 2px;
-  background: rgba(23, 29, 48, 0.22);
+  background: rgba(0, 0, 0, 0.22);
   border-radius: 999px;
   outline: none;
 }
@@ -142,9 +142,9 @@ html.lok-theme-ready body {
   width: 16px;
   height: 16px;
   border-radius: 9999px;
-  background: #E77A48;
-  border: 2px solid #FFFFFF;
-  box-shadow: 0 1px 3px rgba(24, 33, 59, 0.25);
+  background: var(--lok-ink);
+  border: 2px solid var(--lok-paper);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25);
   cursor: pointer;
 }
 

@@ -91,14 +91,14 @@ export const OnboardingPage: React.FC<OnboardingPageProps> = ({
   };
 
   return (
-    <div className="lok-access min-h-screen bg-[#DEE3FF] dark:bg-[#131620] text-[#171D30] dark:text-[#F4F4F5] flex flex-col">
+    <div className="lok-access min-h-screen bg-[#EAEAEA] dark:bg-[#171717] text-[#090909] dark:text-[#FFFFFF] flex flex-col">
       <header className="mx-auto flex w-full max-w-6xl items-center justify-between px-6 py-5 lg:px-8">
         <LokBrandLogo size="sm" />
-        <div className="ml-auto mr-5"><ThemeToggle /></div>
+        <div className="ml-auto mr-5"><ThemeToggle monochrome /></div>
         <button
           type="button"
           onClick={onSignOut}
-          className="inline-flex items-center gap-1 text-xs font-medium text-[#5E657A] dark:text-[#A1A1AA] hover:text-[#171D30] dark:hover:text-[#F4F4F5] transition-colors cursor-pointer"
+          className="inline-flex items-center gap-1 text-xs font-medium text-[#535353] dark:text-[#BBBBBB] hover:text-[#090909] dark:hover:text-[#FFFFFF] transition-colors cursor-pointer"
         >
           <span>Sign out</span>
           <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
@@ -143,17 +143,17 @@ export const OnboardingPage: React.FC<OnboardingPageProps> = ({
               className="lg:col-span-6 mx-auto w-full max-w-md space-y-6"
             >
               <div className="space-y-2">
-                <p className="text-[11px] font-medium tracking-[0.16em] uppercase text-[#304DA8] dark:text-[#8FA6FF]">
+                <p className="text-[11px] font-medium tracking-[0.16em] uppercase text-[#333333] dark:text-[#DDDDDD]">
                   FIRST-TIME SETUP
                 </p>
                 <h1 className="font-serif text-4xl sm:text-5xl leading-[0.98]">
                   Create your vault passphrase.
                 </h1>
-                <p className="text-xs text-[#5E657A] dark:text-[#A1A1AA]">
+                <p className="text-xs text-[#535353] dark:text-[#BBBBBB]">
                   {userName}
                   {userEmail ? ` · ${userEmail}` : ''}
                 </p>
-                <p className="text-sm leading-relaxed text-[#5E657A] dark:text-[#A1A1AA]">
+                <p className="text-sm leading-relaxed text-[#535353] dark:text-[#BBBBBB]">
                   Your passphrase unlocks your vault on your devices. We will give you a Personal Recovery Key to save offline. If you forget your passphrase, the key lets you recover your saved items after verifying your identity.
                 </p>
               </div>
@@ -171,11 +171,11 @@ export const OnboardingPage: React.FC<OnboardingPageProps> = ({
                 <div>
                   <label
                     htmlFor="onboard-passphrase"
-                    className="block text-[11px] font-medium text-[#304DA8] dark:text-[#8FA6FF]"
+                    className="block text-[11px] font-medium text-[#333333] dark:text-[#DDDDDD]"
                   >
                     Vault passphrase (minimum 10 characters)
                   </label>
-                  <div className="mt-1 flex items-center gap-3 border-b-2 border-[#304DA8]/65 dark:border-[#8FA6FF]/55 pb-2 focus-within:border-[#18213B] dark:focus-within:border-[#8FA6FF]">
+                  <div className="mt-1 flex items-center gap-3 border-b-2 border-[#333333]/65 dark:border-[#DDDDDD]/55 pb-2 focus-within:border-[#090909] dark:focus-within:border-[#DDDDDD]">
                     <input
                       id="onboard-passphrase"
                       type={showPassphrase ? 'text' : 'password'}
@@ -184,12 +184,12 @@ export const OnboardingPage: React.FC<OnboardingPageProps> = ({
                       value={passphrase}
                       onChange={(e) => setPassphrase(e.target.value)}
                       disabled={stage === 'creating'}
-                      className="w-full bg-transparent font-mono text-base text-[#171D30] dark:text-[#F4F4F5] focus:outline-none"
+                      className="w-full bg-transparent font-mono text-base text-[#090909] dark:text-[#FFFFFF] focus:outline-none"
                     />
                     <button
                       type="button"
                       onClick={() => setShowPassphrase((v) => !v)}
-                      className="shrink-0 text-xs font-medium text-[#304DA8] dark:text-[#8FA6FF] cursor-pointer"
+                      className="shrink-0 text-xs font-medium text-[#333333] dark:text-[#DDDDDD] cursor-pointer"
                     >
                       {showPassphrase ? 'Hide' : 'Show'}
                     </button>
@@ -197,7 +197,7 @@ export const OnboardingPage: React.FC<OnboardingPageProps> = ({
 
                   {passphrase && (
                     <div className="mt-2 space-y-1">
-                      <div className="flex justify-between text-[11px] text-[#5E657A] dark:text-[#A1A1AA]">
+                      <div className="flex justify-between text-[11px] text-[#535353] dark:text-[#BBBBBB]">
                         <span>{strength.label}</span>
                       </div>
                       <div className="grid grid-cols-4 gap-1">
@@ -206,8 +206,8 @@ export const OnboardingPage: React.FC<OnboardingPageProps> = ({
                             key={step}
                             className={`h-0.5 rounded-full ${
                               strength.score >= step
-                                ? 'bg-[#304DA8] dark:bg-[#8FA6FF]'
-                                : 'bg-[#171D30]/15 dark:bg-white/20'
+                                ? 'bg-[#333333] dark:bg-[#DDDDDD]'
+                                : 'bg-[#090909]/15 dark:bg-white/20'
                             }`}
                           />
                         ))}
@@ -219,11 +219,11 @@ export const OnboardingPage: React.FC<OnboardingPageProps> = ({
                 <div>
                   <label
                     htmlFor="onboard-confirm"
-                    className="block text-[11px] font-medium text-[#304DA8] dark:text-[#8FA6FF]"
+                    className="block text-[11px] font-medium text-[#333333] dark:text-[#DDDDDD]"
                   >
                     Confirm vault passphrase
                   </label>
-                  <div className="mt-1 border-b border-[#171D30]/25 dark:border-white/25 pb-2 focus-within:border-[#304DA8] dark:focus-within:border-[#8FA6FF]">
+                  <div className="mt-1 border-b border-[#090909]/25 dark:border-white/25 pb-2 focus-within:border-[#333333] dark:focus-within:border-[#DDDDDD]">
                     <input
                       id="onboard-confirm"
                       type={showPassphrase ? 'text' : 'password'}
@@ -231,17 +231,17 @@ export const OnboardingPage: React.FC<OnboardingPageProps> = ({
                       value={confirmPassphrase}
                       onChange={(e) => setConfirmPassphrase(e.target.value)}
                       disabled={stage === 'creating'}
-                      className="w-full bg-transparent font-mono text-base text-[#171D30] dark:text-[#F4F4F5] focus:outline-none"
+                      className="w-full bg-transparent font-mono text-base text-[#090909] dark:text-[#FFFFFF] focus:outline-none"
                     />
                   </div>
                 </div>
 
-                <label className="flex items-start gap-2.5 text-xs leading-relaxed text-[#5E657A] dark:text-[#A1A1AA] cursor-pointer pt-1">
+                <label className="flex items-start gap-2.5 text-xs leading-relaxed text-[#535353] dark:text-[#BBBBBB] cursor-pointer pt-1">
                   <input
                     type="checkbox"
                     checked={acknowledged}
                     onChange={(e) => setAcknowledged(e.target.checked)}
-                    className="mt-0.5 h-4 w-4 accent-[#304DA8]"
+                    className="mt-0.5 h-4 w-4 accent-[#333333] dark:accent-[#FFFFFF]"
                   />
                   <span>
                     I will save my Recovery Kit outside my vault. If I lose both my passphrase and Recovery Key, LOK cannot decrypt my saved items.
@@ -251,7 +251,7 @@ export const OnboardingPage: React.FC<OnboardingPageProps> = ({
                 <button
                   type="submit"
                   disabled={stage === 'creating'}
-                  className="flex w-full items-center justify-center gap-2 rounded-lg bg-[#18213B] dark:bg-[#F4F4F5] px-5 py-3 text-xs font-medium text-[#F6F7FA] dark:text-[#060606] hover:bg-[#304DA8] dark:hover:bg-[#DEE3FF] transition-colors disabled:opacity-60 cursor-pointer"
+                  className="flex w-full items-center justify-center gap-2 rounded-full bg-[#090909] dark:bg-[#FFFFFF] px-5 py-3 text-xs font-medium text-[#FFFFFF] dark:text-[#050505] hover:bg-[#333333] dark:hover:bg-[#EAEAEA] transition-colors disabled:opacity-60 cursor-pointer"
                 >
                   {stage === 'creating' ? (
                     <>

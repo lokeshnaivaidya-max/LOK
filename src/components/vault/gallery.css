@@ -1,19 +1,19 @@
 .lok-shell,
 .lok-access {
-  --paper: #fff;
-  --ink: #121212;
+  --paper: var(--lok-paper);
+  --ink: var(--lok-ink);
   --soft: #f5f5f5;
   --rule: #dedede;
-  --quiet: #595959;
+  --quiet: var(--lok-muted);
   background: var(--paper);
   color: var(--ink);
 }
 .dark :is(.lok-shell, .lok-access) {
-  --paper: #090909;
-  --ink: #fafafa;
+  --paper: var(--lok-paper);
+  --ink: var(--lok-ink);
   --soft: #1a1a1a;
   --rule: #353535;
-  --quiet: #bbb;
+  --quiet: var(--lok-muted);
 }
 .lok-shell {
   height: 100dvh;
