@@ -138,7 +138,7 @@ export const HELP_QA_ITEMS: readonly HelpQuestionAnswer[] = [
     number: '07',
     question: 'How do I create a LOK account?',
     answer:
-      'Sign in using Google or GitHub on the sign-in page, then set a separate personal Vault Passphrase during setup. LOK uses Google and GitHub sign-in rather than a separate account signup form.',
+      'Sign in using Google or GitHub on the sign-in page, then set a separate personal Vault Passphrase during setup. Google or GitHub authenticates your account; it does not receive your vault passphrase or decrypt your saved items.',
     relatedLinks: [{ label: 'Privacy Policy', to: '/privacy' }],
   },
   {
@@ -154,7 +154,7 @@ export const HELP_QA_ITEMS: readonly HelpQuestionAnswer[] = [
     number: '09',
     question: 'What happens if I forget my vault passphrase?',
     answer:
-      'LOK cannot decrypt your vault or recover a forgotten passphrase for you. Instead, select "Forgot your passphrase?" on the unlock screen: sign in with Google or GitHub, verify a 6-digit email code (plus your authenticator app code if turned on), and enter your Personal Recovery Key to set a new passphrase without losing saved entries. Email codes alone never unlock your vault; if both your passphrase and Personal Recovery Key are lost, only an exported encrypted backup file or starting fresh with a Vault Reset is available.',
+      'LOK cannot decrypt your vault or recover a forgotten passphrase for you. Instead, select "Forgot your passphrase?" on the unlock screen: sign in with Google or GitHub, verify a 6-digit email code (plus your authenticator app code if turned on), and enter your Personal Recovery Key to set a new passphrase without losing saved entries. Email codes alone never unlock your vault; if both your passphrase and Personal Recovery Key are lost, you cannot decrypt those records. A previously exported encrypted backup plus its separate backup passphrase may let you restore its contents. Otherwise, a Vault Reset permanently deletes the existing vault and starts fresh.',
     relatedLinks: [
       { label: 'Disclaimer', to: '/disclaimer' },
       { label: 'Security & privacy', to: '/security' },

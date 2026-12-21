@@ -18,6 +18,7 @@ import {
 import { LokBrandLogo } from '../branding/LokBrandMark';
 import { EditorialFooter } from '../landing/EditorialFooter';
 import { OrangeUnderlineSVG } from '../landing/SketchIllustrations';
+import { SECURITY_WHITEPAPER_URL, PUBLIC_SOURCE_URL } from '../../lib/seo/home';
 import { CookiePreferencesPanel } from '../privacy/CookiePreferences';
 
 export type LegalPageKind =
@@ -44,19 +45,19 @@ const SecuritySections = [
     id: 'device-protection',
     number: '01',
     title: 'Protected on your device first',
-    text: 'Before any login, card detail, or private note leaves your browser, it is locked on your device using your personal vault passphrase. Neither LOK nor anyone else can read your saved entries—only you hold the key to unlock them.',
+    text: 'Your browser encrypts vault records using a random vault key. Your passphrase protects that key. The server receives encrypted records and sync metadata, not your readable vault contents or passphrase.',
   },
   {
     id: 'recovery-key',
     number: '02',
     title: 'Your passphrase and Personal Recovery Kit',
-    text: 'Your personal passphrase protects access to your vault. During setup, you can also create an offline Personal Recovery Kit so you can regain access to your account safely if you ever forget your passphrase—keep your printed or saved kit in a safe place.',
+    text: 'During setup you receive a Personal Recovery Key. Save it outside your vault. If you forget your passphrase, sign in, complete any required two-factor authentication, verify your email code and enter your key to choose a new passphrase without losing saved items. If both secrets are lost, LOK cannot decrypt the existing records; an independently encrypted backup and its backup passphrase may let you restore its contents.',
   },
   {
     id: 'account-isolation',
     number: '03',
     title: 'Account separation and extra sign-in protection',
-    text: 'Your vault is strictly tied to your verified Google or GitHub account so only your signed-in account can access your synced records. For added peace of mind, you can turn on two-factor authentication with an authenticator app and sign out other devices anytime.',
+    text: 'Google or GitHub verifies your account identity, not your vault passphrase. After sign-in, your browser still needs your separate passphrase to decrypt the saved items. Optional authenticator-app MFA protects account access, and Settings lets you revoke other sessions.',
   },
   {
     id: 'offline-helpers',
@@ -65,8 +66,14 @@ const SecuritySections = [
     text: 'Service icons, search, and password imports from other browsers or managers happen directly inside your browser without uploading readable files. When you run an optional exposed password check, your actual passwords are never shared.',
   },
   {
-    id: 'disclosure',
+    id: 'technical-specifications',
     number: '05',
+    title: 'Technical security and source review',
+    text: 'The browser uses AES-256-GCM for vault encryption, PBKDF2-HMAC-SHA256 (600,000 default iterations) for the passphrase-derived wrapping key, and HKDF-SHA256 for recovery-key wrapping. Source code is publicly reviewable under the repository license; LOK has not undergone an independent security audit.',
+  },
+  {
+    id: 'disclosure',
+    number: '06',
     title: 'Report a security concern',
     text: 'If you notice a potential security issue, notify us privately at lokvaultsafe@gmail.com with clear steps to reproduce it. Please do not test against other people’s accounts and never share passwords, verification codes, recovery keys, or passphrases.',
   },
@@ -676,6 +683,12 @@ export const LegalPageView: React.FC<LegalPageViewProps> = ({
                       <p className="sm:pl-7 text-[15px] leading-[1.72] text-[#171D30]/88 dark:text-[#D4D4D8]">
                         {sec.text}
                       </p>
+                      {sec.id === 'technical-specifications' && (
+                        <div className="sm:pl-7 flex flex-wrap gap-4 text-xs text-[#304DA8] dark:text-[#8FA6FF]">
+                          <a className="hover:underline" href={SECURITY_WHITEPAPER_URL}>Read the security whitepaper ↗</a>
+                          <a className="hover:underline" href={PUBLIC_SOURCE_URL}>Review the source code ↗</a>
+                        </div>
+                      )}
                     </div>
                   ))}
                 </section>

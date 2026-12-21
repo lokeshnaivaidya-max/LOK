@@ -1,4 +1,4 @@
-import { HEADLINE, INTRO, STEPS, ANSWERS } from './home';
+import { HEADLINE, INTRO, STEPS, ANSWERS, SECURITY_WHITEPAPER_URL, PUBLIC_SOURCE_URL } from './home';
 import {
   ACCEPTABLE_USE_DOCUMENT,
   COPYRIGHT_DOCUMENT,
@@ -266,9 +266,10 @@ export function renderPublicRouteBodyHtml(route: PublicIndexableRoute): string {
         <div class="over">L.O.K / Getting started</div>
         <h2>Inside your <i>vault.</i></h2>
         <div class="steps">${STEPS.map(([heading, text]) => `<article><h3>${escapeHtml(heading)}</h3><p>${escapeHtml(text)}</p></article>`).join('')}</div>
+        <a href="/help#vault-preview" class="textlink">Try the vault preview ↗</a>
         <div class="answers">
-          <div><div class="over">Security &amp; recovery</div><h2>What stays <i>private?</i></h2><a href="/security">Explore security ↗</a></div>
-          <div>${ANSWERS.map(([question, answer], index) => `<details${index === 0 ? ' open' : ''}><summary>${escapeHtml(question)}</summary><p>${escapeHtml(answer)}</p></details>`).join('')}</div>
+          <div><div class="over">Security &amp; recovery</div><h2>What stays <i>private?</i></h2><a href="/security">Explore security ↗</a><p><a href="${SECURITY_WHITEPAPER_URL}">Read the security whitepaper ↗</a></p><p><a href="${PUBLIC_SOURCE_URL}">Review the source code ↗</a></p></div>
+          <div>${ANSWERS.map(([question, answer]) => `<details open><summary>${escapeHtml(question)}</summary><p>${escapeHtml(answer)}</p></details>`).join('')}</div>
         </div>
       </section>
     </main>
@@ -285,11 +286,12 @@ export function renderPublicRouteBodyHtml(route: PublicIndexableRoute): string {
         <p style="font-size:0.75rem;letter-spacing:0.12em;text-transform:uppercase;color:var(--lok-cobalt,#304DA8);">SECURITY &amp; PRIVACY</p>
         <h1>Your privacy comes first.</h1>
         <p>Your passwords and private information are protected on your device before they are synchronized. Your vault stays under your control.</p>
-        <section><h2>01. Protected on your device first</h2><p>Before any login, card detail, or private note leaves your browser, it is locked on your device using your personal vault passphrase. Neither LOK nor anyone else can read your saved entries—only you hold the key to unlock them.</p></section>
-        <section><h2>02. Your passphrase and Personal Recovery Kit</h2><p>Your personal passphrase protects access to your vault. During setup, you can also create an offline Personal Recovery Kit so you can regain access to your account safely if you ever forget your passphrase—keep your printed or saved kit in a safe place.</p></section>
-        <section><h2>03. Account separation and extra sign-in protection</h2><p>Your vault is strictly tied to your verified Google or GitHub account so only your signed-in account can access your synced records. For added peace of mind, you can turn on two-factor authentication with an authenticator app and sign out other devices anytime.</p></section>
+        <section><h2>01. Protected on your device first</h2><p>Your browser encrypts vault records using a random vault key. Your passphrase protects that key. The server receives encrypted records and sync metadata, not your readable vault contents or passphrase.</p></section>
+        <section><h2>02. Your passphrase and Personal Recovery Kit</h2><p>During setup you receive a Personal Recovery Key. Save it outside your vault. If you forget your passphrase, sign in, complete any required two-factor authentication, verify your email code and enter your key to choose a new passphrase without losing saved items. If both secrets are lost, LOK cannot decrypt the existing records; an independently encrypted backup and its backup passphrase may let you restore its contents.</p></section>
+        <section><h2>03. Account separation and extra sign-in protection</h2><p>Google or GitHub verifies your account identity, not your vault passphrase. After sign-in, your browser still needs your separate passphrase to decrypt the saved items. Optional authenticator-app MFA protects account access, and Settings lets you revoke other sessions.</p></section>
         <section><h2>04. Private imports and exposed password checks</h2><p>Service icons, search, and password imports from other browsers or managers happen directly inside your browser without uploading readable files. When you run an optional exposed password check, your actual passwords are never shared.</p></section>
-        <section><h2>05. Report a security concern</h2><p>If you notice a potential security issue, notify us privately at <a href="mailto:${OFFICIAL_EMAIL}" style="color:var(--lok-cobalt,#304DA8);">${OFFICIAL_EMAIL}</a> with clear steps to reproduce it. Please do not test against other people's accounts and never share passwords, verification codes, recovery keys, or passphrases.</p></section>
+        <section><h2>05. Technical security and source review</h2><p>AES-256-GCM for encryption, PBKDF2-HMAC-SHA256 (600,000 default iterations) for passphrase key derivation, and HKDF-SHA256 for recovery. LOK has not undergone an independent security audit.</p><p><a href="${SECURITY_WHITEPAPER_URL}">Read the security whitepaper ↗</a> · <a href="${PUBLIC_SOURCE_URL}">Review the source code ↗</a></p></section>
+        <section><h2>06. Report a security concern</h2><p>If you notice a potential security issue, notify us privately at <a href="mailto:${OFFICIAL_EMAIL}" style="color:var(--lok-cobalt,#304DA8);">${OFFICIAL_EMAIL}</a> with clear steps to reproduce it. Please do not test against other people's accounts and never share passwords, verification codes, recovery keys, or passphrases.</p></section>
       </article>
     </main>
     ${renderSharedPublicFooterHtml()}
@@ -313,6 +315,7 @@ export function renderPublicRouteBodyHtml(route: PublicIndexableRoute): string {
         <h1>Clear answers on how L.O.K works.</h1>
         <p>Clear answers covering how LOK protects your data on your device, Google and GitHub sign-in, syncing across devices, encrypted backups, and passphrase recovery limits for LOK — Lock. Organize. Keep.</p>
         ${qaHtml}
+        <section id="vault-preview"><h2>Try the vault preview.</h2><p>Search fictional sample logins and reveal or copy a sample password when the interactive page loads. No real credentials are used or saved.</p></section>
       </article>
     </main>
     ${renderSharedPublicFooterHtml()}

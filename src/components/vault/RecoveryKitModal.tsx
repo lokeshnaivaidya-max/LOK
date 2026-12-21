@@ -99,9 +99,7 @@ export const RecoveryKitSheet: React.FC<RecoveryKitSheetProps> = ({
           Save your Personal Recovery Key.
         </h2>
         <p className="text-xs leading-relaxed text-[#5E657A] dark:text-[#A1A1AA]">
-          Shown once right now—never stored on LOK servers or browser storage. If you forget your
-          vault passphrase, this key lets you recover your existing vault on your device without
-          losing your saved items.
+          Shown now; the app does not store the readable key on LOK servers or in browser storage. If you forget your vault passphrase, sign in, verify your identity and enter this key to recover your saved items.
         </p>
       </div>
 
@@ -156,9 +154,7 @@ export const RecoveryKitSheet: React.FC<RecoveryKitSheetProps> = ({
       </div>
 
       <div className="rounded-lg bg-[#FCE0CC]/70 dark:bg-[#231814] border border-[#E77A48]/25 dark:border-[#E77A48]/35 px-4 py-3 text-xs leading-relaxed text-[#171D30] dark:text-[#F4F4F5]">
-        Store your downloaded Recovery Kit offline (such as a physical printout or encrypted USB
-        drive). Anyone with both your Google/GitHub sign-in and this key can reset your vault
-        passphrase.
+        Save this kit outside your vault, for example as a private printout or on an encrypted USB drive. The downloaded file contains your readable key; never share or upload it. If you lose both your passphrase and your Recovery Key, LOK cannot decrypt your vault.
       </div>
 
       <label className="flex items-start gap-2.5 text-xs leading-relaxed text-[#5E657A] dark:text-[#A1A1AA] cursor-pointer">

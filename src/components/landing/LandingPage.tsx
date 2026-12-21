@@ -1,4 +1,4 @@
-import { HEADLINE, INTRO, STEPS, ANSWERS } from '../../lib/seo/home';
+import { HEADLINE, INTRO, STEPS, ANSWERS, SECURITY_WHITEPAPER_URL, PUBLIC_SOURCE_URL } from '../../lib/seo/home';
 import React, { useEffect, useRef, useState } from 'react';
 import { LokBrandLogo, PUBLIC_SHOWCASE_BRANDS, PublicBrandMark } from '../branding/LokBrandMark';
 import { ThemeToggle } from '../ThemeToggle';
@@ -168,6 +168,7 @@ export function LandingPage({
             </article>
           ))}
         </div>
+        <a href="/help#vault-preview" className="textlink">Try the vault preview ↗</a>
         <div className="answers">
           <div>
             <div className="over">Security & recovery</div>
@@ -175,10 +176,12 @@ export function LandingPage({
               What stays <i>private?</i>
             </h2>
             {link('/security', 'Explore security ↗', 'textlink')}
+            <p><a className="textlink" href={SECURITY_WHITEPAPER_URL}>Read the security whitepaper ↗</a></p>
+            <p><a className="textlink" href={PUBLIC_SOURCE_URL}>Review the source code ↗</a></p>
           </div>
           <div>
-            {ANSWERS.map(([q, a], i) => (
-              <details key={q} open={i === 0}>
+            {ANSWERS.map(([q, a]) => (
+              <details key={q} open>
                 <summary>{q}</summary>
                 <p>{a}</p>
               </details>

@@ -18,14 +18,21 @@ export const STEPS = [
 export const ANSWERS = [
   [
     'What gets synced?',
-    'Your browser encrypts vault entries before uploading them. When you unlock the vault, your device decrypts those entries locally.',
+    'Your browser encrypts passwords, notes and other vault entries before uploading them. Only the encrypted entries and information needed to sync them are stored on our servers.',
   ],
   [
     'What if I forget my passphrase?',
-    'Save your Personal Recovery Key somewhere safe outside your vault during setup. To recover access, verify your email and use that key. An email code alone cannot unlock your vault.',
+    'Sign in with your usual account, complete two-factor authentication if enabled, choose "Forgot your passphrase?", verify the email code and enter your Personal Recovery Key to set a new passphrase without losing saved items. An email code alone cannot unlock the vault. If you lose both the passphrase and recovery key, LOK cannot recover your encrypted records; a separately encrypted backup and its backup passphrase may let you restore them.',
   ],
   [
     'What if I lose a device?',
-    'From a device you trust, review your active sessions and revoke the lost device’s session. Change any passwords you think may have been exposed.',
+    'Sign in with the same Google or GitHub account on another trusted device, complete two-factor authentication if enabled, and enter your vault passphrase. Use Sign out other sessions in Settings to revoke access from the missing device. If it was unlocked, change any credentials that may have been exposed.',
+  ],
+  [
+    'Can Google or GitHub unlock my vault?',
+    'No. Google or GitHub verifies your account identity. A separate vault passphrase unlocks your encrypted saved items locally; signing in alone does not decrypt them.',
   ],
 ] as const;
+
+export const SECURITY_WHITEPAPER_URL = 'https://github.com/lokeshnaivaidya-max/LOK/blob/main/docs/SECURITY_WHITEPAPER.md';
+export const PUBLIC_SOURCE_URL = 'https://github.com/lokeshnaivaidya-max/LOK';

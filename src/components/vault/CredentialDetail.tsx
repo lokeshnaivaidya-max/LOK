@@ -33,7 +33,8 @@ interface CredentialDetailProps {
   onRestoreFromTrash: (itemId: string) => void;
   onPermanentDelete: (itemId: string) => void;
   onDeleteHistoryEntry?: (itemId: string, entryId: string) => void;
-  onCopyField: (value: string, label: string) => void;
+  onCopyField: (value: string, label: string) => void | boolean | Promise<void | boolean>;
+  readOnly?: boolean;
   onBackMobile?: () => void;
 }
 
@@ -50,6 +51,7 @@ export const CredentialDetail: React.FC<CredentialDetailProps> = ({
   onPermanentDelete,
   onDeleteHistoryEntry,
   onCopyField,
+  readOnly = false,
   onBackMobile,
 }) => {
   const [revealedKeys, setRevealedKeys] = useState<Record<string, boolean>>({});
@@ -103,8 +105,8 @@ export const CredentialDetail: React.FC<CredentialDetailProps> = ({
     setRevealedKeys((prev) => ({ ...prev, [key]: !prev[key] }));
   };
 
-  const handleCopy = (key: string, value: string, label: string) => {
-    onCopyField(value, label);
+  const handleCopy = async (key: string, value: string, label: string) => {
+    if ((await onCopyField(value, label)) === false) return;
     setCopiedKey(key);
     window.setTimeout(() => {
       setCopiedKey((current) => (current === key ? null : current));
@@ -215,7 +217,7 @@ export const CredentialDetail: React.FC<CredentialDetailProps> = ({
           </div>
 
           <div className="relative flex items-center gap-2 shrink-0">
-            {!item.trashedAt ? (
+            {readOnly ? null : !item.trashedAt ? (
               <>
                 <button
                   type="button"
@@ -393,7 +395,7 @@ export const CredentialDetail: React.FC<CredentialDetailProps> = ({
             </div>
           )}
 
-          {collections.length > 0 && (
+          {!readOnly && collections.length > 0 && (
             <div className="flex items-center justify-between gap-4 border-b border-[#171D30]/10 dark:border-white/12 py-4">
               <label
                 htmlFor="detail-collection-select"

@@ -1,4 +1,6 @@
-import React from 'react';
+import React, { useEffect } from 'react';
+import { VaultPreview } from './VaultPreview';
+import { SECURITY_WHITEPAPER_URL, PUBLIC_SOURCE_URL } from '../../lib/seo/home';
 import { motion, useReducedMotion } from 'motion/react';
 import { ArrowLeft, ArrowUpRight, Mail } from 'lucide-react';
 import { HELP_QA_ITEMS, OFFICIAL_EMAIL } from '../../lib/seo/seoMetadata';
@@ -18,6 +20,11 @@ export const HelpPage: React.FC<HelpPageProps> = ({
   onOpenCookiePreferences,
 }) => {
   const reduce = useReducedMotion();
+  useEffect(() => {
+    if (window.location.hash === '#vault-preview') {
+      document.getElementById('vault-preview')?.scrollIntoView();
+    }
+  }, []);
 
   const handleLink = (e: React.MouseEvent<HTMLAnchorElement>, to: string) => {
     if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
@@ -173,6 +180,8 @@ export const HelpPage: React.FC<HelpPageProps> = ({
 
                 <div className="border-t border-[#171D30]/10 dark:border-white/12 pt-4 space-y-1.5 text-xs text-[#5E657A] dark:text-[#A1A1AA]">
                   <div>Documentation &amp; policies</div>
+                  <a href={SECURITY_WHITEPAPER_URL} className="hover:underline">Technical security whitepaper ↗</a>
+                  <a href={PUBLIC_SOURCE_URL} className="hover:underline">Public source code ↗</a>
                   <div className="flex flex-col items-start gap-1 text-[#304DA8] dark:text-[#8FA6FF]">
                     <a
                       href="/security"
@@ -215,6 +224,7 @@ export const HelpPage: React.FC<HelpPageProps> = ({
             </aside>
           </div>
         </motion.article>
+        <VaultPreview />
         </main>
       </div>
 

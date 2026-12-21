@@ -17,6 +17,7 @@ interface CredentialListProps {
   onSelect: (item: VaultItem) => void;
   onAddNew: () => void;
   isTrash?: boolean;
+  readOnly?: boolean;
   section: SidebarSection;
   collections: CustomCollection[];
   navigate: (section: SidebarSection) => void;
@@ -35,6 +36,7 @@ export const CredentialList: React.FC<CredentialListProps> = ({
   onSelect,
   onAddNew,
   isTrash = false,
+  readOnly = false,
   section,
   collections,
   navigate,
@@ -59,7 +61,7 @@ export const CredentialList: React.FC<CredentialListProps> = ({
     <section className="lok-gallery" aria-label={title}>
       <div className="lok-row">
         <h1>{section === 'all' || section === 'overview' ? 'Your vault' : title}</h1>
-        {!isTrash && (
+        {!isTrash && !readOnly && (
           <button className="lok-new" onClick={onAddNew}>
             <Plus size={17} />
             Add login
@@ -131,7 +133,7 @@ export const CredentialList: React.FC<CredentialListProps> = ({
                     />
                   </span>
                 </button>
-                {!isTrash && (
+                {!isTrash && !readOnly && (
                   <button
                     type="button"
                     aria-label={`Favorite ${item.title}`}
@@ -147,7 +149,7 @@ export const CredentialList: React.FC<CredentialListProps> = ({
             </div>
           );
         })}
-        {!isTrash && !searchQuery && section === 'all' && (
+        {!isTrash && !readOnly && !searchQuery && section === 'all' && (
           <button className="lok-empty" onClick={onAddNew}>
             <Plus size={18} /> Add login
           </button>

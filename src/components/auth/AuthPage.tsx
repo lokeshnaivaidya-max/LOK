@@ -133,7 +133,7 @@ export const AuthPage: React.FC<AuthPageProps> = ({ onNavigate }) => {
                 Welcome to L.O.K.
               </h1>
               <p className="text-sm text-[#5E657A] dark:text-[#A1A1AA]">
-                Sign in to open your personal vault.
+                Sign in to access your account. Your separate vault passphrase unlocks your encrypted items on this device; Google and GitHub cannot decrypt your vault.
               </p>
             </div>
 

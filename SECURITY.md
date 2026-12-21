@@ -1,5 +1,7 @@
 # Security Architecture & Threat Model — LOK
 
+See the [technical security whitepaper](docs/SECURITY_WHITEPAPER.md) for concrete parameters, recovery behavior, source availability and limitations.
+
 ## Cryptographic Design
 
 1. **Key Hierarchy**:

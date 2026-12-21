@@ -154,8 +154,7 @@ export const OnboardingPage: React.FC<OnboardingPageProps> = ({
                   {userEmail ? ` · ${userEmail}` : ''}
                 </p>
                 <p className="text-sm leading-relaxed text-[#5E657A] dark:text-[#A1A1AA]">
-                  Your personal passphrase protects access to your vault on this device, and you
-                  will get a Personal Recovery Key kept strictly with you.
+                  Your passphrase unlocks your vault on your devices. We will give you a Personal Recovery Key to save offline. If you forget your passphrase, the key lets you recover your saved items after verifying your identity.
                 </p>
               </div>
 
@@ -245,8 +244,7 @@ export const OnboardingPage: React.FC<OnboardingPageProps> = ({
                     className="mt-0.5 h-4 w-4 accent-[#304DA8]"
                   />
                   <span>
-                    I understand LOK never stores my vault passphrase or Personal Recovery Key, and I
-                    will keep my Recovery Kit safe offline.
+                    I will save my Recovery Kit outside my vault. If I lose both my passphrase and Recovery Key, LOK cannot decrypt my saved items.
                   </span>
                 </label>
 
