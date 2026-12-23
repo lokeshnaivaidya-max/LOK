@@ -29,6 +29,7 @@ import {
   saveSafeNavigationState,
 } from './lib/security/sessionLifecycle';
 import { useRouter } from './hooks/useRouter';
+import { LokBrandLogo } from './components/branding/LokBrandMark';
 import { LandingPage } from './components/landing/LandingPage';
 import { LokErrorBoundary } from './components/errors/LokErrorBoundary';
 import { SeoHeadSync } from './components/seo/SeoHeadSync';
@@ -110,6 +111,17 @@ function loadSyncRuntime() {
   return syncRuntimePromise;
 }
 
+function VaultBootScreen({ message }: { message: string }) {
+  return <div className="min-h-screen grid place-items-center bg-white dark:bg-[#050505] text-[#090909] dark:text-white" role="status" aria-live="polite">
+    <div className="flex flex-col items-center gap-5 px-6">
+      <LokBrandLogo size="lg" />
+      <span className="font-serif text-3xl">L.O.K</span>
+      <div className="h-px w-32 bg-current/15 overflow-hidden"><div className="h-full w-1/2 bg-current motion-safe:animate-pulse mx-auto" /></div>
+      <p className="text-sm opacity-70">{message}…</p>
+    </div>
+  </div>;
+}
+
 function LokApplicationShell({
   onOpenShortcuts,
 }: {
@@ -137,6 +149,11 @@ function LokApplicationShell({
       : String(Math.random())
   );
 
+  useEffect(() => {
+    if (pathname === '/vault' || pathname === '/settings') {
+      void import('./components/vault/VaultUnlockPage').catch(() => {});
+    }
+  }, [pathname]);
   const [session, setSession] = useState<Session | null>(null);
   const [authReady, setAuthReady] = useState<boolean>(() => !shouldInitAuth);
   const [vaultConfig, setVaultConfig] = useState<VaultConfigRecord | null>(null);
@@ -150,6 +167,7 @@ function LokApplicationShell({
   const [sessions, setSessions] = useState<UserSessionRecord[]>([]);
   const [currentSessionKeyHash, setCurrentSessionKeyHash] = useState('');
   const [securityEvents, setSecurityEvents] = useState<SecurityEventRecord[]>([]);
+  const activityRequest = useRef(0);
 
   const [isOffline, setIsOffline] = useState<boolean>(() =>
     typeof navigator !== 'undefined' ? !navigator.onLine : false
@@ -357,6 +375,7 @@ function LokApplicationShell({
           {
             maybeDispatchBrowserNotification,
             registerOrTouchCurrentSession,
+            prepareSessionRegistration,
           },
         ],
       ] = await Promise.all([loadClientRuntime(), loadSyncRuntime()]);
@@ -369,6 +388,8 @@ function LokApplicationShell({
       }
 
       try {
+        // Start read-only session checks alongside MFA; writes wait for assurance.
+        const preflight = prepareSessionRegistration(activeSession).then(value => ({ value }), error => ({ error }));
         const [{ data: aalData, error: aalError }, { data: factorData, error: factorError }] = await Promise.all([
           supabase.auth.mfa.getAuthenticatorAssuranceLevel(),
           supabase.auth.mfa.listFactors(),
@@ -389,7 +410,10 @@ function LokApplicationShell({
         setMfaRequired(needsAal2);
         if (needsAal2) { setMfaChecked(true); return false; }
 
-        const regResult = await registerOrTouchCurrentSession(activeSession);
+        const prepared = await preflight;
+        if (sessionRef.current?.user.id !== activeSession.user.id) return false;
+        if ('error' in prepared) throw prepared.error;
+        const regResult = await registerOrTouchCurrentSession(activeSession, prepared.value);
         if (sessionRef.current?.user.id !== activeSession.user.id) return false;
         setCurrentSessionKeyHash(regResult.sessionKeyHash);
         setMfaChecked(true);
@@ -399,6 +423,7 @@ function LokApplicationShell({
         lastRevocationCheckAtRef.current = Date.now();
 
         // Session history is secondary to vault startup. Keep MFA and revocation checks awaited.
+        const activityVersion = ++activityRequest.current;
         void Promise.all([
           fetchUserSessions(activeSession.user.id, regResult.sessionKeyHash),
           fetchSecurityEvents(activeSession.user.id),
@@ -406,7 +431,7 @@ function LokApplicationShell({
           if (sessionRef.current?.user.id !== activeSession.user.id ||
               currentSessionKeyHashRef.current !== regResult.sessionKeyHash) return;
           setSessions(sessList);
-          setSecurityEvents(eventList);
+          if (activityVersion === activityRequest.current) setSecurityEvents(eventList);
         }).catch(() => {
           // History can refresh on the next sync.
         });
@@ -870,7 +895,7 @@ function LokApplicationShell({
     }
 
     if (pathname === '/auth') {
-      if (!authReady) return <div className="min-h-screen flex items-center justify-center text-sm" role="status">Restoring your session…</div>;
+      if (!authReady) return <VaultBootScreen message="Restoring your session" />;
       if (session) {
         if (!mfaChecked && configError) return <ErrorView variant="sync_failure" isAuthenticated onNavigate={navigate} onRetry={async () => {
           setConfigError(false);
@@ -878,9 +903,7 @@ function LokApplicationShell({
         }} />;
         if (!mfaChecked || (!mfaRequired && !configLoaded)) {
           return (
-            <div className="min-h-screen bg-[#EAEAEA] dark:bg-[#171717] flex items-center justify-center text-xs text-[#535353] dark:text-[#BBBBBB]">
-              Checking security session...
-            </div>
+            <VaultBootScreen message="Checking security session" />
           );
         }
         if (mfaRequired) {
@@ -944,13 +967,13 @@ function LokApplicationShell({
     }
 
     if (pathname === '/onboarding') {
-      if (!authReady) return null;
+      if (!authReady) return <VaultBootScreen message="Restoring your session" />;
       if (!session) return <AuthPage onNavigate={navigate} />;
       if (!mfaChecked && configError) return <ErrorView variant="sync_failure" isAuthenticated onNavigate={navigate} onRetry={async () => {
         setConfigError(false);
         if (await refreshSecurityAndMfa(session)) await loadConfigAndPrefs(session.user.id);
       }} />;
-      if (!mfaChecked) return <div className="min-h-screen flex items-center justify-center text-sm" role="status">Verifying your session…</div>;
+      if (!mfaChecked) return <VaultBootScreen message="Verifying your session" />;
       if (mfaRequired) {
         return (
           <MfaChallengePage
@@ -983,9 +1006,7 @@ function LokApplicationShell({
     if (pathname === '/vault' || pathname === '/settings') {
       if (!authReady) {
         return (
-          <div className="min-h-screen bg-[#FFFFFF] dark:bg-[#050505] flex items-center justify-center text-xs text-[#535353] dark:text-[#BBBBBB]">
-            Checking session...
-          </div>
+          <VaultBootScreen message="Checking session" />
         );
       }
       if (!session) {
@@ -998,9 +1019,7 @@ function LokApplicationShell({
       }} />;
       if (!mfaChecked) {
         return (
-          <div className="min-h-screen bg-[#EAEAEA] dark:bg-[#171717] flex items-center justify-center text-xs text-[#535353] dark:text-[#BBBBBB]">
-            Verifying your session...
-          </div>
+          <VaultBootScreen message="Verifying your session" />
         );
       }
       if (mfaRequired) {
@@ -1018,9 +1037,7 @@ function LokApplicationShell({
       }
       if (!configLoaded) {
         return (
-          <div className="min-h-screen bg-[#EAEAEA] dark:bg-[#171717] flex items-center justify-center text-xs text-[#535353] dark:text-[#BBBBBB]">
-            Preparing your vault...
-          </div>
+          <VaultBootScreen message="Preparing your vault" />
         );
       }
       if (configError) {
@@ -1096,6 +1113,22 @@ function LokApplicationShell({
             currentSessionKeyHash={currentSessionKeyHash}
             securityEvents={securityEvents}
             mfaFactors={mfaFactors}
+            onMarkSecurityEventsRead={async () => {
+              ++activityRequest.current;
+              const [{ markSecurityEventsRead, fetchSecurityEvents }] = await loadSyncRuntime();
+              const ids = securityEvents.filter(event => !event.readAt).map(event => event.id);
+              if (!ids.length) return;
+              await markSecurityEventsRead();
+              if (sessionRef.current?.user.id !== session.user.id) return;
+              ++activityRequest.current;
+              const now = new Date().toISOString();
+              setSecurityEvents(prev => prev.map(event => ids.includes(event.id) ? { ...event, readAt: event.readAt || now } : event));
+              const version = activityRequest.current;
+              // Do not re-run MFA or session registration to refresh activity.
+              void fetchSecurityEvents(session.user.id).then(events => {
+                if (version === activityRequest.current && sessionRef.current?.user.id === session.user.id) setSecurityEvents(events);
+              }).catch(() => {});
+            }}
             onRefreshSecurityState={async () => {
               await refreshSecurityAndMfa(session);
             }}
@@ -1168,7 +1201,7 @@ function LokApplicationShell({
           exit={reduceMotion ? undefined : { opacity: 0.96 }}
           transition={{ duration: 0.14, ease: 'easeOut' }}
         >
-          <Suspense fallback={null}>{renderRouteContent()}</Suspense>
+          <Suspense fallback={isPrivateOrAuthRoute ? <VaultBootScreen message="Opening L.O.K" /> : null}>{renderRouteContent()}</Suspense>
         </motion.div>
       </AnimatePresence>
 

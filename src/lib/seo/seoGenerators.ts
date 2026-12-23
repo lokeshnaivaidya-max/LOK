@@ -152,7 +152,7 @@ export function generateLlmsTxt(): string {
     '- Vault Protection: Your passphrase unlocks your vault. Keep your Personal Recovery Key offline. Every entry and saved password history is encrypted on your device before cloud sync.',
     '- Cloud Storage & Access Control: Encrypted vault entries and basic account details (active devices, security alerts, and timestamps) are stored privately under account-scoped access controls.',
     '- Implemented Features: 11 built-in categories + custom collections, instant local search (`Cmd/Ctrl+K`), strong password and passphrase generator, saved password history, Password Health Check with opt-in data breach checking, browser and password manager import, active device session management, permanent account deletion, and encrypted backup export/import.',
-    '- Recovery & Security Boundaries: LOK never transmits your vault passphrase or stores unencrypted recovery keys on our servers. An email verification code alone cannot unlock your vault without your offline Personal Recovery Key.',
+    '- Recovery & Security Boundaries: LOK never transmits your vault passphrase or stores unencrypted recovery keys on our servers. An email verification code alone cannot unlock your vault without your recovery key (obtained through an enrolled compatible device or offline backup).',
     '',
     '## Inside your vault',
     ...STEPS.map(([heading, text]) => `- **${heading}** ${text}`),
@@ -253,19 +253,18 @@ export function renderPublicRouteBodyHtml(route: PublicIndexableRoute): string {
   <div class="lok-story">
     <div class="landing-nav"><header>
       <a href="/"><img src="/brand/logo-ui.png" alt="L.O.K home" width="44" height="44" style="border-radius:8px;background:white"></a>
-      <nav class="story-actions"><a href="#guide">How it works</a><a href="/help">Help</a><a class="screenplay" href="/auth">Sign in ↗</a></nav>
+      <nav class="story-actions"><a href="#guide">How it works</a><a href="/help">Help</a><a class="screenplay" href="/vault"><span class="lok-entry-new">Sign in ↗</span><span class="lok-entry-returning">Open vault ↗</span></a></nav>
     </header></div>
     <main>
       <section style="min-height:100svh;display:grid;align-content:center;justify-items:center;text-align:center;padding:5rem 1rem">
         <div class="over">L.O.K　 /　 Password manager</div>
         <h1 style="font:600 min(9vw,11.8svh)/1.03 Cinzel,serif;letter-spacing:-.025em;margin:23px 0 38px">${escapeHtml(HEADLINE[0])} <br><span style="font-weight:400">${escapeHtml(HEADLINE[1])}</span></h1>
         <p style="max-width:52ch;font-size:clamp(15px,1.3vw,20px)">${escapeHtml(INTRO)}</p>
-        <div class="intro-actions"><a class="screenplay" href="/auth">Get started ↗</a><a href="#guide">Explore features ↓</a></div>
+        <div class="intro-actions"><a class="screenplay" href="/vault"><span class="lok-entry-new">Get started ↗</span><span class="lok-entry-returning">Open vault ↗</span></a><a href="#guide">Explore features ↓</a></div>
       </section>
       <section class="guide" id="guide">
-        <div class="over">L.O.K / Getting started</div>
         <h2>Inside your <i>vault.</i></h2>
-        <div class="steps">${STEPS.map(([heading, text]) => `<article><h3>${escapeHtml(heading)}</h3><p>${escapeHtml(text)}</p></article>`).join('')}</div>
+        <div class="steps">${STEPS.map(([heading, text]) => `<article><div class="step-content" style="grid-column:1/-1"><h3>${escapeHtml(heading)}</h3><p>${escapeHtml(text)}</p></div></article>`).join('')}</div>
         <a href="/help#vault-preview" class="textlink">Try the vault preview ↗</a>
         <div class="answers">
           <div><div class="over">Security &amp; recovery</div><h2>What stays <i>private?</i></h2><a href="/security">Explore security ↗</a><p><a href="${SECURITY_WHITEPAPER_URL}">Read the security whitepaper ↗</a></p><p><a href="${PUBLIC_SOURCE_URL}">Review the source code ↗</a></p></div>
@@ -287,7 +286,7 @@ export function renderPublicRouteBodyHtml(route: PublicIndexableRoute): string {
         <h1>Your privacy comes first.</h1>
         <p>Your passwords and private information are protected on your device before they are synchronized. Your vault stays under your control.</p>
         <section><h2>01. Protected on your device first</h2><p>Your browser encrypts vault records using a random vault key. Your passphrase protects that key. The server receives encrypted records and sync metadata, not your readable vault contents or passphrase.</p></section>
-        <section><h2>02. Your passphrase and Personal Recovery Kit</h2><p>During setup you receive a Personal Recovery Key. Save it outside your vault. If you forget your passphrase, sign in, complete any required two-factor authentication, verify your email code and enter your key to choose a new passphrase without losing saved items. If both secrets are lost, LOK cannot decrypt the existing records; an independently encrypted backup and its backup passphrase may let you restore its contents.</p></section>
+        <section><h2>02. Your passphrase and Personal Recovery Kit</h2><p>During setup you can enroll a compatible device passkey or save an offline Personal Recovery Key. If you forget your passphrase, sign in, complete any required two-factor authentication, verify your email code and use your enrolled device or offline backup to choose a new passphrase without losing saved items. Device recovery requires the original browser data. If all recovery methods and your passphrase are lost, LOK cannot decrypt the existing records; an independently encrypted backup and its backup passphrase may let you restore its contents.</p></section>
         <section><h2>03. Account separation and extra sign-in protection</h2><p>Google or GitHub verifies your account identity, not your vault passphrase. After sign-in, your browser still needs your separate passphrase to decrypt the saved items. Optional authenticator-app MFA protects account access, and Settings lets you revoke other sessions.</p></section>
         <section><h2>04. Private imports and exposed password checks</h2><p>Service icons, search, and password imports from other browsers or managers happen directly inside your browser without uploading readable files. When you run an optional exposed password check, your actual passwords are never shared.</p></section>
         <section><h2>05. Technical security and source review</h2><p>AES-256-GCM for encryption, PBKDF2-HMAC-SHA256 (600,000 default iterations) for passphrase key derivation, and HKDF-SHA256 for recovery. LOK has not undergone an independent security audit.</p><p><a href="${SECURITY_WHITEPAPER_URL}">Read the security whitepaper ↗</a> · <a href="${PUBLIC_SOURCE_URL}">Review the source code ↗</a></p></section>

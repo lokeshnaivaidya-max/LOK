@@ -268,7 +268,7 @@ export async function fetchSecurityEvents(
     .order('created_at', { ascending: false })
     .limit(limit);
 
-  if (error || !data) return [];
+  if (error || !data) throw new Error('Unable to load security activity.');
   return data.map((row) => ({
     id: row.id,
     userId: row.user_id,
@@ -282,9 +282,10 @@ export async function fetchSecurityEvents(
 
 export async function markSecurityEventsRead(eventIds?: string[]): Promise<void> {
   const supabase = requireClient();
-  await supabase.rpc('mark_security_events_read', {
+  const { error } = await supabase.rpc('mark_security_events_read', {
     p_event_ids: eventIds ?? null,
   });
+  if (error) throw new Error('Could not mark activity as read. Please retry.');
 }
 
 export async function fetchUserSessions(

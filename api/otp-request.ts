@@ -24,7 +24,7 @@ const otpRequestSchema = z.object({
 });
 
 const PURPOSE_LABELS: Record<z.infer<typeof otpRequestSchema>['purpose'], string> = {
-  vault_recovery: 'Authorize vault passphrase recovery (requires your Personal Recovery Key)',
+  vault_recovery: 'Authorize vault passphrase recovery (requires enrolled device recovery or your offline recovery key)',
   recovery_key_manage: 'Authorize Personal Recovery Key update',
   mfa_manage: 'Authorize two-factor authentication management',
   account_delete: 'Authorize permanent LOK account deletion',

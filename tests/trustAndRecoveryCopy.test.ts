@@ -9,7 +9,7 @@ test('recovery and account-access explanations are visible by default and remain
   assert.equal((html.match(/<details open>/g) ?? []).length, ANSWERS.length);
   assert.equal(STEPS.length, 3);
   assert.match(html, /email code alone cannot unlock the vault/i);
-  assert.match(html, /lose both the passphrase and recovery key/i);
+  assert.match(html, /lose your passphrase and all recovery options/i);
   assert.match(html, /signing in alone does not decrypt them/i);
   assert.ok(html.includes(SECURITY_WHITEPAPER_URL));
   assert.ok(html.includes(PUBLIC_SOURCE_URL));

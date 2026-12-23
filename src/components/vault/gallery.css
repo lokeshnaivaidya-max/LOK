@@ -442,3 +442,26 @@
   .lok-recovery-guide { order: 2; padding: 22px; gap: 12px; }
   .lok-recovery-form { order: 1; }
 }
+
+/* Compact, centered access experience without the oversized split-screen artwork. */
+.lok-access .lok-centered-access {
+  display: grid; grid-template-columns: minmax(0, 1fr);
+  max-width: 480px; margin: 0 auto; gap: 0; align-items: center;
+}
+.lok-centered-access .lok-recovery-form {
+  max-width: none; border: 1px solid var(--rule); padding: clamp(22px, 4vw, 40px);
+  border-radius: 24px; background: var(--paper);
+}
+.lok-unlock-heading { text-align: center; display: grid; justify-items: center; gap: 12px; }
+.lok-access-orbit { display: grid; place-items: center; width: 80px; aspect-ratio: 1; border-radius: 50%; border: 1px solid var(--rule); box-shadow: 0 0 0 8px var(--soft); margin: 8px 0 8px; }
+.lok-unlock-heading h1 { font-size: clamp(28px, 3vw, 40px); letter-spacing: -.045em; }
+.lok-account-pill { display: flex; align-items: center; text-align: left; gap: 10px; border: 1px solid var(--rule); padding: 10px 14px; border-radius: 15px; max-width: 100%; }
+.lok-account-pill > span { flex-shrink: 0; width: 32px; height: 32px; display: grid; place-items: center; background: var(--ink); color: var(--paper); border-radius: 50%; }
+.lok-account-pill strong, .lok-account-pill small { display: block; font-size: 12px; overflow-wrap: anywhere; }
+.lok-account-pill small { color: var(--quiet); }
+.lok-passphrase-field { border: 1px solid var(--rule); border-radius: 12px; padding: 4px 12px; background: var(--paper); }
+.lok-passphrase-field:focus-within { outline: 1px solid var(--ink); }
+.lok-centered-access input:-webkit-autofill { -webkit-box-shadow: 0 0 0 1000px var(--paper) inset; -webkit-text-fill-color: var(--ink); caret-color: var(--ink); }
+.lok-device-action { display: flex; align-items: center; justify-content: center; gap: 12px; width: 100%; border-radius: 12px; border: 1px solid var(--rule); padding: 15px; background: var(--soft); }
+.lok-device-action:disabled { opacity: .65; }
+@media(max-width: 500px) { .lok-centered-access .lok-recovery-form { border: 0; padding: 0; } }

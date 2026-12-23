@@ -22,7 +22,7 @@ export const ANSWERS = [
   ],
   [
     'What if I forget my passphrase?',
-    'Sign in with your usual account, complete two-factor authentication if enabled, choose "Forgot your passphrase?", verify the email code and enter your Personal Recovery Key to set a new passphrase without losing saved items. An email code alone cannot unlock the vault. If you lose both the passphrase and recovery key, LOK cannot recover your encrypted records; a separately encrypted backup and its backup passphrase may let you restore them.',
+    'Sign in with your usual account, complete two-factor authentication if enabled, choose "Forgot your passphrase?", verify the email code, then use your previously enrolled device passkey or offline recovery key to set a new passphrase without losing saved items. Device recovery requires a compatible passkey and the original browser data. An email code alone cannot unlock the vault. If you lose your passphrase and all recovery options, LOK cannot recover your encrypted records; a separately encrypted backup and its backup passphrase may let you restore them.',
   ],
   [
     'What if I lose a device?',

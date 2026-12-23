@@ -1,8 +1,8 @@
+import { KeyRound, Search, ShieldCheck, ArrowUpRight } from 'lucide-react';
 import { HEADLINE, INTRO, STEPS, ANSWERS, SECURITY_WHITEPAPER_URL, PUBLIC_SOURCE_URL } from '../../lib/seo/home';
 import React, { useEffect, useRef, useState } from 'react';
 import { LokBrandLogo, PUBLIC_SHOWCASE_BRANDS, PublicBrandMark } from '../branding/LokBrandMark';
 import { ThemeToggle } from '../ThemeToggle';
-import { mountStory } from './story.js';
 import './story.css';
 
 interface LandingPageProps {
@@ -34,7 +34,13 @@ export function LandingPage({
   const [sample, setSample] = useState('');
   const target = isAuthenticated ? '/vault' : '/auth';
   useEffect(() => {
-    if (film.current) return mountStory(film.current, logos);
+    let disposed = false;
+    let cleanup: (() => void) | undefined;
+    // The home animation is unchanged, but its Three.js code should never load on private routes.
+    void import('./story.js').then(({ mountStory }) => {
+      if (!disposed && film.current) cleanup = mountStory(film.current, logos);
+    }).catch(() => {});
+    return () => { disposed = true; cleanup?.(); };
   }, []);
   function link(to: string, label: string, className = '') {
     return (
@@ -155,20 +161,19 @@ export function LandingPage({
         </div>
       </div>
       <section className="guide" id="guide" tabIndex={-1}>
-        <div className="over">L.O.K / Getting started</div>
         <h2>
           Inside your <i>vault.</i>
         </h2>
         <div className="steps">
-          {STEPS.map(([title, body], i) => (
-            <article key={title}>
-              <span className="over">0{i + 1} / 03</span>
-              <h3>{title}</h3>
-              <p>{body}</p>
-            </article>
-          ))}
+          {STEPS.map(([title, body], i) => {
+            const Icon = [ShieldCheck, KeyRound, Search][i];
+            return <article key={title}>
+              <div className="step-symbol"><Icon size={40} strokeWidth={1.2} aria-hidden="true" /></div>
+              <div className="step-content"><h3>{title}</h3><p>{body}</p></div>
+              {i === 0 && <a href="/help#vault-preview" className="step-action" aria-label="Try the vault preview"><ArrowUpRight size={25} /><span>Try the preview</span></a>}
+            </article>;
+          })}
         </div>
-        <a href="/help#vault-preview" className="textlink">Try the vault preview ↗</a>
         <div className="answers">
           <div>
             <div className="over">Security & recovery</div>
@@ -190,14 +195,8 @@ export function LandingPage({
         </div>
       </section>
       <footer className="endpage">
-        <div className="endrow">
-          <div>
-            <div className="footer-mark">
-              <LokBrandLogo size="lg" />
-              <strong>L.O.K</strong>
-            </div>
-            <p>Lock. Organize. Keep.</p>
-          </div>
+        <div className="footer-top">
+          <p className="footer-tagline">Lock.<br />Organize.<br />Keep.</p>
           {link(target, isAuthenticated ? 'Open vault ↗' : 'Get started ↗', 'screenplay')}
         </div>
         <nav aria-label="Footer">
@@ -217,6 +216,7 @@ export function LandingPage({
             </div>
           ))}
         </nav>
+        <div className="footer-wordmark" aria-hidden="true">L.O.K</div>
         <div className="endrow">
           <small>© {new Date().getFullYear()} L.O.K</small>
           <button onClick={() => window.scrollTo(0, 0)}>Back to top ↑</button>

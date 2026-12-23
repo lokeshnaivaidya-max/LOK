@@ -77,48 +77,38 @@ export async function computeClientSessionKeyHash(session: Session): Promise<str
   return sha256HexClient(`${session.user.id}:${anchor}`);
 }
 
-export async function registerOrTouchCurrentSession(
-  session: Session
-): Promise<{ sessionKeyHash: string; isNewSession: boolean; deviceSummary: string }> {
+export async function prepareSessionRegistration(session: Session) {
   const supabase = getSupabaseClient();
-  const device = parseDeviceMetadata(
-    typeof navigator !== 'undefined' ? navigator.userAgent : ''
-  );
+  if (!supabase) throw new Error('Unable to verify active session.');
   const sessionKeyHash = await computeClientSessionKeyHash(session);
-  if (!supabase) {
-    return { sessionKeyHash, isNewSession: false, deviceSummary: device.summary };
-  }
-
   const [{ data: activeRpc, error: activeRpcErr }, { data: existing, error: lookupErr }] = await Promise.all([
     supabase.rpc('is_current_session_active'),
     supabase.from('user_sessions').select('id, revoked_at')
       .eq('user_id', session.user.id).eq('session_key_hash', sessionKeyHash).maybeSingle(),
   ]);
-  if (activeRpc === false) throw new Error('SESSION_REVOKED');
-  if (activeRpcErr || lookupErr) throw new Error('Unable to verify active session.');
+  if (activeRpc === false || existing?.revoked_at) throw new Error('SESSION_REVOKED');
+  if (activeRpc !== true || activeRpcErr || lookupErr) throw new Error('Unable to verify active session.');
+  return { sessionKeyHash, existing };
+}
 
-  if (existing?.revoked_at) {
-    throw new Error('SESSION_REVOKED');
-  }
+export async function registerOrTouchCurrentSession(
+  session: Session, prepared?: Awaited<ReturnType<typeof prepareSessionRegistration>>
+): Promise<{ sessionKeyHash: string; isNewSession: boolean; deviceSummary: string }> {
+  const supabase = getSupabaseClient();
+  if (!supabase) throw new Error('Unable to verify active session.');
+  const device = parseDeviceMetadata(typeof navigator !== 'undefined' ? navigator.userAgent : '');
+  const { sessionKeyHash, existing } = prepared ?? await prepareSessionRegistration(session);
 
   if (existing?.id) {
-    const { error: updErr } = await supabase
-      .from('user_sessions')
-      .update({
-        last_active_at: new Date().toISOString(),
-        device_type: device.deviceType,
-        browser_name: device.browserName,
-        os_name: device.osName,
-        user_agent_summary: device.summary,
-      })
-      .eq('id', existing.id);
-
-    if (updErr) {
-      const { data: recheck, error: recheckErr } = await supabase.rpc('is_current_session_active');
-      if (recheck === false) throw new Error('SESSION_REVOKED');
-      if (recheckErr || recheck !== true) throw new Error('Unable to verify active session.');
-    }
-
+    // The preceding RPC and row lookup verified the session. Heartbeat is telemetry;
+    // RLS still checks revocation on every protected read or write.
+    void supabase.from('user_sessions').update({
+      last_active_at: new Date().toISOString(),
+      device_type: device.deviceType,
+      browser_name: device.browserName,
+      os_name: device.osName,
+      user_agent_summary: device.summary,
+    }).eq('id', existing.id).then(() => {}, () => {});
     return { sessionKeyHash, isNewSession: false, deviceSummary: device.summary };
   }
 

@@ -54,6 +54,7 @@ import { useTheme } from '../../hooks/useTheme';
 import { useShortcutPlatform } from '../../hooks/useKeyboardShortcuts';
 import { formatShortcutKeys, type ShortcutActionId } from '../../lib/keyboard/shortcuts';
 import { ThemeToggle } from '../ThemeToggle';
+import { hasDeviceRecovery, removeDeviceRecovery } from '../../lib/crypto/deviceRecovery';
 import { RecoveryKitSheet } from './RecoveryKitModal';
 
 export type SettingsTab = 'profile' | 'appearance' | 'security' | 'sessions' | 'backups';
@@ -981,12 +982,12 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                 <div>
                   <div className="inline-flex items-center gap-1.5 text-sm font-medium text-[#090909] dark:text-[#FFFFFF]">
                     <KeyRound className="h-3.5 w-3.5 text-[#333333] dark:text-[#DDDDDD]" aria-hidden="true" />
-                    <span>Personal Recovery Kit</span>
+                    <span>Vault recovery</span>
                   </div>
                   <div className="mt-0.5 text-xs text-[#535353] dark:text-[#BBBBBB]">
                     {hasRecoveryKey ? (
                       <>
-                        Set up · Recovery key ID{' '}
+                        {hasDeviceRecovery(config) ? 'Device recovery enabled on this browser · ' : 'Device recovery not set up · '} Recovery key ID{' '}
                         <span className="font-mono text-[#090909] dark:text-[#FFFFFF]">
                           {config.recoveryKeyFingerprint}
                         </span>
@@ -1006,7 +1007,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                     }
                     className="text-[#333333] dark:text-[#DDDDDD] hover:underline cursor-pointer"
                   >
-                    {hasRecoveryKey ? 'Regenerate key' : 'Create recovery kit'}
+                    {hasRecoveryKey ? 'Set up / replace recovery' : 'Set up recovery'}
                   </button>
                   {hasRecoveryKey && (
                     <button
@@ -1021,6 +1022,10 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                   )}
                 </div>
               </div>
+              {hasDeviceRecovery(config) && <button type="button" className="text-xs underline" onClick={() => {
+                try { removeDeviceRecovery(config); setStatusMessage('Device recovery removed from this browser.'); }
+                catch { setErrorMessage('Could not remove device recovery.'); }
+              }}>Remove recovery from this browser</button>}
 
               {recoveryPanelMode === 'create_or_rotate' && (
                 <form
@@ -1029,7 +1034,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                 >
                   <p className="text-xs text-[#535353] dark:text-[#BBBBBB] leading-relaxed">
                     {hasRecoveryKey
-                      ? 'Regenerating creates a brand-new Personal Recovery Key and replaces any previously printed copies.'
+                      ? 'This replaces your old recovery key (including previously enrolled devices and printed copies). You can then set up device recovery, or save a new backup. Enter your current vault passphrase.'
                       : 'Enter your current vault passphrase to create a fresh Personal Recovery Key on this device.'}
                   </p>
                   <div className="flex flex-wrap items-end gap-3">
@@ -1092,15 +1097,16 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
               {freshRecoveryKit && (
                 <div className="pt-2">
                   <RecoveryKitSheet
+                    config={config}
                     accountName={userDisplay.name}
                     accountEmail={userDisplay.email}
                     recoveryKey={freshRecoveryKit.recoveryKey}
                     fingerprint={freshRecoveryKit.fingerprint}
                     generatedAtIso={freshRecoveryKit.generatedAtIso}
-                    confirmButtonLabel="I saved my new Recovery Kit"
+                    confirmButtonLabel="Done"
                     onConfirmDone={() => {
                       setFreshRecoveryKit(null);
-                      setStatusMessage('New Personal Recovery Kit activated.');
+                      setStatusMessage('Recovery settings updated.');
                     }}
                   />
                 </div>

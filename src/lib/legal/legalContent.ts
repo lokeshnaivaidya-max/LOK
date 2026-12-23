@@ -79,7 +79,7 @@ export const TERMS_DOCUMENT: LegalDocumentSpec = {
       number: '07',
       title: 'Vault Passphrase & Recovery Key Responsibility',
       paragraphs: [
-        'Your vault passphrase and Personal Recovery Key never leave your device in readable form and are never stored by LOK or its cloud database. Your personal passphrase unlocks your vault on your device, and your optional Personal Recovery Key lets you restore access if you forget it. You bear sole responsibility for remembering your vault passphrase and storing your printed or saved Personal Recovery Kit safely offline.',
+        'Your vault passphrase and Personal Recovery Key never leave your device in readable form and are never stored by LOK or its cloud database. Your personal passphrase unlocks your vault on your device, and your optional Personal Recovery Key lets you restore access if you forget it. If you enroll compatible device passkey recovery, an encrypted recovery-key copy is stored only in that browser; losing the enrolled passkey or clearing browser storage can remove access. Keep a separate offline backup if possible. You are responsible for retaining access to your recovery method.',
       ],
     },
     {

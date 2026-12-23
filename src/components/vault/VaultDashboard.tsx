@@ -30,7 +30,6 @@ import { smartSearchVault } from '../../lib/search/smartSearch';
 import { deletePasswordHistoryEntry } from '../../lib/vault/passwordHistory';
 import {
   logNonSensitiveSecurityEvent,
-  markSecurityEventsRead,
 } from '../../lib/supabase/vaultSync';
 import {
   useEscapeLayer,
@@ -72,6 +71,7 @@ interface VaultDashboardProps {
   securityEvents?: SecurityEventRecord[];
   mfaFactors?: SettingsFactorItem[];
   onRefreshSecurityState?: () => Promise<void>;
+  onMarkSecurityEventsRead?: () => Promise<void>;
   onSaveItem: (item: VaultItem) => Promise<void> | void;
   onDeleteItemPermanently: (itemId: string) => Promise<void> | void;
   onCreateCollection: (name: string) => Promise<void> | void;
@@ -103,6 +103,7 @@ export const VaultDashboard: React.FC<VaultDashboardProps> = ({
   securityEvents = [],
   mfaFactors = [],
   onRefreshSecurityState,
+  onMarkSecurityEventsRead,
   onSaveItem,
   onDeleteItemPermanently,
   onCreateCollection,
@@ -431,9 +432,15 @@ export const VaultDashboard: React.FC<VaultDashboardProps> = ({
     [securityEvents]
   );
 
+  const [markingActivity, setMarkingActivity] = useState(false);
+  const [activityError, setActivityError] = useState('');
   const handleMarkAllRead = async () => {
-    await markSecurityEventsRead().catch(() => {});
-    await onRefreshSecurityState?.();
+    if (markingActivity || !unreadEventsCount || !onMarkSecurityEventsRead) return;
+    setMarkingActivity(true);
+    setActivityError('');
+    try { await onMarkSecurityEventsRead(); }
+    catch { setActivityError('Could not mark activity as read. Please try again.'); }
+    finally { setMarkingActivity(false); }
   };
 
   const revealDetail = useCallback((node: HTMLDivElement | null) => {
@@ -842,9 +849,10 @@ export const VaultDashboard: React.FC<VaultDashboardProps> = ({
               <button
                 type="button"
                 onClick={handleMarkAllRead}
-                className="font-medium text-[#333333] dark:text-[#DDDDDD] hover:underline cursor-pointer"
+                disabled={markingActivity || !unreadEventsCount}
+                className="disabled:opacity-40 font-medium text-[#333333] dark:text-[#DDDDDD] hover:underline cursor-pointer"
               >
-                Mark all read
+                {markingActivity ? 'Marking…' : unreadEventsCount ? 'Mark all read' : 'All read'}
               </button>
               <button
                 type="button"
@@ -861,6 +869,7 @@ export const VaultDashboard: React.FC<VaultDashboardProps> = ({
               </button>
             </div>
 
+            {activityError && <p role="alert" className="px-5 py-3 text-xs border-b">{activityError}</p>}
             <div className="flex-1 overflow-y-auto divide-y divide-[#090909]/8 dark:divide-white/10 px-5">
               {securityEvents.length === 0 ? (
                 <div className="py-8 text-xs text-[#535353] dark:text-[#BBBBBB]">

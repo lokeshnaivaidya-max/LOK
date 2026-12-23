@@ -115,9 +115,10 @@ export const OnboardingPage: React.FC<OnboardingPageProps> = ({
           >
             <div role="status" className="mb-5 text-center">
               <h1 className="font-serif text-2xl">Your vault is ready.</h1>
-              <p className="mt-2 text-sm">Thank you for choosing L.O.K. Save your Recovery Kit somewhere safe outside your vault before continuing.</p>
+              <p className="mt-2 text-sm">Thank you for choosing L.O.K. Choose a recovery method before continuing.</p>
             </div>
             <RecoveryKitSheet
+              config={createdConfig}
               accountName={userName}
               accountEmail={userEmail}
               recoveryKey={generatedRecoveryKey}

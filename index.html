@@ -75,6 +75,9 @@
         color: var(--lok-ink);
         font-family: "Lato", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
       }
+      .lok-entry-returning { display: none; }
+      html[data-lok-returning="true"] .lok-entry-new { display: none; }
+      html[data-lok-returning="true"] .lok-entry-returning { display: inline; }
     </style>
     <script src="/theme-init.js"></script>
   </head>

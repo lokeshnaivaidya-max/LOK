@@ -664,3 +664,49 @@
     }
   }
 }
+
+/* Editorial, single-column setup sequence; the cinematic hero is unchanged. */
+.lok-story .steps {
+  display: flex; flex-direction: column; gap: 0; margin-top: 38px;
+}
+.lok-story .steps article {
+  display: grid; grid-template-columns: 84px minmax(0, 1fr) auto;
+  gap: clamp(18px, 4vw, 70px); align-items: center;
+  padding: clamp(24px, 3.8vw, 64px) 0; border-top: 1px solid var(--line);
+}
+.lok-story .steps article:last-child { border-bottom: 1px solid var(--line); }
+.lok-story .step-symbol {
+  width: 76px; aspect-ratio: 1; border: 1px solid var(--line); border-radius: 50%;
+  display: grid; place-items: center; color: var(--fg);
+}
+.lok-story .steps h3 { margin: 0 0 10px; font-size: clamp(25px, 3.4vw, 52px); }
+.lok-story .step-content p { margin: 0; max-width: 62ch; }
+.lok-story .step-action { display: flex; align-items: center; gap: 8px; font-size: 14px; }
+.lok-story .step-action:hover { text-decoration: underline; }
+.lok-story .endpage {
+  --footer-bg: var(--fg); --footer-ink: var(--bg);
+  color: var(--footer-ink); background: var(--footer-bg); overflow: hidden;
+  padding: clamp(44px, 7vw, 100px) 7% 24px; border: 0;
+}
+.lok-story .endpage .footer-top { display: flex; justify-content: space-between; gap: 24px; align-items: end; }
+.lok-story .endpage .footer-tagline { color: var(--footer-ink); font: 500 clamp(35px, 5vw, 82px)/1.05 var(--font-serif); letter-spacing: -.04em; }
+.lok-story .endpage .screenplay { color: var(--footer-bg); background: var(--footer-ink); border: 1px solid var(--footer-ink); white-space: nowrap; }
+.lok-story .endpage nav { padding-top: 34px; margin: 40px 0 36px; border-color: color-mix(in srgb,var(--footer-ink) 26%,transparent); }
+.lok-story .endpage nav div, .lok-story .endpage nav h3, .lok-story .endpage p { color: var(--footer-ink); }
+.lok-story .endpage nav a, .lok-story .endpage nav button { opacity: .78; }
+.lok-story .endpage nav a:hover, .lok-story .endpage nav button:hover { opacity: 1; text-decoration: underline; }
+.lok-story .footer-wordmark { font: 600 clamp(70px, 22vw, 440px)/.9 var(--font-serif); letter-spacing: -.075em; text-align: center; white-space: nowrap; padding: 18px 0 24px; }
+.lok-story .endpage .endrow:last-child { border-color: color-mix(in srgb,var(--footer-ink) 26%,transparent); color: var(--footer-ink); font-size: 13px; }
+@supports (animation-timeline: view()) {
+ @media (prefers-reduced-motion: no-preference) {
+  .lok-story .footer-wordmark { animation: lokLift linear both; animation-timeline: view(); animation-range: entry 0% entry 100%; }
+ }
+}
+@media(max-width: 680px) {
+  .lok-story .steps article { grid-template-columns: 48px 1fr; gap: 16px; }
+  .lok-story .step-symbol { width: 46px; }
+  .lok-story .step-symbol svg { width: 24px; }
+  .lok-story .step-action { grid-column: 2; }
+  .lok-story .endpage .footer-top { align-items: start; flex-direction: column; }
+  .lok-story .footer-wordmark { font-size: 22vw; }
+}
