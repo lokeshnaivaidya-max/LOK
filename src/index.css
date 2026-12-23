@@ -201,3 +201,23 @@ html.dark.theme-fade::after { background: white; }
 @media (prefers-reduced-motion: reduce) {
   html.lok-theme-ready, html.lok-theme-ready body { transition: none; }
 }
+
+
+/* The original L.O.K logo already has an alpha channel. Only navigation
+   removes the old white badge; leave other brand placements unchanged. */
+header .lok-brand-logo {
+  background: transparent;
+  border-color: transparent;
+  box-shadow: none;
+}
+header .lok-navbar-logo {
+  background: transparent;
+  border: none;
+  box-shadow: none;
+  object-fit: contain;
+}
+/* Keep the exact logo silhouette visible on the black theme. */
+.dark header .lok-brand-logo img,
+.dark header .lok-navbar-logo {
+  filter: brightness(0) invert(1);
+}

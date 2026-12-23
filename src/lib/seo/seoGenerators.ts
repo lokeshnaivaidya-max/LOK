@@ -181,7 +181,7 @@ function renderSharedPublicHeaderHtml(minimal = false): string {
     <a href="/" style="display:inline-flex;align-items:center;gap:0.65rem;text-decoration:none;color:var(--lok-ink,#090909);font-weight:600;letter-spacing:-0.01em;">
       <picture>
         <source srcset="/brand/logo-ui.webp" type="image/webp" />
-        <img src="/brand/logo-ui.png" alt="LOK — Lock. Organize. Keep." width="32" height="32" style="border-radius:0.5rem;border:1px solid var(--lok-border,rgba(0,0,0,0.1));background:#fff;" />
+        <img src="/brand/logo-ui.png" alt="LOK — Lock. Organize. Keep." width="32" height="32" class="lok-navbar-logo" />
       </picture>
       <span>L.O.K</span>
     </a>
@@ -252,7 +252,7 @@ export function renderPublicRouteBodyHtml(route: PublicIndexableRoute): string {
     return `
   <div class="lok-story">
     <div class="landing-nav"><header>
-      <a href="/"><img src="/brand/logo-ui.png" alt="L.O.K home" width="44" height="44" style="border-radius:8px;background:white"></a>
+      <a href="/"><img src="/brand/logo-ui.png" alt="L.O.K home" width="44" height="44" class="lok-navbar-logo"></a>
       <nav class="story-actions"><a href="#guide">How it works</a><a href="/help">Help</a><a class="screenplay" href="/vault"><span class="lok-entry-new">Sign in ↗</span><span class="lok-entry-returning">Open vault ↗</span></a></nav>
     </header></div>
     <main>

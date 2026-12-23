@@ -50,7 +50,7 @@ export const LokBrandLogo: React.FC<LokBrandLogoProps> = ({
       : 'bg-white rounded-lg p-0.5 border border-[#171D30]/8 dark:border-transparent dark:ring-1 dark:ring-white/25';
 
   return (
-    <span className={`inline-flex items-center shrink-0 select-none ${containerClass} ${className}`}>
+    <span className={`lok-brand-logo inline-flex items-center shrink-0 select-none ${containerClass} ${className}`}>
       <picture>
         <source srcSet="/brand/logo-ui.webp" type="image/webp" />
         <img
