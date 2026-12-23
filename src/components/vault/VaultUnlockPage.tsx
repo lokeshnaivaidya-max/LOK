@@ -9,12 +9,15 @@ import {
   KeyRound,
   Loader2,
   Mail,
+  Upload,
+  ShieldCheck,
+  FileKey2,
 } from 'lucide-react';
 import type { VaultConfigRecord } from '../../types/vault';
 import { unlockVaultKey } from '../../lib/crypto/vaultCrypto';
 import {
   recoverVaultWithRecoveryKey,
-  verifyRecoveryKeyForConfig,
+  extractRecoveryKeyFromKit,
 } from '../../lib/crypto/recoveryKey';
 import { estimatePasswordStrength } from '../../lib/crypto/passwordGenerator';
 import { passphraseSchema } from '../../lib/security/validation';
@@ -68,6 +71,7 @@ export const VaultUnlockPage: React.FC<VaultUnlockPageProps> = ({
   const [recoveryKeyInput, setRecoveryKeyInput] = useState('');
   const [newPassphrase, setNewPassphrase] = useState('');
   const [confirmNewPassphrase, setConfirmNewPassphrase] = useState('');
+  const [kitFileName, setKitFileName] = useState('');
   const [recovering, setRecovering] = useState(false);
 
   // Destructive vault reset state
@@ -114,16 +118,13 @@ export const VaultUnlockPage: React.FC<VaultUnlockPageProps> = ({
   const handleRequestRecoveryOtp = async () => {
     setError(null);
     setInfoMsg(null);
-    const supabase = getSupabaseClient();
-    const sessionRes = supabase ? await supabase.auth.getSession() : null;
-    const accessToken = sessionRes?.data.session?.access_token;
-    if (!accessToken) {
-      setError('Active session required. Please sign in again.');
-      return;
-    }
-
+    if (sendingOtp || cooldownSec > 0) return;
     setSendingOtp(true);
     try {
+      const supabase = getSupabaseClient();
+      const sessionRes = supabase ? await supabase.auth.getSession() : null;
+      const accessToken = sessionRes?.data.session?.access_token;
+      if (!accessToken) throw new Error('Active session required. Please sign in again.');
       const result = await requestOtpChallengeApi(accessToken, 'vault_recovery');
       setChallengeId(result.challengeId);
       setCooldownSec(result.cooldownSeconds);
@@ -178,6 +179,20 @@ export const VaultUnlockPage: React.FC<VaultUnlockPageProps> = ({
     }
   };
 
+  const handleKitFile = async (file?: File) => {
+    if (!file) return;
+    setError(null);
+    setKitFileName('');
+    setRecoveryKeyInput('');
+    try {
+      if (file.size > 100_000) throw new Error('Recovery Kit file is too large.');
+      setRecoveryKeyInput(extractRecoveryKeyFromKit(await file.text()));
+      setKitFileName(file.name);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Could not read the Recovery Kit.');
+    }
+  };
+
   const handleCompleteRecovery = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
@@ -208,7 +223,6 @@ export const VaultUnlockPage: React.FC<VaultUnlockPageProps> = ({
         return;
       }
 
-      await verifyRecoveryKeyForConfig(recoveryKeyInput, config);
       const { config: updatedConfig, vek: newVek } = await recoverVaultWithRecoveryKey(
         recoveryKeyInput,
         newPassphrase,
@@ -276,7 +290,7 @@ export const VaultUnlockPage: React.FC<VaultUnlockPageProps> = ({
   };
 
   return (
-    <div className="lok-access min-h-screen bg-[#EAEAEA] dark:bg-[#171717] text-[#090909] dark:text-[#FFFFFF] flex flex-col">
+    <div className="lok-access lok-recovery min-h-screen bg-[#EAEAEA] dark:bg-[#171717] text-[#090909] dark:text-[#FFFFFF] flex flex-col">
       <header className="mx-auto flex w-full max-w-6xl items-center justify-between px-6 py-5 lg:px-8">
         <LokBrandLogo size="sm" />
         <div className="ml-auto mr-5"><ThemeToggle monochrome /></div>
@@ -291,23 +305,37 @@ export const VaultUnlockPage: React.FC<VaultUnlockPageProps> = ({
       </header>
 
       <main className="mx-auto flex w-full max-w-5xl flex-1 items-center px-6 py-10 lg:px-8">
-        <div className="grid w-full grid-cols-1 items-center gap-12 lg:grid-cols-12">
-          <div className="hidden lg:flex lg:col-span-6 justify-center">
-            <VaultArt />
-          </div>
+        <div className="lok-recovery-layout">
+          {mode === 'unlock' ? <div className="hidden lg:flex justify-center"><VaultArt /></div> : mode === 'reset_vault' ? (
+            <aside className="lok-recovery-guide"><AlertTriangle size={28} /><h2>Reset is permanent.</h2><p>Resetting erases the existing encrypted vault. If you have your passphrase or Recovery Kit, go back and use recovery instead.</p></aside>
+          ) : (
+            <aside className="lok-recovery-guide">
+              <FileKey2 size={28} strokeWidth={1.25} aria-hidden="true" />
+              <h2>Your recovery kit.</h2>
+              <p>You don't have to remember the long key. Find the Recovery Kit you downloaded or printed when you set up LOK.</p>
+              <ol>
+                <li aria-current={mode === 'forgot_otp' ? 'step' : undefined}><span>1</span> Verify your email</li>
+                <li aria-current={mode === 'forgot_key' ? 'step' : undefined}><span>2</span> Upload your kit and set a new passphrase</li>
+              </ol>
+              <div className="lok-recovery-note"><ShieldCheck size={18} aria-hidden="true" /><p>Email verification alone cannot decrypt your vault. If both the passphrase and recovery kit are lost, LOK cannot restore your saved passwords.</p></div>
+            </aside>
+          )}
 
           <motion.div
             key={mode}
             initial={{ opacity: 0, y: 8 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.3, ease: [0.16, 1, 0.3, 1] }}
-            className="lg:col-span-6 mx-auto w-full max-w-md space-y-6"
+            className="lok-recovery-form mx-auto w-full max-w-md space-y-6"
           >
             {mode !== 'unlock' && (
               <button
                 type="button"
                 onClick={() => {
                   setMode('unlock');
+                  setRecoveryKeyInput('');
+                  setRecoveryAuthToken(null);
+                  setKitFileName('');
                   setError(null);
                   setInfoMsg(null);
                 }}
@@ -426,11 +454,11 @@ export const VaultUnlockPage: React.FC<VaultUnlockPageProps> = ({
                     PASSPHRASE RECOVERY · STEP 1 OF 2
                   </p>
                   <h1 className="font-serif text-4xl leading-[0.98] text-[#090909] dark:text-[#FFFFFF]">
-                    Verify your email first.
+                    Verify your email.
                   </h1>
                   <p className="text-xs leading-relaxed text-[#535353] dark:text-[#BBBBBB]">
                     {hasRecoveryKey
-                      ? 'We send a 6-digit verification code to your email before you unlock your vault on this device using your Personal Recovery Key. Email verification alone never unlocks your vault.'
+                      ? 'Send a one-time code to your verified email. Next, upload your saved Recovery Kit to recover your vault.'
                       : 'This vault does not have a Personal Recovery Key set up. Because your passphrase never leaves your device, an email verification code alone cannot unlock this vault.'}
                   </p>
                 </div>
@@ -488,7 +516,7 @@ export const VaultUnlockPage: React.FC<VaultUnlockPageProps> = ({
                         onClick={handleRequestRecoveryOtp}
                         className="inline-flex items-center gap-1.5 rounded-full bg-[#090909] dark:bg-[#FFFFFF] px-3.5 py-2 text-xs font-medium text-[#FFFFFF] dark:text-[#050505] hover:bg-[#333333] dark:hover:bg-[#EAEAEA] disabled:opacity-50 cursor-pointer shrink-0"
                       >
-                        <Mail className="h-3.5 w-3.5" aria-hidden="true" />
+                        {sendingOtp ? <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" /> : <Mail className="h-3.5 w-3.5" aria-hidden="true" />}
                         <span>
                           {sendingOtp
                             ? 'Sending...'
@@ -511,8 +539,12 @@ export const VaultUnlockPage: React.FC<VaultUnlockPageProps> = ({
                         </label>
                         <input
                           id="recovery-otp-code"
+                          name="lok-recovery-otp"
                           type="text"
                           inputMode="numeric"
+                          autoComplete="one-time-code"
+                          pattern="[0-9]{6}"
+                          disabled={!challengeId || sendingOtp}
                           maxLength={6}
                           required
                           value={otpCode}
@@ -534,7 +566,7 @@ export const VaultUnlockPage: React.FC<VaultUnlockPageProps> = ({
                           </>
                         ) : (
                           <>
-                            <span>Verify &amp; continue to Recovery Key</span>
+                            <span>Verify and continue</span>
                             <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
                           </>
                         )}
@@ -552,10 +584,10 @@ export const VaultUnlockPage: React.FC<VaultUnlockPageProps> = ({
                     PASSPHRASE RECOVERY · STEP 2 OF 2
                   </p>
                   <h1 className="font-serif text-4xl leading-[0.98] text-[#090909] dark:text-[#FFFFFF]">
-                    Recover with your Recovery Key.
+                    Restore your vault.
                   </h1>
                   <p className="text-xs leading-relaxed text-[#535353] dark:text-[#BBBBBB]">
-                    All existing saved passwords and collections will be preserved intact.
+                    Upload the Recovery Kit you saved during setup, or paste the printed key. Your saved passwords and collections stay intact.
                     {config.recoveryKeyFingerprint
                       ? ` Recovery key ID: ${config.recoveryKeyFingerprint}`
                       : ''}
@@ -571,21 +603,28 @@ export const VaultUnlockPage: React.FC<VaultUnlockPageProps> = ({
                   </div>
                 )}
 
+                <label className="lok-kit-upload">
+                  <Upload size={22} aria-hidden="true" />
+                  <span><strong>{kitFileName ? 'Recovery Kit selected' : 'Upload Recovery Kit'}</strong><small>{kitFileName || 'Choose your saved .txt or older .html file'}</small></span>
+                  <input aria-label="Upload Recovery Kit" type="file" accept=".txt,.html,text/plain,text/html" className="sr-only" onChange={(e) => { void handleKitFile(e.target.files?.[0]); e.target.value = ''; }} />
+                </label>
                 <div>
                   <label
                     htmlFor="recovery-key-input"
                     className="block text-[11px] font-medium text-[#333333] dark:text-[#DDDDDD]"
                   >
-                    Personal Recovery Key (LOK-XXXX-...)
+                    Or paste your Personal Recovery Key
                   </label>
                   <div className="mt-1 flex items-center gap-2 border-b-2 border-[#333333]/65 dark:border-[#DDDDDD]/55 pb-2 focus-within:border-[#090909] dark:focus-within:border-[#DDDDDD]">
                     <KeyRound className="h-3.5 w-3.5 text-[#333333] dark:text-[#DDDDDD] shrink-0" aria-hidden="true" />
                     <input
                       id="recovery-key-input"
-                      type="text"
+                      type="password"
+                      autoComplete="off"
+                      spellCheck={false}
                       required
                       value={recoveryKeyInput}
-                      onChange={(e) => setRecoveryKeyInput(e.target.value)}
+                      onChange={(e) => { setRecoveryKeyInput(e.target.value); setKitFileName(''); }}
                       placeholder="LOK-...."
                       className="w-full bg-transparent font-mono text-xs text-[#090909] dark:text-[#FFFFFF] placeholder:text-[#535353]/60 dark:placeholder:text-[#BBBBBB]/60 focus:outline-none"
                     />
@@ -602,6 +641,7 @@ export const VaultUnlockPage: React.FC<VaultUnlockPageProps> = ({
                   <input
                     id="recovery-new-passphrase"
                     type="password"
+                    autoComplete="new-password"
                     required
                     minLength={10}
                     value={newPassphrase}
@@ -625,6 +665,7 @@ export const VaultUnlockPage: React.FC<VaultUnlockPageProps> = ({
                   <input
                     id="recovery-confirm-passphrase"
                     type="password"
+                    autoComplete="new-password"
                     required
                     value={confirmNewPassphrase}
                     onChange={(e) => setConfirmNewPassphrase(e.target.value)}

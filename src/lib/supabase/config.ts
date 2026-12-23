@@ -50,12 +50,15 @@ export function isSupabaseConfigured(): boolean {
 export function hasStoredSupabaseSession(): boolean {
   if (typeof window === 'undefined') return false;
   try {
-    for (let i = 0; i < window.localStorage.length; i++) {
-      const k = window.localStorage.key(i);
-      if (k && k.startsWith('sb-') && k.endsWith('-auth-token')) {
-        return true;
-      }
-    }
+    const project = new URL(getSupabaseUrl()).hostname.split('.')[0];
+    const stored = window.localStorage.getItem(`sb-${project}-auth-token`);
+    if (!stored) return false;
+    const value = JSON.parse(stored);
+    // A local hint for the CTA only. The Supabase SDK still verifies/refreshes
+    // the actual session before opening any private page.
+    return Boolean(typeof value?.access_token === 'string' && value.access_token &&
+      typeof value?.refresh_token === 'string' && value.refresh_token && value?.user?.id);
+
   } catch {
     // Ignore storage access errors
   }

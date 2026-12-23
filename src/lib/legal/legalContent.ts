@@ -273,7 +273,7 @@ export const PRIVACY_DOCUMENT: LegalDocumentSpec = {
       number: '10',
       title: 'Security Emails & Verification Codes',
       paragraphs: [
-        'Transactional emails (welcome notices, 6-digit verification codes for recovery or account deletion, security alerts, and new-device notices) are sent from lokvaultsafe@gmail.com. Verification codes expire quickly and are limited by rate and attempt safeguards. Emails never contain vault passphrases, Personal Recovery Keys, or saved vault entries.',
+        'A random browser identifier is stored locally to avoid sending repeated new-device notices for the same browser profile. Its account-scoped hash is only used to deduplicate alerts; it never grants access or bypasses account verification. Transactional emails (welcome notices, 6-digit verification codes for recovery or account deletion, security alerts, and new-device notices) are sent from lokvaultsafe@gmail.com. Verification codes expire quickly and are limited by rate and attempt safeguards. Emails never contain vault passphrases, Personal Recovery Keys, or saved vault entries.',
       ],
     },
     {

@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Check, Copy, Download, Printer } from 'lucide-react';
-import { buildPrintableRecoveryKitHtml } from '../../lib/crypto/recoveryKey';
+import { buildPrintableRecoveryKitHtml, buildRecoveryKitText } from '../../lib/crypto/recoveryKey';
 import { LokBrandLogo } from '../branding/LokBrandMark';
 
 interface RecoveryKitSheetProps {
@@ -36,22 +36,15 @@ export const RecoveryKitSheet: React.FC<RecoveryKitSheetProps> = ({
     }
   };
 
-  const handleDownloadHtml = () => {
-    const html = buildPrintableRecoveryKitHtml({
-      accountEmail: accountEmail || '',
-      accountName,
-      recoveryKey,
-      fingerprint,
-      generatedAtIso,
-      logoSrc: `${window.location.origin}/brand/logo.png`,
-    });
-    const blob = new Blob([html], { type: 'text/html;charset=utf-8' });
+  const handleDownloadKit = () => {
+    const kit = buildRecoveryKitText({ accountEmail, recoveryKey, fingerprint });
+    const blob = new Blob([kit], { type: 'text/plain;charset=utf-8' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `lok-recovery-kit-${new Date().toISOString().slice(0, 10)}.html`;
+    a.download = `lok-recovery-kit-${new Date().toISOString().slice(0, 10)}.txt`;
     a.click();
-    URL.revokeObjectURL(url);
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
     setDownloaded(true);
   };
 
@@ -62,7 +55,6 @@ export const RecoveryKitSheet: React.FC<RecoveryKitSheetProps> = ({
       recoveryKey,
       fingerprint,
       generatedAtIso,
-      logoSrc: `${window.location.origin}/brand/logo.png`,
     });
     const iframe = document.createElement('iframe');
     iframe.style.position = 'fixed';
@@ -99,7 +91,7 @@ export const RecoveryKitSheet: React.FC<RecoveryKitSheetProps> = ({
           Save your Personal Recovery Key.
         </h2>
         <p className="text-xs leading-relaxed text-[#535353] dark:text-[#BBBBBB]">
-          Shown now; the app does not store the readable key on LOK servers or in browser storage. If you forget your vault passphrase, sign in, verify your identity and enter this key to recover your saved items.
+          You do not need to memorize this key. Download your Recovery Kit once and keep it somewhere safe outside LOK. If you forget your vault passphrase, upload that file after verifying your email. Your key stays on your device.
         </p>
       </div>
 
@@ -135,11 +127,11 @@ export const RecoveryKitSheet: React.FC<RecoveryKitSheetProps> = ({
 
           <button
             type="button"
-            onClick={handleDownloadHtml}
-            className="inline-flex items-center gap-1.5 font-medium text-[#333333] dark:text-[#DDDDDD] hover:underline cursor-pointer"
+            onClick={handleDownloadKit}
+            className="inline-flex items-center gap-2 rounded-full bg-[#090909] dark:bg-white text-white dark:text-black px-4 py-2.5 font-medium cursor-pointer"
           >
-            <Download className="h-3.5 w-3.5" aria-hidden="true" />
-            <span>{downloaded ? 'Kit downloaded' : 'Download Recovery Kit'}</span>
+            <Download className="h-4 w-4" aria-hidden="true" />
+            <span>{downloaded ? 'Download again' : 'Download Recovery Kit'}</span>
           </button>
 
           <button
@@ -165,7 +157,7 @@ export const RecoveryKitSheet: React.FC<RecoveryKitSheetProps> = ({
           className="mt-0.5 h-4 w-4 accent-[#333333] dark:accent-[#FFFFFF]"
         />
         <span>
-          I have copied, downloaded, or printed my Personal Recovery Key and stored it offline.
+          I have saved my Recovery Kit or printed the key and stored it somewhere safe outside LOK.
         </span>
       </label>
 

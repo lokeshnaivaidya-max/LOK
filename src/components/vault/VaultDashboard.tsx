@@ -461,7 +461,7 @@ export const VaultDashboard: React.FC<VaultDashboardProps> = ({
             type="button"
             onClick={() => setMobileNavOpen((v) => !v)}
             aria-label="Toggle vault navigation"
-            className="rounded-lg p-1.5 text-[#090909] dark:text-[#FFFFFF] hover:bg-[#090909]/6 dark:hover:bg-white/8 cursor-pointer"
+            className="lg:hidden rounded-lg p-1.5 text-[#090909] dark:text-[#FFFFFF] hover:bg-[#090909]/6 dark:hover:bg-white/8 cursor-pointer"
           >
             {mobileNavOpen ? <X className="h-4 w-4" /> : <Menu className="h-4 w-4" />}
           </button>
@@ -470,7 +470,7 @@ export const VaultDashboard: React.FC<VaultDashboardProps> = ({
           <button
             type="button"
             onClick={() => navigateVault('all')}
-            className="hidden sm:inline-flex items-center gap-1 text-xs font-medium text-[#090909] dark:text-[#FFFFFF] hover:text-[#333333] dark:hover:text-[#DDDDDD] cursor-pointer"
+            className="hidden sm:inline-flex items-center gap-1 text-sm font-medium text-[#090909] dark:text-[#FFFFFF] hover:text-[#333333] dark:hover:text-[#DDDDDD] cursor-pointer"
           >
             <span>My vault</span>
             <ChevronDown className="h-3.5 w-3.5 text-[#535353] dark:text-[#BBBBBB]" aria-hidden="true" />
@@ -482,7 +482,7 @@ export const VaultDashboard: React.FC<VaultDashboardProps> = ({
           type="button"
           onClick={() => setSearchOpen(true)}
           aria-label={`Search anything (${searchShortcutBadge})`}
-          className="flex flex-1 max-w-sm items-center justify-between gap-3 border-b border-[#090909]/15 dark:border-white/16 py-1.5 text-xs text-[#535353] dark:text-[#BBBBBB] hover:border-[#333333] dark:hover:border-[#DDDDDD] transition-colors cursor-pointer"
+          className="flex flex-1 max-w-sm items-center justify-between gap-3 rounded-full border border-[#090909]/15 dark:border-white/16 px-4 py-2.5 text-xs text-[#535353] dark:text-[#BBBBBB] hover:border-[#333333] dark:hover:border-[#DDDDDD] transition-colors cursor-pointer"
         >
           <span className="inline-flex items-center gap-2 truncate">
             <Search className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
@@ -499,7 +499,7 @@ export const VaultDashboard: React.FC<VaultDashboardProps> = ({
             {syncStatus === 'syncing' ? (
               <>
                 <RefreshCw className="h-3 w-3 animate-spin text-[#333333] dark:text-[#DDDDDD]" />
-                <span>Syncing</span>
+                <span role="status">Syncing securely…</span>
               </>
             ) : syncStatus === 'error' || syncStatus === 'offline' || syncStatus === 'conflict' ? (
               <button
@@ -629,11 +629,11 @@ export const VaultDashboard: React.FC<VaultDashboardProps> = ({
           </div>
         )}
 
-        {mobileNavOpen && <button type="button" aria-label="Close navigation" className="absolute inset-0 bg-black/25 z-20" onClick={()=>setMobileNavOpen(false)} />}
+        {mobileNavOpen && <button type="button" aria-label="Close navigation" className="absolute inset-0 bg-black/25 z-20 lg:hidden" onClick={()=>setMobileNavOpen(false)} />}
         {/* Left Sidebar */}
         <div
           className={`${
-            mobileNavOpen ? 'absolute inset-y-0 left-0 z-30 w-60 shadow-xl' : 'hidden'
+            mobileNavOpen ? 'absolute inset-y-0 left-0 z-30 w-60 shadow-xl lg:static lg:shadow-none' : 'hidden lg:block lg:w-60'
           } shrink-0 h-full`}
         >
           <VaultSidebar
@@ -755,9 +755,10 @@ export const VaultDashboard: React.FC<VaultDashboardProps> = ({
             )}
           </main>
         ) : (
-          <main className="flex-1 min-w-0 h-full overflow-y-auto" key={activeSection}>
+          <main className="lok-workspace flex-1 min-w-0 h-full overflow-y-auto" key={activeSection}>
               <CredentialList
                 title={sectionTitle}
+                loading={syncStatus === 'syncing' && items.length === 0}
                 items={filteredItems}
                 selectedId={mobileDetailOpen ? selectedItemId : null}
                 collections={collections}
@@ -807,7 +808,7 @@ export const VaultDashboard: React.FC<VaultDashboardProps> = ({
           </main>
         )}
       </div>
-      {!formOpen && !importOpen && <nav className="lok-dock" aria-label="Vault tools">
+      {!formOpen && !importOpen && <nav className="lok-dock lg:hidden" aria-label="Vault tools">
         {dock.map(([id,label,Icon])=><button key={id} aria-current={(id==='all'?!isToolView:activeSection===id)?'page':undefined} onClick={()=>navigateVault(id)}><Icon size={17}/>{label}</button>)}
         <button onClick={onLockVault}><LockKeyhole size={17}/>Lock vault</button>
       </nav>}

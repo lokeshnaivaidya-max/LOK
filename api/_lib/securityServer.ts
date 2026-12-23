@@ -353,6 +353,9 @@ export function resolveOfficialLogoPath(): string {
   throw new Error('Official LOK logo asset not found.');
 }
 
+let smtpTransport: ReturnType<typeof nodemailer.createTransport> | undefined;
+let transportConfigHash = '';
+
 export async function dispatchLokEmailViaSmtp(
   payload: Omit<EmailTemplatePayload, 'logoSrc'>
 ): Promise<{ messageId: string }> {
@@ -367,20 +370,29 @@ export async function dispatchLokEmailViaSmtp(
     logoSrc: 'https://lok-snowy.vercel.app/brand/logo.png',
   });
 
-  const transporter = nodemailer.createTransport({
-    host: 'smtp.gmail.com',
-    port: 465,
-    secure: true,
-    connectionTimeout: 8_000,
-    greetingTimeout: 8_000,
-    socketTimeout: 12_000,
-    auth: {
-      user: smtpUser,
-      pass: smtpPass,
-    },
-  });
+  const configHash = crypto.createHash('sha256').update(smtpUser + ':' + smtpPass).digest('hex');
+  if (!smtpTransport || transportConfigHash !== configHash) {
+    smtpTransport?.close();
+    smtpTransport = nodemailer.createTransport({
+      host: 'smtp.gmail.com',
+      port: 465,
+      secure: true,
+      pool: true,
+      maxConnections: 2,
+      maxMessages: 25,
+      maxRequeues: 0,
+      connectionTimeout: 8_000,
+      greetingTimeout: 8_000,
+      socketTimeout: 12_000,
+      auth: {
+        user: smtpUser,
+        pass: smtpPass,
+      },
+    });
+    transportConfigHash = configHash;
+  }
 
-  const info = await transporter.sendMail({
+  const info = await smtpTransport.sendMail({
     from: `LOK <${smtpUser}>`,
     to: payload.recipientEmail,
     replyTo: LOK_OFFICIAL_EMAIL,

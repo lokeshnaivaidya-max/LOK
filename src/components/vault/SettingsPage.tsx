@@ -436,7 +436,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
 
       const token = await getAccessToken();
       if (token) {
-        await dispatchClientSecurityEmail(token, {
+        void dispatchClientSecurityEmail(token, {
           template: 'security_alert',
           eventKey: 'mfa_enabled',
         });
@@ -491,7 +491,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
 
       const token = await getAccessToken();
       if (token) {
-        await dispatchClientSecurityEmail(token, {
+        void dispatchClientSecurityEmail(token, {
           template: 'security_alert',
           eventKey: 'mfa_disabled',
         });
@@ -673,7 +673,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
       if (revokedCount > 0) {
         const token = await getAccessToken();
         if (token) {
-          await dispatchClientSecurityEmail(token, {
+          void dispatchClientSecurityEmail(token, {
             template: 'security_alert',
             eventKey: 'sessions_revoked',
           });

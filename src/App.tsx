@@ -174,6 +174,11 @@ function LokApplicationShell({
   const [preferences, setPreferences] = useState<UserPreferences>(INITIAL_USER_PREFERENCES);
   const [syncStatus, setSyncStatus] = useState<SyncStatus>('idle');
 
+  const vaultLoadIdRef = useRef(0);
+  const encryptedPrefetchRef = useRef<{
+    userId: string; started: number;
+    promise: Promise<[import('./types/vault').EncryptedVaultRecord[], import('./types/vault').EncryptedCollectionRecord[]]>;
+  } | null>(null);
   const sessionRef = useRef<Session | null>(null);
   const initializedUserIdRef = useRef<string | null>(null);
   const currentSessionKeyHashRef = useRef<string>('');
@@ -222,6 +227,9 @@ function LokApplicationShell({
   }, [sessionUserId, vaultConfig?.userId, mfaChecked, mfaRequired]);
 
   const clearMemoryVault = useCallback(() => {
+    vaultLoadIdRef.current += 1;
+    encryptedPrefetchRef.current = null;
+    setSyncStatus('idle');
     setVek(null);
     setItems([]);
     setCollections([]);
@@ -266,25 +274,29 @@ function LokApplicationShell({
         return;
       }
 
+      let authEventReceived = false;
       supabase.auth.getSession().then(({ data }) => {
-        if (cancelled) return;
+        if (cancelled || authEventReceived) return;
         const nextSession = data.session ?? null;
         sessionRef.current = nextSession;
         setSession(nextSession);
         setAuthReady(true);
-      });
+      }).catch(() => { if (!cancelled && !authEventReceived) setAuthReady(true); });
 
       const {
         data: { subscription },
       } = supabase.auth.onAuthStateChange((_event, nextSession) => {
+        authEventReceived = true;
+        const previousUserId = sessionRef.current?.user.id;
         const transition = classifyAuthSessionTransition(
           initializedUserIdRef.current,
           nextSession
         );
         sessionRef.current = nextSession;
         setSession(nextSession);
+        setAuthReady(true);
 
-        if (transition === 'signout') {
+        if (transition === 'signout' || (previousUserId && nextSession?.user.id !== previousUserId)) {
           initializedUserIdRef.current = null;
           clearMemoryVault();
           clearSafeNavigationState();
@@ -336,31 +348,33 @@ function LokApplicationShell({
   }, [clearMemoryVault]);
 
   const refreshSecurityAndMfa = useCallback(
-    async (activeSession: Session, opts?: { silent?: boolean }): Promise<void> => {
+    async (activeSession: Session, opts?: { silent?: boolean }): Promise<boolean> => {
       const silent = Boolean(opts?.silent);
       const [
         { getSupabaseClient },
         [
           { fetchSecurityEvents, fetchUserSessions },
           {
-            computeClientSessionKeyHash,
-            dispatchClientSecurityEmail,
+            maybeDispatchBrowserNotification,
             registerOrTouchCurrentSession,
           },
         ],
       ] = await Promise.all([loadClientRuntime(), loadSyncRuntime()]);
       const supabase = getSupabaseClient();
       if (!supabase) {
-        setMfaChecked(true);
-        setMfaRequired(false);
-        return;
+        setMfaChecked(false);
+        setConfigError(true);
+        setConfigLoaded(true);
+        return false;
       }
 
       try {
-        const [{ data: aalData }, { data: factorData }] = await Promise.all([
+        const [{ data: aalData, error: aalError }, { data: factorData, error: factorError }] = await Promise.all([
           supabase.auth.mfa.getAuthenticatorAssuranceLevel(),
           supabase.auth.mfa.listFactors(),
         ]);
+
+        if (aalError || factorError || !aalData || !factorData) throw new Error('Unable to verify account security.');
 
         const verifiedFactors: SettingsFactorItem[] = (factorData?.totp ?? [])
           .filter((f) => f.status === 'verified')
@@ -373,21 +387,16 @@ function LokApplicationShell({
         setMfaFactors(verifiedFactors);
         const needsAal2 = verifiedFactors.length > 0 && aalData?.currentLevel !== 'aal2';
         setMfaRequired(needsAal2);
-        setMfaChecked(true);
-
-        if (needsAal2) return;
-
-        const keyHash = await computeClientSessionKeyHash(activeSession);
-        setCurrentSessionKeyHash(keyHash);
+        if (needsAal2) { setMfaChecked(true); return false; }
 
         const regResult = await registerOrTouchCurrentSession(activeSession);
+        if (sessionRef.current?.user.id !== activeSession.user.id) return false;
+        setCurrentSessionKeyHash(regResult.sessionKeyHash);
+        setMfaChecked(true);
         if (regResult.isNewSession) {
-          void dispatchClientSecurityEmail(activeSession.access_token, {
-            template: 'new_device',
-            deviceSummary: regResult.deviceSummary,
-            dedupKey: `newdev:${regResult.sessionKeyHash}`,
-          });
+          void maybeDispatchBrowserNotification(activeSession, regResult.deviceSummary, regResult.sessionKeyHash);
         }
+        lastRevocationCheckAtRef.current = Date.now();
 
         // Session history is secondary to vault startup. Keep MFA and revocation checks awaited.
         void Promise.all([
@@ -401,13 +410,17 @@ function LokApplicationShell({
         }).catch(() => {
           // History can refresh on the next sync.
         });
+        return true;
       } catch (err) {
         if (!silent) {
-          setMfaChecked(true);
+          setMfaChecked(false);
+          setConfigError(true);
+          setConfigLoaded(true);
         }
         if (err instanceof Error && err.message === 'SESSION_REVOKED') {
           await handleSignOut();
         }
+        return false;
       }
     },
     [handleSignOut]
@@ -490,26 +503,23 @@ function LokApplicationShell({
     setConfigError(false);
     setMfaChecked(false);
 
-    Promise.all([refreshSecurityAndMfa(activeSession, { silent: false }), loadSyncRuntime()]).then(
-      ([, [{ fetchVaultConfig, fetchUserPreferences }]]) => {
-        if (!active) return;
-        Promise.all([
-          fetchVaultConfig(activeSession.user.id),
-          fetchUserPreferences(activeSession.user.id),
-        ])
-          .then(([cfg, prefs]) => {
-            if (!active) return;
-            setVaultConfig(cfg);
-            setPreferences(prefs);
-            setConfigLoaded(true);
-          })
-          .catch(() => {
-            if (!active) return;
-            setConfigError(true);
-            setConfigLoaded(true);
-          });
-      }
+    // Both encrypted configuration reads and security verification can start
+    // together. No vault screen is released until the MFA/session check succeeds.
+    const configRequest = loadSyncRuntime().then(([{ fetchVaultConfig, fetchUserPreferences }]) =>
+      Promise.all([fetchVaultConfig(activeSession.user.id), fetchUserPreferences(activeSession.user.id)])
     );
+    Promise.allSettled([refreshSecurityAndMfa(activeSession, { silent: false }), configRequest])
+      .then(([security, result]) => {
+        if (!active || sessionRef.current?.user.id !== activeSession.user.id) return;
+        if (security.status !== 'fulfilled' || !security.value) { setConfigLoaded(true); return; }
+        if (result.status === 'fulfilled') {
+          setVaultConfig(result.value[0]);
+          setPreferences(result.value[1]);
+        } else {
+          setConfigError(true);
+        }
+        setConfigLoaded(true);
+      });
 
     return () => {
       active = false;
@@ -550,7 +560,7 @@ function LokApplicationShell({
       await run;
     };
 
-    verifySilentlyOnResume(true);
+    // The startup check has just verified this session. Recheck on actual resume.
     const onFocusOrVisible = () => {
       void verifySilentlyOnResume(false);
     };
@@ -598,30 +608,52 @@ function LokApplicationShell({
     };
   }, [pathname]);
 
+  // Prefetch only encrypted records after the verified session is ready.
+  // Passphrase entry overlaps the network requests. No plaintext or keys are cached.
+  useEffect(() => {
+    if (!sessionUserId || !mfaChecked || mfaRequired || configError || vaultConfig?.userId !== sessionUserId ||
+        vek || (pathname !== '/vault' && pathname !== '/auth' && pathname !== '/settings')) return;
+    const entry = {
+      userId: sessionUserId, started: Date.now(),
+      promise: loadSyncRuntime().then(([{ fetchEncryptedItems, fetchEncryptedCollections }]) =>
+        Promise.all([fetchEncryptedItems(sessionUserId), fetchEncryptedCollections(sessionUserId)])),
+    };
+    encryptedPrefetchRef.current = entry;
+    void entry.promise.catch(() => {
+      if (encryptedPrefetchRef.current === entry) encryptedPrefetchRef.current = null;
+    });
+    return () => {
+      if (encryptedPrefetchRef.current === entry) encryptedPrefetchRef.current = null;
+    };
+  }, [sessionUserId, mfaChecked, mfaRequired, configError, vaultConfig, vek, pathname]);
+
   // Load and decrypt items into memory when vault key is unlocked
   const loadAndDecryptVault = useCallback(
     async (activeKey: CryptoKey, userId: string) => {
+      const loadId = ++vaultLoadIdRef.current;
       setSyncStatus('syncing');
+      const prefetched = encryptedPrefetchRef.current;
+      encryptedPrefetchRef.current = null;
       try {
         const [
           { fetchEncryptedCollections, fetchEncryptedItems },
           ,
           { decryptVaultCollection, decryptVaultItem },
         ] = await loadSyncRuntime();
-        const [encItems, encCollections] = await Promise.all([
-          fetchEncryptedItems(userId),
-          fetchEncryptedCollections(userId),
+        const fetchFresh = () => Promise.all([fetchEncryptedItems(userId), fetchEncryptedCollections(userId)]);
+        const [encItems, encCollections] = prefetched?.userId === userId && Date.now() - prefetched.started < 15_000
+          ? await prefetched.promise.catch(fetchFresh)
+          : await fetchFresh();
+        const [decItems, decCols] = await Promise.all([
+          Promise.all(encItems.map((rec) => decryptVaultItem(activeKey, rec))),
+          Promise.all(encCollections.map((rec) => decryptVaultCollection(activeKey, rec))),
         ]);
-        const decItems = await Promise.all(
-          encItems.map((rec) => decryptVaultItem(activeKey, rec))
-        );
-        const decCols = await Promise.all(
-          encCollections.map((rec) => decryptVaultCollection(activeKey, rec))
-        );
+        if (loadId !== vaultLoadIdRef.current || sessionRef.current?.user.id !== userId) return;
         setItems(decItems);
         setCollections(decCols);
         setSyncStatus('synced');
       } catch {
+        if (loadId !== vaultLoadIdRef.current) return;
         setSyncStatus(navigator.onLine ? 'error' : 'offline');
       }
     },
@@ -838,8 +870,13 @@ function LokApplicationShell({
     }
 
     if (pathname === '/auth') {
+      if (!authReady) return <div className="min-h-screen flex items-center justify-center text-sm" role="status">Restoring your session…</div>;
       if (session) {
-        if (!mfaChecked || !configLoaded) {
+        if (!mfaChecked && configError) return <ErrorView variant="sync_failure" isAuthenticated onNavigate={navigate} onRetry={async () => {
+          setConfigError(false);
+          if (await refreshSecurityAndMfa(session)) await loadConfigAndPrefs(session.user.id);
+        }} />;
+        if (!mfaChecked || (!mfaRequired && !configLoaded)) {
           return (
             <div className="min-h-screen bg-[#EAEAEA] dark:bg-[#171717] flex items-center justify-center text-xs text-[#535353] dark:text-[#BBBBBB]">
               Checking security session...
@@ -853,8 +890,7 @@ function LokApplicationShell({
               userEmail={userDisplay.email}
               factors={mfaFactors}
               onVerified={async () => {
-                await refreshSecurityAndMfa(session);
-                await loadConfigAndPrefs(session.user.id);
+                if (await refreshSecurityAndMfa(session)) await loadConfigAndPrefs(session.user.id);
               }}
               onSignOut={handleSignOut}
             />
@@ -879,7 +915,7 @@ function LokApplicationShell({
               if (updatedCfg) setVaultConfig(updatedCfg);
               setVek(unlockedKey);
               loadAndDecryptVault(unlockedKey, session.user.id);
-              refreshSecurityAndMfa(session);
+              if (updatedCfg) void refreshSecurityAndMfa(session);
               navigate('/vault', true);
             }}
             onVaultReset={() => {
@@ -910,7 +946,11 @@ function LokApplicationShell({
     if (pathname === '/onboarding') {
       if (!authReady) return null;
       if (!session) return <AuthPage onNavigate={navigate} />;
-      if (!mfaChecked) return null;
+      if (!mfaChecked && configError) return <ErrorView variant="sync_failure" isAuthenticated onNavigate={navigate} onRetry={async () => {
+        setConfigError(false);
+        if (await refreshSecurityAndMfa(session)) await loadConfigAndPrefs(session.user.id);
+      }} />;
+      if (!mfaChecked) return <div className="min-h-screen flex items-center justify-center text-sm" role="status">Verifying your session…</div>;
       if (mfaRequired) {
         return (
           <MfaChallengePage
@@ -918,8 +958,7 @@ function LokApplicationShell({
             userEmail={userDisplay.email}
             factors={mfaFactors}
             onVerified={async () => {
-              await refreshSecurityAndMfa(session);
-              await loadConfigAndPrefs(session.user.id);
+              if (await refreshSecurityAndMfa(session)) await loadConfigAndPrefs(session.user.id);
             }}
             onSignOut={handleSignOut}
           />
@@ -952,6 +991,11 @@ function LokApplicationShell({
       if (!session) {
         return <AuthPage onNavigate={navigate} />;
       }
+      if (!mfaChecked && configError) return <ErrorView variant="sync_failure" isAuthenticated onNavigate={navigate} onRetry={async () => {
+        setConfigError(false);
+        await refreshSecurityAndMfa(session);
+        await loadConfigAndPrefs(session.user.id);
+      }} />;
       if (!mfaChecked) {
         return (
           <div className="min-h-screen bg-[#EAEAEA] dark:bg-[#171717] flex items-center justify-center text-xs text-[#535353] dark:text-[#BBBBBB]">
@@ -966,8 +1010,7 @@ function LokApplicationShell({
             userEmail={userDisplay.email}
             factors={mfaFactors}
             onVerified={async () => {
-              await refreshSecurityAndMfa(session);
-              await loadConfigAndPrefs(session.user.id);
+              if (await refreshSecurityAndMfa(session)) await loadConfigAndPrefs(session.user.id);
             }}
             onSignOut={handleSignOut}
           />
@@ -1016,7 +1059,7 @@ function LokApplicationShell({
               if (updatedCfg) setVaultConfig(updatedCfg);
               setVek(unlockedKey);
               loadAndDecryptVault(unlockedKey, session.user.id);
-              refreshSecurityAndMfa(session);
+              if (updatedCfg) void refreshSecurityAndMfa(session);
             }}
             onVaultReset={() => {
               clearMemoryVault();
@@ -1109,7 +1152,7 @@ function LokApplicationShell({
       <LandingPage
         onNavigate={navigate}
         onOpenCookiePreferences={openCookieModal}
-        isAuthenticated={Boolean(session)}
+        isAuthenticated={Boolean(session) || (!authReady && hasStoredSupabaseSession())}
       />
     );
   };

@@ -253,6 +253,24 @@ export async function recoverVaultWithRecoveryKey(
   return { config: rewrappedConfig, vek: sessionVek };
 }
 
+// Read the saved kit as plain text only, never render or execute supplied HTML.
+export function extractRecoveryKeyFromKit(contents: string): string {
+  if (contents.length > 100_000) throw new Error('Recovery Kit file is too large.');
+  const keys = [...new Set(contents.match(/\bLOK-(?:[A-Z2-7]{4}-){12}[A-Z2-7]{4}\b/gi) ?? [])];
+  if (keys.length !== 1) throw new Error('Choose your saved LOK Recovery Kit or paste the complete recovery key.');
+  return formatRecoveryKey(parseRecoveryKey(keys[0]));
+}
+export function buildRecoveryKitText(opts: { accountEmail?: string; recoveryKey: string; fingerprint: string }): string {
+  return [
+    'L.O.K — Recovery Kit', 'Keep this file private and offline. It contains your actual recovery key.',
+    'Account: ' + (opts.accountEmail || 'Your LOK account'), 'Key ID: ' + opts.fingerprint,
+    '', opts.recoveryKey, '',
+    'Forgot your vault passphrase? Sign in, choose Forgot your passphrase, verify your email, then upload this file or paste the key.',
+    'Never email or share this file. Keep a copy in a secure physical location or encrypted external storage.',
+    'If both your passphrase and recovery key are lost, LOK cannot decrypt your vault.',
+  ].join('\n');
+}
+
 function escapeKitHtml(input: string): string {
   return input
     .replaceAll('&', '&amp;')
@@ -273,7 +291,6 @@ export function buildPrintableRecoveryKitHtml(opts: {
   const generated = (opts.generatedAtIso || new Date().toISOString())
     .replace('T', ' ')
     .slice(0, 19);
-  const logoSrc = opts.logoSrc || 'https://lok-snowy.vercel.app/brand/logo.png';
 
   return `<!doctype html>
 <html lang="en">
@@ -285,8 +302,8 @@ export function buildPrintableRecoveryKitHtml(opts: {
       body {
         margin: 0;
         padding: 36px 20px;
-        background: #F6F7FA;
-        color: #171D30;
+        background: #F5F5F5;
+        color: #090909;
         font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
         line-height: 1.6;
       }
@@ -294,22 +311,22 @@ export function buildPrintableRecoveryKitHtml(opts: {
         max-width: 680px;
         margin: 0 auto;
         background: #FFFFFF;
-        border-top: 3px solid #18213B;
-        border-bottom: 1px solid #E4E7F0;
+        border-top: 3px solid #090909;
+        border-bottom: 1px solid #DEDEDE;
         padding: 36px 36px 32px;
       }
       .header {
         display: flex;
         align-items: center;
         justify-content: space-between;
-        border-bottom: 1px solid #E4E7F0;
+        border-bottom: 1px solid #DEDEDE;
         padding-bottom: 20px;
       }
       .kicker {
         font-size: 11px;
         letter-spacing: 0.16em;
         text-transform: uppercase;
-        color: #304DA8;
+        color: #333333;
         font-weight: 700;
       }
       h1 {
@@ -320,8 +337,8 @@ export function buildPrintableRecoveryKitHtml(opts: {
         line-height: 1.1;
       }
       .meta {
-        border-top: 1px solid #E4E7F0;
-        border-bottom: 1px solid #E4E7F0;
+        border-top: 1px solid #DEDEDE;
+        border-bottom: 1px solid #DEDEDE;
         margin: 22px 0;
       }
       .meta-row {
@@ -329,13 +346,13 @@ export function buildPrintableRecoveryKitHtml(opts: {
         justify-content: space-between;
         gap: 16px;
         padding: 10px 0;
-        border-bottom: 1px solid #E4E7F0;
+        border-bottom: 1px solid #DEDEDE;
         font-size: 13px;
       }
       .meta-row:last-child { border-bottom: 0; }
       .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; }
       .key-box {
-        background: #DEE3FF;
+        background: #EEEEEE;
         border-radius: 8px;
         padding: 20px 22px;
         margin: 22px 0;
@@ -346,23 +363,23 @@ export function buildPrintableRecoveryKitHtml(opts: {
         font-weight: 700;
         letter-spacing: 0.06em;
         word-break: break-all;
-        color: #18213B;
+        color: #090909;
       }
       .warning {
-        background: #FCE0CC;
+        background: #F1F1F1;
         border-radius: 8px;
         padding: 16px 18px;
         margin: 22px 0;
         font-size: 13px;
       }
-      ol { padding-left: 20px; font-size: 13px; color: #171D30; }
+      ol { padding-left: 20px; font-size: 13px; color: #090909; }
       li { margin-bottom: 8px; }
       .footer {
         margin-top: 26px;
         padding-top: 16px;
-        border-top: 1px solid #E4E7F0;
+        border-top: 1px solid #DEDEDE;
         font-size: 12px;
-        color: #5E657A;
+        color: #535353;
       }
       @media print {
         body { background: #FFFFFF; padding: 0; }
@@ -373,30 +390,30 @@ export function buildPrintableRecoveryKitHtml(opts: {
   <body>
     <main class="sheet">
       <header class="header">
-        <img src="${escapeKitHtml(logoSrc)}" alt="LOK — Lock. Organize. Keep." width="76" height="76" />
+        <div style="font:400 36px Georgia,serif;letter-spacing:0.08em">L.O.K</div>
         <div class="kicker">PERSONAL RECOVERY KIT</div>
       </header>
 
       <h1>Keep this sheet offline.</h1>
-      <p style="font-size:14px;color:#5E657A;margin-top:0;">
+      <p style="font-size:14px;color:#535353;margin-top:0;">
         Your Personal Recovery Key unwraps your encrypted Vault Encryption Key locally inside your browser if you forget your vault passphrase—preserving every stored credential and collection.
       </p>
 
       <div class="meta">
         <div class="meta-row">
-          <span style="color:#5E657A;">Account holder</span>
+          <span style="color:#535353;">Account holder</span>
           <strong>${escapeKitHtml(opts.accountName)}</strong>
         </div>
         <div class="meta-row">
-          <span style="color:#5E657A;">Account email</span>
+          <span style="color:#535353;">Account email</span>
           <span class="mono">${escapeKitHtml(opts.accountEmail || 'OAuth Account')}</span>
         </div>
         <div class="meta-row">
-          <span style="color:#5E657A;">Key fingerprint</span>
+          <span style="color:#535353;">Key fingerprint</span>
           <span class="mono">${escapeKitHtml(opts.fingerprint)}</span>
         </div>
         <div class="meta-row">
-          <span style="color:#5E657A;">Generated (UTC)</span>
+          <span style="color:#535353;">Generated (UTC)</span>
           <span class="mono">${escapeKitHtml(generated)} UTC</span>
         </div>
       </div>
@@ -417,7 +434,7 @@ export function buildPrintableRecoveryKitHtml(opts: {
           <li>Sign in to <strong>https://lok-snowy.vercel.app/auth</strong> using your Google or GitHub account.</li>
           <li>Select <strong>Forgot your passphrase?</strong> on the vault unlock screen.</li>
           <li>Verify the 6-digit security code sent to your account email (and two-factor code if enabled).</li>
-          <li>Enter your Personal Recovery Key above to unwrap your vault locally, then choose a new vault passphrase.</li>
+          <li>Upload your saved Recovery Kit file or enter the Personal Recovery Key above, then choose a new vault passphrase.</li>
         </ol>
       </section>
 

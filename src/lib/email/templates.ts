@@ -138,18 +138,7 @@ export function extractWelcomeFirstName(recipientName?: string): string | null {
 const SITE = 'https://lok-snowy.vercel.app';
 const serif = "'Instrument Serif',Georgia,'Times New Roman',serif";
 const sans = "Inter,Arial,sans-serif";
-const accent = '#39378b';
-
-// Use the same first-party fonts as the site. Clients that strip styles
-// retain the inline system font stacks, including for the verification code.
-const fonts = [
-  ['Instrument Serif', '400', 'normal', 'instrument-serif-latin-400-normal-DnYpCC2O'],
-  ['Instrument Serif', '400', 'italic', 'instrument-serif-latin-400-italic-DKMiL14s'],
-  ['Inter', '400', 'normal', 'inter-latin-400-normal-C38fXH4l'],
-  ['Inter', '600', 'normal', 'inter-latin-600-normal-LgqL8muc'],
-].map(([family, weight, style, file]) =>
-  `@font-face{font-family:'${family}';font-weight:${weight};font-style:${style};src:url('${SITE}/assets/${file}.woff2') format('woff2')}`
-).join('\n');
+const accent = '#090909';
 
 export function renderLokEmailTemplate(payload: EmailTemplatePayload): RenderedEmailTemplate {
   const name = extractWelcomeFirstName(payload.recipientName);
@@ -163,25 +152,25 @@ export function renderLokEmailTemplate(payload: EmailTemplatePayload): RenderedE
   const plain: string[] = [greeting];
   const paragraph = (value: string, small = false) => {
     plain.push(value);
-    parts.push(`<p style="margin:0 auto 19px;max-width:420px;font-size:${small ? '14px' : '16px'};line-height:1.65;color:${small ? '#585977' : '#252941'}">${escapeHtml(value).replace(/\n/g, '<br>')}</p>`);
+    parts.push(`<p style="margin:0 0 19px;font-size:${small ? '14px' : '16px'};line-height:1.65;color:${small ? '#585858' : '#202020'}">${escapeHtml(value).replace(/\n/g, '<br>')}</p>`);
   };
   const button = (label: string, path: string) => {
     plain.push(label + ': ' + SITE + path);
-    parts.push(`<a href="${SITE}${path}" style="display:inline-block;background:${accent};color:#fff;border-radius:32px;border:12px solid ${accent};padding:0 24px;font-weight:600;text-decoration:none;line-height:24px">${label}</a>`);
+    parts.push(`<a href="${SITE}${path}" style="display:inline-block;background:${accent};color:#fff;border-radius:32px;border:12px solid ${accent};padding:0 17px;font-weight:600;text-decoration:none;line-height:24px">${label}</a>`);
   };
   let heading: string;
   let subject: string;
   switch (payload.template) {
     case 'welcome':
       subject = 'Welcome to LOK — Your digital life, organized.';
-      heading = 'Welcome to LOK';
+      heading = name ? 'Welcome to LOK, ' + name + '.' : 'Welcome to LOK.';
       paragraph('Your vault is ready. Open it to save your first login.');
-      paragraph('Keep your recovery key somewhere safe. You’ll need it if you forget your passphrase.');
-      button('Open my vault', '/vault');
+      paragraph('Save your Recovery Kit outside your vault. You can upload the file if you ever forget your passphrase. No need to memorize the recovery key.');
+      button('Open your vault', '/vault');
       break;
     case 'recovery_otp': {
       subject = 'LOK — 6-digit verification code';
-      heading = 'Your verification code';
+      heading = 'Your verification code.';
       const code = payload.otpCode || '{{ .Token }}';
       const ttl = payload.expiresInMinutes ?? 5;
       const purpose = payload.otpPurposeLabel;
@@ -190,7 +179,7 @@ export function renderLokEmailTemplate(payload: EmailTemplatePayload): RenderedE
         : purpose ? 'Enter this code in LOK to confirm the request below.\n' + purpose
         : 'Enter this code in LOK to confirm your request.');
       plain.push(code);
-      parts.push(`<div style="margin:0 auto 12px"><span style="display:inline-block;border-radius:12px;background:#f1f1ff;padding:12px 16px;color:#33317d;font:600 32px/1.3 ${sans};letter-spacing:5px;font-variant-numeric:tabular-nums">${escapeHtml(code)}</span></div>`);
+      parts.push(`<div style="margin:4px 0 17px"><span style="display:block;text-align:center;border:1px solid #d8d8d8;border-radius:12px;background:#f5f5f5;padding:20px 12px;color:#090909;font:600 34px/1.3 monospace;letter-spacing:8px;font-variant-numeric:tabular-nums">${escapeHtml(code)}</span></div>`);
       paragraph(`Expires in ${ttl} ${ttl === 1 ? 'minute' : 'minutes'}. Single use only.`, true);
       paragraph('Never share this code, even with LOK support. If you didn’t request it, ignore this email.');
       paragraph('Email verification alone cannot decrypt your vault or replace your Personal Recovery Key.', true);
@@ -198,10 +187,11 @@ export function renderLokEmailTemplate(payload: EmailTemplatePayload): RenderedE
     }
     case 'new_device':
       subject = 'LOK — New device sign-in notification';
-      heading = 'New sign-in to LOK';
-      paragraph('We noticed a new sign-in to your LOK account.');
-      paragraph([payload.deviceSummary || 'New browser session', timestamp, payload.recipientEmail,
-        payload.locationHint, payload.ipMasked].filter(Boolean).join('\n'), true);
+      heading = 'New browser sign-in.';
+      paragraph('We noticed a sign-in from a browser profile we haven\'t notified you about before.');
+      const details = [payload.deviceSummary || 'New browser session', timestamp, payload.recipientEmail].join('\n');
+      plain.push(details);
+      parts.push(`<div style="background:#f5f5f5;border:1px solid #dedede;border-radius:12px;padding:16px 18px;margin:0 0 20px;font-size:14px;line-height:1.7;color:#202020">${escapeHtml(details).replace(/\n/g, '<br>')}</div>`);
       paragraph('If this was you, no action is needed. Otherwise, sign out of other sessions in Settings, secure your Google or GitHub account, and change your vault passphrase.');
       button('Review sessions', '/settings');
       break;
@@ -227,24 +217,26 @@ export function renderLokEmailTemplate(payload: EmailTemplatePayload): RenderedE
     `<a href="${SITE}${path}" style="color:${accent};font-weight:600;text-decoration:none">${label}</a>`;
   const html = `<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>${escapeHtml(subject)}</title><style>${fonts}
-@media only screen and (max-width:500px){.panel{padding:16px!important}.title{font-size:38px!important}.outer{padding:6px!important}}
+<title>${escapeHtml(subject)}</title><style>
+@media only screen and (max-width:500px){.panel{padding:24px!important}.title{font-size:32px!important}.outer{padding:8px!important}}
 </style></head>
-<body style="margin:0;background:#f1f2fa">
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" bgcolor="#f1f2fa"><tr>
-<td class="outer" align="center" style="padding:22px 8px">
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" bgcolor="#ffffff" style="max-width:600px;table-layout:fixed"><tr>
-<td class="panel" align="center" style="padding:23px 34px 38px;font:400 16px/1.65 ${sans};text-align:center;color:#252941;overflow-wrap:anywhere;word-break:break-word">
-<img width="110" height="110" src="${logo}" alt="LOK" style="display:block;margin:0 auto;border:0">
-<h1 class="title" style="font:400 46px/1.1 ${serif};letter-spacing:-1px;color:#171d30;margin:14px 0 8px">${escapeHtml(heading)}</h1>
-<div style="margin:0 auto 25px;width:140px;height:9px;font-size:1px;border-top:4px solid #8182ee;border-radius:50%;transform:rotate(-2deg)">&nbsp;</div>
-<p style="margin:0 0 19px">${escapeHtml(greeting)}</p>
+<body style="margin:0;background:#f1f1f1">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" bgcolor="#f1f1f1"><tr>
+<td class="outer" align="center" style="padding:28px 12px">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" bgcolor="#ffffff" style="max-width:560px;table-layout:fixed;border:1px solid #dedede;border-radius:18px"><tr>
+<td class="panel" style="padding:32px 38px;font:400 16px/1.6 ${sans};text-align:left;color:#202020;overflow-wrap:anywhere;word-break:break-word">
+<!-- LOK OFFICIAL LOGO HEADER -->
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td><img width="64" height="64" src="${logo}" alt="LOK" style="display:block;border:0"></td><td align="right" style="font-size:12px;color:#585858">L.O.K &nbsp; / &nbsp; Account</td></tr></table>
+<div style="border-top:1px solid #dedede;margin:20px 0 28px">&nbsp;</div>
+<h1 class="title" style="font:400 40px/1.12 ${serif};letter-spacing:-.8px;color:#090909;margin:0 0 18px">${escapeHtml(heading)}</h1>
+${payload.template === 'welcome' ? '' : `<p style="margin:0 0 14px">${escapeHtml(greeting)}</p>`}
 ${parts.join('\n')}
-<div style="font:italic 34px/1.25 ${serif};color:#35347b;margin:28px auto 36px">The LOK Team</div>
-<div style="font-size:13px">Need help? Visit our ${link('/help','Help Center')}</div>
-<div style="width:120px;margin:22px auto;border-top:1px solid #d7d8e7;font-size:0;line-height:0">&nbsp;</div>
-<div style="font-size:13px">${link('/security','Security')} &nbsp; · &nbsp; ${link('/privacy','Privacy')} &nbsp; · &nbsp; ${link('/contact','Contact')}</div>
-<div style="font-size:12px;letter-spacing:.4px;color:#676980;margin-top:15px">Lock. Organize. Keep.</div>
+<div style="font-size:14px;margin:28px 0 24px">The LOK Team</div>
+<div style="border-top:1px solid #dedede;padding-top:20px;font-size:12px;color:#585858;line-height:1.8">
+Need help? ${link('/help','Help Center')} &nbsp;·&nbsp; ${link('/security','Security')} &nbsp;·&nbsp; ${link('/privacy','Privacy')}<br>
+<a href="mailto:${LOK_OFFICIAL_EMAIL}" style="color:#585858">${LOK_OFFICIAL_EMAIL}</a><br>
+Lock. Organize. Keep.
+</div>
 </td></tr></table></td></tr></table></body></html>`;
   const text = [heading, ...plain, 'The LOK Team', 'Help Center: ' + SITE + '/help',
     'Support: ' + LOK_OFFICIAL_EMAIL, 'Lock. Organize. Keep.'].join('\n\n');

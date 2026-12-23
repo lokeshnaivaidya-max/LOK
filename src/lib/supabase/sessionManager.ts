@@ -3,6 +3,7 @@ import type { VaultConfigRecord } from '../../types/vault';
 import type { ServerSecurityEmailEventKey } from '../email/templates';
 import { getSupabaseClient } from './client';
 import { logNonSensitiveSecurityEvent } from './vaultSync';
+import { getNotificationBrowserId, browserNotificationDedupKey } from '../security/browserNotification';
 
 export type OtpPurpose =
   | 'vault_recovery'
@@ -88,17 +89,13 @@ export async function registerOrTouchCurrentSession(
     return { sessionKeyHash, isNewSession: false, deviceSummary: device.summary };
   }
 
-  const { data: activeRpc, error: activeRpcErr } = await supabase.rpc('is_current_session_active');
-  if (!activeRpcErr && activeRpc === false) {
-    throw new Error('SESSION_REVOKED');
-  }
-
-  const { data: existing } = await supabase
-    .from('user_sessions')
-    .select('id, revoked_at')
-    .eq('user_id', session.user.id)
-    .eq('session_key_hash', sessionKeyHash)
-    .maybeSingle();
+  const [{ data: activeRpc, error: activeRpcErr }, { data: existing, error: lookupErr }] = await Promise.all([
+    supabase.rpc('is_current_session_active'),
+    supabase.from('user_sessions').select('id, revoked_at')
+      .eq('user_id', session.user.id).eq('session_key_hash', sessionKeyHash).maybeSingle(),
+  ]);
+  if (activeRpc === false) throw new Error('SESSION_REVOKED');
+  if (activeRpcErr || lookupErr) throw new Error('Unable to verify active session.');
 
   if (existing?.revoked_at) {
     throw new Error('SESSION_REVOKED');
@@ -117,10 +114,9 @@ export async function registerOrTouchCurrentSession(
       .eq('id', existing.id);
 
     if (updErr) {
-      const { data: recheck } = await supabase.rpc('is_current_session_active');
-      if (recheck === false) {
-        throw new Error('SESSION_REVOKED');
-      }
+      const { data: recheck, error: recheckErr } = await supabase.rpc('is_current_session_active');
+      if (recheck === false) throw new Error('SESSION_REVOKED');
+      if (recheckErr || recheck !== true) throw new Error('Unable to verify active session.');
     }
 
     return { sessionKeyHash, isNewSession: false, deviceSummary: device.summary };
@@ -137,12 +133,11 @@ export async function registerOrTouchCurrentSession(
   });
 
   if (error) {
-    const { data: recheck } = await supabase.rpc('is_current_session_active');
-    if (recheck === false) {
-      throw new Error('SESSION_REVOKED');
-    }
+    const { data: recheck, error: recheckErr } = await supabase.rpc('is_current_session_active');
+    if (recheck === false) throw new Error('SESSION_REVOKED');
+    if (recheckErr || recheck !== true || error.code !== '23505') throw new Error('Unable to register active session.');
   } else {
-    await logNonSensitiveSecurityEvent(session.user.id, 'new_device', {
+    void logNonSensitiveSecurityEvent(session.user.id, 'new_device', {
       eventSummary: 'New browser session signed in.',
       deviceSummary: device.summary,
     }).catch(() => {});
@@ -200,6 +195,46 @@ async function postJsonApi(
 
 const welcomeDispatchedUsers = new Set<string>();
 const welcomeInFlightUsers = new Map<string, Promise<void>>();
+
+const deviceNotificationsInFlight = new Set<string>();
+
+export async function maybeDispatchBrowserNotification(session: Session, deviceSummary: string, sessionKeyHash: string) {
+  // Serialize alert registration across tabs, when the browser supports Web Locks.
+  const notify = () => sendBrowserNotification(session, deviceSummary, sessionKeyHash);
+  if (typeof navigator !== 'undefined' && navigator.locks) {
+    try { await navigator.locks.request('lok-browser-notification', notify); return; }
+    catch { /* Unsupported storage/lock environment: use server deduplication. */ }
+  }
+  await notify();
+}
+
+async function sendBrowserNotification(session: Session, deviceSummary: string, sessionKeyHash: string) {
+  // In private mode or with blocked storage, fall back to the distinct session.
+  let dedupKey = 'newdev:' + sessionKeyHash;
+  let storage: Storage | undefined;
+  try {
+    storage = window.localStorage;
+    dedupKey = await browserNotificationDedupKey(session.user.id, getNotificationBrowserId(storage));
+    if (storage.getItem('lok-notified:' + dedupKey) === '1') return;
+  } catch { /* No persistent recognition in this browser. */ }
+  if (deviceNotificationsInFlight.has(dedupKey)) return;
+  deviceNotificationsInFlight.add(dedupKey);
+  try {
+    const response = await fetch('/api/send-email', {
+      method: 'POST', keepalive: true,
+      headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + session.access_token },
+      body: JSON.stringify({ template: 'new_device', deviceSummary, dedupKey }),
+    });
+    if (response.ok) {
+      const result = await response.json().catch(() => ({}));
+      // A preference-disabled response is not a delivered alert.
+      if (result.messageId || result.skipped === 'deduplicated') {
+        try { storage?.setItem('lok-notified:' + dedupKey, '1'); } catch { /* optional */ }
+      }
+    }
+  } catch { /* Security notifications never block access. */ }
+  finally { deviceNotificationsInFlight.delete(dedupKey); }
+}
 
 export async function dispatchClientSecurityEmail(
   accessToken: string,

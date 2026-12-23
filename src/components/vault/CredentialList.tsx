@@ -18,6 +18,7 @@ interface CredentialListProps {
   onAddNew: () => void;
   isTrash?: boolean;
   readOnly?: boolean;
+  loading?: boolean;
   section: SidebarSection;
   collections: CustomCollection[];
   navigate: (section: SidebarSection) => void;
@@ -37,6 +38,7 @@ export const CredentialList: React.FC<CredentialListProps> = ({
   onAddNew,
   isTrash = false,
   readOnly = false,
+  loading = false,
   section,
   collections,
   navigate,
@@ -60,7 +62,7 @@ export const CredentialList: React.FC<CredentialListProps> = ({
   return (
     <section className="lok-gallery" aria-label={title}>
       <div className="lok-row">
-        <h1>{section === 'all' || section === 'overview' ? 'Your vault' : title}</h1>
+        <div><h1>{section === 'all' || section === 'overview' ? 'Your vault.' : title}</h1><p className="lok-gallery-count">{loading ? 'Loading encrypted items…' : `${items.length} ${items.length === 1 ? 'item' : 'items'}`}</p></div>
         {!isTrash && !readOnly && (
           <button className="lok-new" onClick={onAddNew}>
             <Plus size={17} />
@@ -95,7 +97,8 @@ export const CredentialList: React.FC<CredentialListProps> = ({
         </button>
       </div>
       <div className="lok-grid">
-        {!items.length && (
+        {loading && <div className="lok-loading" role="status"><span className="lok-loading-bar"/><p>Fetching your encrypted vault…</p></div>}
+        {!items.length && !loading && (
           <p>
             {searchQuery
               ? 'No matching items.'
@@ -149,7 +152,7 @@ export const CredentialList: React.FC<CredentialListProps> = ({
             </div>
           );
         })}
-        {!isTrash && !readOnly && !searchQuery && section === 'all' && (
+        {!isTrash && !readOnly && !loading && !items.length && !searchQuery && section === 'all' && (
           <button className="lok-empty" onClick={onAddNew}>
             <Plus size={18} /> Add login
           </button>
