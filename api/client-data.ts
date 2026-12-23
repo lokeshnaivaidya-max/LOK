@@ -2,6 +2,7 @@ import type { VercelRequest, VercelResponse } from '@vercel/node';
 import { z } from 'zod';
 import {
   assertPostRequest,
+  computeSessionBindingHash,
   enforcePersistentRateLimit,
   getClientIpHash,
   getRuntimeRateSalt,
@@ -21,6 +22,12 @@ const input = z
     prefer: z.string().max(200).nullish(),
   })
   .strict();
+
+const bootstrapBody = z.object({
+  userId: z.string().uuid(),
+  sessionKeyHash: z.string().regex(/^[a-f0-9]{64}$/),
+  includeConfig: z.boolean(),
+}).strict();
 
 const tokenField = z.string().min(1).max(8192).regex(/^\S+$/);
 const pkceBody = z.object({ auth_code: tokenField, code_verifier: tokenField }).strict();
@@ -49,6 +56,7 @@ const factor = /^\/auth\/v1\/factors\/[a-f0-9-]{36}$/i;
 const challenge = /^\/auth\/v1\/factors\/[a-f0-9-]{36}\/(challenge|verify)$/i;
 
 function allowed({ method, path, search, body }: z.infer<typeof input>): boolean {
+  if (path === '/lok/v1/bootstrap') return method === 'POST' && search === '' && bootstrapBody.safeParse(body).success;
   if (path === '/auth/v1/token') {
     if (method !== 'POST') return false;
     if (search === '?grant_type=pkce') return pkceBody.safeParse(body).success;
@@ -88,6 +96,76 @@ function publicCredential(key: string) {
   }
 }
 
+/** Fixed, bounded startup query. Only the caller's verified JWT is used
+ * for all six upstream reads; service-role credentials never read vault data.
+ * No configuration is returned until auth, revocation and database MFA gates pass.
+ */
+async function bootstrapVault(
+  res: VercelResponse, url: string, key: string, bearer: string,
+  body: z.infer<typeof bootstrapBody>,
+) {
+  const request = async (path: string, query?: Record<string, string>, rpc = false) => {
+    const target = new URL(path, new URL(url).origin);
+    if (query) target.search = new URLSearchParams(query).toString();
+    const response = await fetch(target, {
+      method: rpc ? 'POST' : 'GET',
+      headers: { apikey: key, Authorization: bearer, 'Content-Type': 'application/json', ...(path.startsWith('/auth/') ? { 'X-Supabase-Api-Version': '2024-01-01' } : {}) },
+      redirect: 'error', signal: AbortSignal.timeout(12000),
+      body: rpc ? '{}' : undefined,
+    });
+    if (!response.ok) throw new Error(response.status === 401 ? 'SESSION_INVALID' : 'BOOTSTRAP_FAILED');
+    return response.json();
+  };
+  const own = { select: '*', user_id: 'eq.' + body.userId, limit: '2' };
+  const oneRow = (value: unknown): Record<string, unknown> | null => {
+    if (!Array.isArray(value) || value.length > 1) throw new Error('BOOTSTRAP_FAILED');
+    if (!value.length) return null;
+    if (!value[0] || typeof value[0] !== 'object' || Array.isArray(value[0])) throw new Error('BOOTSTRAP_FAILED');
+    return value[0];
+  };
+  try {
+    const [userData, active, assurance, existingRows, configRows, preferenceRows] = await Promise.all([
+      request('/auth/v1/user'),
+      request('/rest/v1/rpc/is_current_session_active', undefined, true),
+      request('/rest/v1/rpc/user_satisfies_aal2', undefined, true),
+      request('/rest/v1/user_sessions', { user_id: own.user_id, session_key_hash: 'eq.' + body.sessionKeyHash, select: 'id,revoked_at', limit: '2' }),
+      body.includeConfig ? request('/rest/v1/vault_configs', own) : Promise.resolve([]),
+      body.includeConfig ? request('/rest/v1/user_preferences', own) : Promise.resolve([]),
+    ]);
+    if (!userData || typeof userData !== 'object' || Array.isArray(userData)) throw new Error('BOOTSTRAP_FAILED');
+    const user = userData as { id?: string; factors?: unknown[] };
+    if (!user.id || user.id !== body.userId) return res.status(401).json({ error: 'Sign in required' });
+    // Inspect the same token only after Supabase Auth accepted it.
+    const token = bearer.slice('Bearer '.length);
+    const claims = JSON.parse(Buffer.from(token.split('.')[1], 'base64url').toString('utf8')) as { session_id?: string };
+    if (!claims.session_id || computeSessionBindingHash({ id: user.id, sessionId: claims.session_id, bearerToken: token }) !== body.sessionKeyHash) {
+      return res.status(401).json({ error: 'Session mismatch' });
+    }
+    if (active === false) return res.status(401).json({ error: 'Session revoked', code: 'session_revoked' });
+    if (active !== true || typeof assurance !== 'boolean') throw new Error('BOOTSTRAP_FAILED');
+    const factors = (Array.isArray(user.factors) ? user.factors : [])
+      .filter((factor): factor is Record<string, unknown> => Boolean(factor && typeof factor === 'object' && (factor as Record<string, unknown>).status === 'verified' && (factor as Record<string, unknown>).factor_type === 'totp' && typeof (factor as Record<string, unknown>).id === 'string'))
+      .map((factor: Record<string, unknown>) => ({
+        id: factor.id,
+        friendlyName: typeof factor.friendly_name === 'string' ? factor.friendly_name : undefined,
+        createdAt: typeof factor.created_at === 'string' ? factor.created_at : undefined,
+      }));
+    if (!assurance) {
+      if (!factors.length) throw new Error('BOOTSTRAP_FAILED');
+      return res.status(200).json({ mfaRequired: true, factors });
+    }
+    const existing = oneRow(existingRows);
+    if (existing?.revoked_at) return res.status(401).json({ error: 'Session revoked', code: 'session_revoked' });
+    const config = oneRow(configRows);
+    const preferences = oneRow(preferenceRows);
+    if ((config && config.user_id !== user.id) || (preferences && preferences.user_id !== user.id)) throw new Error('BOOTSTRAP_FAILED');
+    return res.status(200).json({ mfaRequired: false, factors, existing, config, preferences });
+  } catch (error) {
+    if (error instanceof Error && error.message === 'SESSION_INVALID') return res.status(401).json({ error: 'Sign in required' });
+    return res.status(502).json({ error: 'Unable to verify your session. Please retry.' });
+  }
+}
+
 export default async function handler(req: VercelRequest, res: VercelResponse) {
   if (!assertPostRequest(req, res, 2_000_000)) return;
   const parsed = input.safeParse(req.body);
@@ -109,7 +187,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     // bearer token and applies the original RLS rules on every data operation.
     const limiter = getSupabaseServiceClient();
     if (!limiter) throw new Error();
-    const bucket = exchange
+    const bucket = path === '/lok/v1/bootstrap' ? 'bootstrap' : exchange
       ? 'token'
       : path.startsWith('/auth/v1/factors')
         ? 'mfa'
@@ -117,7 +195,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
           ? 'read'
           : 'write';
     const ip = getClientIpHash(req, getRuntimeRateSalt());
-    const caps = { token: 60, mfa: 30, read: 600, write: 240 };
+    const caps = { token: 60, mfa: 30, read: 600, write: 240, bootstrap: 30 };
     const rate = await enforcePersistentRateLimit(
       limiter,
       'gateway:' + bucket + ':' + ip,
@@ -129,6 +207,8 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   } catch {
     return res.status(503).json({ error: 'Rate limiting unavailable' });
   }
+
+  if (path === '/lok/v1/bootstrap') return bootstrapVault(res, url, key, bearer!, bootstrapBody.parse(body));
 
   try {
     const endpoint = new URL(path, new URL(url).origin);

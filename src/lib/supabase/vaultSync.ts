@@ -26,7 +26,7 @@ function requireClient() {
   return client;
 }
 
-function mapVaultConfigRow(row: Record<string, unknown>): VaultConfigRecord {
+export function mapVaultConfigRow(row: Record<string, unknown>): VaultConfigRecord {
   return {
     id: String(row.id),
     userId: String(row.user_id),
@@ -207,10 +207,11 @@ export async function fetchUserPreferences(userId: string): Promise<UserPreferen
     .eq('user_id', userId)
     .maybeSingle();
 
-  if (error || !data) {
-    return { ...DEFAULT_USER_PREFERENCES };
-  }
+  return mapUserPreferencesRow(error ? null : data);
+}
 
+export function mapUserPreferencesRow(data: Record<string, any> | null): UserPreferences {
+  if (!data) return { ...DEFAULT_USER_PREFERENCES };
   return {
     theme: data.theme ?? 'light',
     autoLockMinutes: data.auto_lock_minutes ?? 10,

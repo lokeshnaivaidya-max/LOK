@@ -130,3 +130,93 @@ test('token exchange validates the exact SDK payload before forwarding', async (
     process.env = env;
   }
 });
+
+test('bootstrap batches bounded RLS reads with one limiter call and fails closed on auth, MFA, revocation, or malformed responses', async () => {
+  const original = globalThis.fetch;
+  const env = process.env;
+  const { computeSessionBindingHash } = await import('../api/_lib/securityServer.js');
+  const userId = '11111111-1111-4111-8111-111111111111';
+  const sessionId = '22222222-2222-4222-8222-222222222222';
+  const token = 'fixture.' + Buffer.from(JSON.stringify({ session_id: sessionId, aal: 'aal2' })).toString('base64url') + '.signature';
+  const sessionKeyHash = computeSessionBindingHash({ id: userId, sessionId, bearerToken: token });
+  const site = 'https://example.invalid';
+  const key = 'sb_publishable_fixture', server = 'sb_secret_fixture';
+  let calls: string[] = [];
+  let rateCalls = 0;
+  let active: boolean | null = true;
+  let mfa = true;
+  let verifiedUser = userId;
+  let allowed = true;
+  let badConfig = false;
+  const run = async (body: object = { userId, sessionKeyHash, includeConfig: true }, auth = true) => {
+    const req = { method: 'POST', headers: auth ? { authorization: 'Bearer ' + token } : {}, body: {
+      method: 'POST', path: '/lok/v1/bootstrap', search: '', body,
+    } } as VercelRequest;
+    let status = 0; let data: any;
+    const res = {
+      setHeader() {}, status(code: number) { status = code; return this; },
+      json(value: unknown) { data = value; }, end() {},
+    } as unknown as VercelResponse;
+    await handler(req, res);
+    return { status, data };
+  };
+  try {
+    process.env = { ...env, NEXT_PUBLIC_SUPABASE_URL: site, NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: key, SUPABASE_SERVICE_ROLE_KEY: server };
+    globalThis.fetch = async (url, init) => {
+      const p = new URL(String(url));
+      const headers = new Headers(init?.headers);
+      if (p.pathname.endsWith('/check_and_increment_rate_limit')) {
+        rateCalls++; assert.equal(headers.get('apikey'), server);
+        return Response.json([{ allowed, retry_after_seconds: 20 }]);
+      }
+      assert.equal(headers.get('apikey'), key);
+      assert.equal(headers.get('authorization'), 'Bearer ' + token);
+      calls.push(p.pathname);
+      switch (p.pathname) {
+        case '/auth/v1/user': return Response.json({ id: verifiedUser, factors: [{ id: 'factor', status: 'verified', factor_type: 'totp' }] });
+        case '/rest/v1/rpc/is_current_session_active': return Response.json(active);
+        case '/rest/v1/rpc/user_satisfies_aal2': return Response.json(mfa);
+        case '/rest/v1/user_sessions': assert.equal(p.searchParams.get('session_key_hash'), 'eq.' + sessionKeyHash); return Response.json([{ id:'session', revoked_at: null }]);
+        case '/rest/v1/vault_configs': return Response.json([{ user_id: badConfig ? 'other' : userId, wrapped_vek: 'encrypted-test' }]);
+        case '/rest/v1/user_preferences': return Response.json([{ user_id: userId, theme: 'light' }]);
+        default: throw new Error('Unexpected bootstrap path');
+      }
+    };
+    const success = await run();
+    assert.equal(success.status, 200);
+    assert.equal(success.data.config.wrapped_vek, 'encrypted-test');
+    assert.equal(rateCalls, 1);
+    assert.equal(calls.length, 6);
+    calls = [];
+    assert.equal((await run({ userId, sessionKeyHash, includeConfig: false })).status, 200);
+    assert.equal(calls.length, 4);
+    mfa = false;
+    const challenge = await run();
+    assert.equal(challenge.status, 200);
+    assert.equal(challenge.data.mfaRequired, true);
+    assert.equal(challenge.data.config, undefined);
+    assert.equal(challenge.data.existing, undefined);
+    mfa = true;
+    active = false;
+    const revoked = await run();
+    assert.equal(revoked.status, 401);
+    assert.equal(revoked.data.code, 'session_revoked');
+    assert.equal(revoked.data.config, undefined);
+    active = null;
+    assert.equal((await run()).status, 502);
+    active = true;
+    verifiedUser = 'other';
+    assert.equal((await run()).status, 401);
+    verifiedUser = userId;
+    badConfig = true;
+    assert.equal((await run()).status, 502);
+    badConfig = false;
+    assert.equal((await run({ userId, sessionKeyHash, includeConfig: true, path: '/rest/v1/otp_challenges' })).status, 403);
+    assert.equal((await run({ userId, sessionKeyHash: 'x', includeConfig: true })).status, 403);
+    assert.equal((await run(undefined, false)).status, 401);
+    allowed = false;
+    calls = [];
+    assert.equal((await run()).status, 429);
+    assert.equal(calls.length, 0);
+  } finally { process.env = env; globalThis.fetch = original; }
+});

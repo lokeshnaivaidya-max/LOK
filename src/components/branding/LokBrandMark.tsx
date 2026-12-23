@@ -31,7 +31,6 @@ function quickMonogram(title: string): string {
  */
 export const LokBrandLogo: React.FC<LokBrandLogoProps> = ({
   size = 'md',
-  surface = 'light',
   className = '',
 }) => {
   const pxSize = size === 'xs' ? 32 : size === 'sm' ? 36 : size === 'lg' ? 56 : 40;
@@ -44,10 +43,9 @@ export const LokBrandLogo: React.FC<LokBrandLogoProps> = ({
           ? 'h-14 w-14'
           : 'h-10 w-10';
 
-  const containerClass =
-    surface === 'dark'
-      ? 'bg-white rounded-lg p-0.5 ring-1 ring-white/25'
-      : 'bg-white rounded-lg p-0.5 border border-[#171D30]/8 dark:border-transparent dark:ring-1 dark:ring-white/25';
+  // The uploaded logo has a real alpha channel. Do not add a badge at
+  // any placement, including the non-header session loading screen.
+  const containerClass = 'p-[3px]';
 
   return (
     <span className={`lok-brand-logo inline-flex items-center shrink-0 select-none ${containerClass} ${className}`}>

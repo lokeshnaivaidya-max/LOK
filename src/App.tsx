@@ -112,10 +112,9 @@ function loadSyncRuntime() {
 }
 
 function VaultBootScreen({ message }: { message: string }) {
-  return <div className="min-h-screen grid place-items-center bg-white dark:bg-[#050505] text-[#090909] dark:text-white" role="status" aria-live="polite">
+  return <div className="lok-boot min-h-screen grid place-items-center bg-white dark:bg-[#050505] text-[#090909] dark:text-white" role="status" aria-live="polite">
     <div className="flex flex-col items-center gap-5 px-6">
       <LokBrandLogo size="lg" />
-      <span className="font-serif text-3xl">L.O.K</span>
       <div className="h-px w-32 bg-current/15 overflow-hidden"><div className="h-full w-1/2 bg-current motion-safe:animate-pulse mx-auto" /></div>
       <p className="text-sm opacity-70">{message}…</p>
     </div>
@@ -366,59 +365,37 @@ function LokApplicationShell({
   }, [clearMemoryVault]);
 
   const refreshSecurityAndMfa = useCallback(
-    async (activeSession: Session, opts?: { silent?: boolean }): Promise<boolean> => {
+    async (activeSession: Session, opts?: { silent?: boolean; includeConfig?: boolean }): Promise<boolean> => {
       const silent = Boolean(opts?.silent);
-      const [
-        { getSupabaseClient },
-        [
-          { fetchSecurityEvents, fetchUserSessions },
-          {
-            maybeDispatchBrowserNotification,
-            registerOrTouchCurrentSession,
-            prepareSessionRegistration,
-          },
-        ],
-      ] = await Promise.all([loadClientRuntime(), loadSyncRuntime()]);
-      const supabase = getSupabaseClient();
-      if (!supabase) {
-        setMfaChecked(false);
-        setConfigError(true);
-        setConfigLoaded(true);
-        return false;
-      }
-
       try {
-        // Start read-only session checks alongside MFA; writes wait for assurance.
-        const preflight = prepareSessionRegistration(activeSession).then(value => ({ value }), error => ({ error }));
-        const [{ data: aalData, error: aalError }, { data: factorData, error: factorError }] = await Promise.all([
-          supabase.auth.mfa.getAuthenticatorAssuranceLevel(),
-          supabase.auth.mfa.listFactors(),
-        ]);
-
-        if (aalError || factorError || !aalData || !factorData) throw new Error('Unable to verify account security.');
-
-        const verifiedFactors: SettingsFactorItem[] = (factorData?.totp ?? [])
-          .filter((f) => f.status === 'verified')
-          .map((f) => ({
-            id: f.id,
-            friendlyName: f.friendly_name ?? undefined,
-            createdAt: f.created_at,
-          }));
-
-        setMfaFactors(verifiedFactors);
-        const needsAal2 = verifiedFactors.length > 0 && aalData?.currentLevel !== 'aal2';
-        setMfaRequired(needsAal2);
-        if (needsAal2) { setMfaChecked(true); return false; }
-
-        const prepared = await preflight;
+        const [
+          { fetchSecurityEvents, fetchUserSessions },
+          { fetchVaultBootstrap, maybeDispatchBrowserNotification, registerOrTouchCurrentSession },
+        ] = await loadSyncRuntime();
+        // One bounded, authenticated startup request checks Auth, session revocation,
+        // and database MFA, plus encrypted configuration/preferences when required.
+        const snapshot = await fetchVaultBootstrap(activeSession, Boolean(opts?.includeConfig));
         if (sessionRef.current?.user.id !== activeSession.user.id) return false;
-        if ('error' in prepared) throw prepared.error;
-        const regResult = await registerOrTouchCurrentSession(activeSession, prepared.value);
+        setMfaFactors(snapshot.factors);
+        setMfaRequired(snapshot.mfaRequired);
+        if (snapshot.mfaRequired) {
+          setMfaChecked(true);
+          if (opts?.includeConfig) setConfigLoaded(true);
+          return false;
+        }
+        const regResult = await registerOrTouchCurrentSession(snapshot.session, snapshot.prepared);
         if (sessionRef.current?.user.id !== activeSession.user.id) return false;
+        if (opts?.includeConfig) {
+          setVaultConfig(snapshot.config);
+          setPreferences(snapshot.preferences);
+          setConfigError(false);
+          setConfigLoaded(true);
+        }
+        currentSessionKeyHashRef.current = regResult.sessionKeyHash;
         setCurrentSessionKeyHash(regResult.sessionKeyHash);
         setMfaChecked(true);
         if (regResult.isNewSession) {
-          void maybeDispatchBrowserNotification(activeSession, regResult.deviceSummary, regResult.sessionKeyHash);
+          void maybeDispatchBrowserNotification(snapshot.session, regResult.deviceSummary, regResult.sessionKeyHash);
         }
         lastRevocationCheckAtRef.current = Date.now();
 
@@ -523,32 +500,10 @@ function LokApplicationShell({
     }
     initializedUserIdRef.current = sessionUserId;
 
-    let active = true;
     setConfigLoaded(false);
     setConfigError(false);
     setMfaChecked(false);
-
-    // Both encrypted configuration reads and security verification can start
-    // together. No vault screen is released until the MFA/session check succeeds.
-    const configRequest = loadSyncRuntime().then(([{ fetchVaultConfig, fetchUserPreferences }]) =>
-      Promise.all([fetchVaultConfig(activeSession.user.id), fetchUserPreferences(activeSession.user.id)])
-    );
-    Promise.allSettled([refreshSecurityAndMfa(activeSession, { silent: false }), configRequest])
-      .then(([security, result]) => {
-        if (!active || sessionRef.current?.user.id !== activeSession.user.id) return;
-        if (security.status !== 'fulfilled' || !security.value) { setConfigLoaded(true); return; }
-        if (result.status === 'fulfilled') {
-          setVaultConfig(result.value[0]);
-          setPreferences(result.value[1]);
-        } else {
-          setConfigError(true);
-        }
-        setConfigLoaded(true);
-      });
-
-    return () => {
-      active = false;
-    };
+    void refreshSecurityAndMfa(activeSession, { includeConfig: true });
   }, [sessionUserId, refreshSecurityAndMfa, clearMemoryVault]);
 
   // Silently verify active session has not been remotely revoked and MFA assurance remains valid
@@ -567,12 +522,6 @@ function LokApplicationShell({
 
       lastRevocationCheckAtRef.current = now;
       const run = (async () => {
-        const [, { isCurrentSessionRevoked }] = await loadSyncRuntime();
-        const revoked = await isCurrentSessionRevoked(sessionUserId, currentSessionKeyHash);
-        if (revoked) {
-          await handleSignOut();
-          return;
-        }
         const activeSession = sessionRef.current;
         if (activeSession && activeSession.user.id === sessionUserId) {
           await refreshSecurityAndMfa(activeSession, { silent: true });
@@ -899,7 +848,7 @@ function LokApplicationShell({
       if (session) {
         if (!mfaChecked && configError) return <ErrorView variant="sync_failure" isAuthenticated onNavigate={navigate} onRetry={async () => {
           setConfigError(false);
-          if (await refreshSecurityAndMfa(session)) await loadConfigAndPrefs(session.user.id);
+          await refreshSecurityAndMfa(session, { includeConfig: true });
         }} />;
         if (!mfaChecked || (!mfaRequired && !configLoaded)) {
           return (
@@ -913,7 +862,7 @@ function LokApplicationShell({
               userEmail={userDisplay.email}
               factors={mfaFactors}
               onVerified={async () => {
-                if (await refreshSecurityAndMfa(session)) await loadConfigAndPrefs(session.user.id);
+                await refreshSecurityAndMfa(session, { includeConfig: true });
               }}
               onSignOut={handleSignOut}
             />
@@ -971,7 +920,7 @@ function LokApplicationShell({
       if (!session) return <AuthPage onNavigate={navigate} />;
       if (!mfaChecked && configError) return <ErrorView variant="sync_failure" isAuthenticated onNavigate={navigate} onRetry={async () => {
         setConfigError(false);
-        if (await refreshSecurityAndMfa(session)) await loadConfigAndPrefs(session.user.id);
+        await refreshSecurityAndMfa(session, { includeConfig: true });
       }} />;
       if (!mfaChecked) return <VaultBootScreen message="Verifying your session" />;
       if (mfaRequired) {
@@ -981,7 +930,7 @@ function LokApplicationShell({
             userEmail={userDisplay.email}
             factors={mfaFactors}
             onVerified={async () => {
-              if (await refreshSecurityAndMfa(session)) await loadConfigAndPrefs(session.user.id);
+              await refreshSecurityAndMfa(session, { includeConfig: true });
             }}
             onSignOut={handleSignOut}
           />
@@ -1014,8 +963,7 @@ function LokApplicationShell({
       }
       if (!mfaChecked && configError) return <ErrorView variant="sync_failure" isAuthenticated onNavigate={navigate} onRetry={async () => {
         setConfigError(false);
-        await refreshSecurityAndMfa(session);
-        await loadConfigAndPrefs(session.user.id);
+        await refreshSecurityAndMfa(session, { includeConfig: true });
       }} />;
       if (!mfaChecked) {
         return (
@@ -1029,7 +977,7 @@ function LokApplicationShell({
             userEmail={userDisplay.email}
             factors={mfaFactors}
             onVerified={async () => {
-              if (await refreshSecurityAndMfa(session)) await loadConfigAndPrefs(session.user.id);
+              await refreshSecurityAndMfa(session, { includeConfig: true });
             }}
             onSignOut={handleSignOut}
           />

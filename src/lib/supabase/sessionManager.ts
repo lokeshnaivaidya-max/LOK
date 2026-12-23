@@ -2,7 +2,7 @@ import type { Session } from '@supabase/supabase-js';
 import type { VaultConfigRecord } from '../../types/vault';
 import type { ServerSecurityEmailEventKey } from '../email/templates';
 import { getSupabaseClient } from './client';
-import { logNonSensitiveSecurityEvent } from './vaultSync';
+import { logNonSensitiveSecurityEvent, mapVaultConfigRow, mapUserPreferencesRow } from './vaultSync';
 import { getNotificationBrowserId, browserNotificationDedupKey } from '../security/browserNotification';
 
 export type OtpPurpose =
@@ -75,6 +75,37 @@ export async function computeClientSessionKeyHash(session: Session): Promise<str
   const sid = decodeJwtSessionId(session.access_token);
   const anchor = sid ? `sid:${sid}` : `rt:${session.refresh_token || session.access_token}`;
   return sha256HexClient(`${session.user.id}:${anchor}`);
+}
+
+export async function fetchVaultBootstrap(session: Session, includeConfig: boolean) {
+  const supabase = getSupabaseClient();
+  if (!supabase) throw new Error('Unable to verify account security.');
+  // Auth MFA verification and token refresh may have updated the current token.
+  const { data, error } = await supabase.auth.getSession();
+  if (error || !data.session || data.session.user.id !== session.user.id) throw new Error('Unable to restore session.');
+  const current = data.session;
+  const sessionKeyHash = await computeClientSessionKeyHash(current);
+  const response = await fetch('/api/client-data', {
+    method: 'POST', credentials: 'omit', cache: 'no-store', redirect: 'error',
+    headers: { Authorization: 'Bearer ' + current.access_token, 'Content-Type': 'application/json' },
+    signal: AbortSignal.timeout(18000),
+    body: JSON.stringify({ method: 'POST', path: '/lok/v1/bootstrap', search: '', body: {
+      userId: current.user.id, sessionKeyHash, includeConfig,
+    } }),
+  });
+  const result = await response.json();
+  if (result?.code === 'session_revoked') throw new Error('SESSION_REVOKED');
+  if (!response.ok || typeof result?.mfaRequired !== 'boolean' || !Array.isArray(result.factors)) {
+    throw new Error('Unable to verify your session. Please retry.');
+  }
+  return {
+    session: current,
+    mfaRequired: result.mfaRequired as boolean,
+    factors: result.factors as Array<{id: string; friendlyName?: string; createdAt: string}>,
+    prepared: { sessionKeyHash, existing: result.existing ?? null },
+    config: result.config ? mapVaultConfigRow(result.config) : null,
+    preferences: mapUserPreferencesRow(result.preferences ?? null),
+  };
 }
 
 export async function prepareSessionRegistration(session: Session) {
