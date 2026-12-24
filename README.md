@@ -112,38 +112,16 @@ The following stack is based on the repository's actual source and [package mani
 
 GSAP is present in the manifest and Vite configuration, but the current application source uses Motion and Three.js for its animation modules.
 
-## Security architecture
+## Security & privacy
 
-L.O.K separates **account authentication** from **local vault decryption**.
+- Vault entries are encrypted in your browser before synchronization.
+- Google or GitHub sign-in identifies your account; a separate vault passphrase unlocks your encrypted entries.
+- Optional authenticator MFA, session revocation and encrypted backups add protection.
+- If you forget your passphrase, an enrolled compatible device passkey or offline recovery key is required after account and email verification. Email alone cannot unlock your vault.
 
-```mermaid
-flowchart LR
-    A["Google / GitHub sign-in"] --> B["Supabase Auth + optional MFA"]
-    B --> C["Authorized sync of encrypted data"]
-    P["Separate vault passphrase"] --> K["PBKDF2-HMAC-SHA256"]
-    K --> V["Unwrap vault encryption key in browser"]
-    V --> D["Encrypt / decrypt vault entries locally"]
-    D <-->|"Ciphertext and sync metadata"| C
-```
+L.O.K has not undergone an independent security audit. If all decryption and recovery options are lost, L.O.K cannot unlock the existing vault.
 
-| Cryptographic purpose | Implementation |
-| --- | --- |
-| Vault encryption key | Random 256-bit AES key |
-| Vault item & collection encryption | AES-256-GCM; random 96-bit IV per write, 128-bit authentication tag, record-bound authenticated associated data (AAD) |
-| Passphrase-based key derivation | PBKDF2-HMAC-SHA256, 600,000 default iterations, random 128-bit salt |
-| Passphrase key wrap | AES-256-GCM |
-| Offline recovery | 256-bit random recovery secret; HKDF-SHA256 and AES-256-GCM key wrapping |
-| Optional device recovery | WebAuthn PRF with user verification; local AES-256-GCM encrypted recovery-key storage |
-| Encrypted backups | Separate backup passphrase, PBKDF2-HMAC-SHA256 and AES-256-GCM |
-| Account verification | OAuth with optional TOTP MFA; email OTP uses HMAC-SHA256, expiry, resend and attempt limits |
-
-The backend receives ciphertext, wrapped keys and necessary account/sync metadata, not the plaintext vault entries or passphrase. Database RLS, conditional MFA checks, active-session checks and rate limits add authorization controls. Optional exposed-password checking sends a SHA-1 hash prefix rather than the full password.
-
-**Recovery is not an email-only password reset.** If you forget your passphrase, verify your identity and email code, then use a previously enrolled compatible device passkey (requires the original browser storage) or the offline recovery key. You do not need to memorize the recovery key, but you do need to keep a safe copy outside the vault. If every recovery method is lost, L.O.K cannot decrypt the existing records. A separately encrypted backup and its backup passphrase may restore the data present at export time.
-
-**Audit status:** L.O.K has not undergone an independent third-party security audit. Client-side encryption relies on browser and served-code integrity; it does not protect against every compromised device, extension, or supply-chain attack. Production controls depend on correctly deployed configuration and database migrations.
-
-For the complete parameters, key lifecycle, threat model and limitations, read the [security whitepaper](docs/SECURITY_WHITEPAPER.md), [security documentation](SECURITY.md) and [vault recovery guide](docs/VAULT_RECOVERY.md).
+[Security whitepaper](docs/SECURITY_WHITEPAPER.md) · [Security documentation](SECURITY.md) · [Recovery guide](docs/VAULT_RECOVERY.md)
 
 ## Repository structure
 
