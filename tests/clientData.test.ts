@@ -220,3 +220,112 @@ test('bootstrap batches bounded RLS reads with one limiter call and fails closed
     assert.equal(calls.length, 0);
   } finally { process.env = env; globalThis.fetch = original; }
 });
+
+test('passkey gateway allows only SDK ceremonies and current-account management, keeps API keys private, and checks MFA/revocation', async () => {
+  const original = globalThis.fetch;
+  const env = process.env;
+  const site = 'https://example.invalid';
+  const key = 'sb_publishable_fixture';
+  const server = 'sb_secret_fixture';
+  const base = '/auth/v1/passkeys';
+  const id = '11111111-1111-4111-8111-111111111111';
+  const common = { id:'credential-id', rawId:'credential-id', type:'public-key', clientExtensionResults:{} };
+  const registration = {
+    challenge_id:'test-challenge',
+    credential: {...common, authenticatorAttachment:'platform', response:{
+      clientDataJSON:'Y2xpZW50', attestationObject:'YXR0ZXN0', publicKeyAlgorithm:-7, transports:['internal'],
+    }},
+  };
+  const authentication = {
+    challenge_id:'test-challenge',
+    credential: {...common, response:{
+      clientDataJSON:'Y2xpZW50', authenticatorData:'YXV0aA', signature:'c2ln', userHandle:'dXNlcg',
+    }},
+  };
+  let active: unknown = true;
+  let assurance: unknown = true;
+  let allowed = true;
+  let calls: Array<{path:string; method:string; bearer:string|null; body:unknown}> = [];
+  try {
+    process.env = {...env, NEXT_PUBLIC_SUPABASE_URL:site,
+      NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY:key, SUPABASE_SERVICE_ROLE_KEY:server};
+    globalThis.fetch = async (input, init) => {
+      const pathname = new URL(String(input)).pathname;
+      const headers = new Headers(init?.headers);
+      if (pathname.endsWith('/check_and_increment_rate_limit')) {
+        assert.equal(headers.get('apikey'), server);
+        assert.match(String(init?.body), /gateway:passkey:/);
+        return Response.json([{allowed, retry_after_seconds:9}]);
+      }
+      assert.equal(headers.get('apikey'), key);
+      assert.ok(!String(init?.body).includes(server));
+      const bearer = headers.get('authorization');
+      const body = init?.body ? JSON.parse(String(init.body)) : undefined;
+      calls.push({path:pathname, method:String(init?.method), bearer, body});
+      switch (pathname) {
+        case '/rest/v1/rpc/is_current_session_active':
+          assert.equal(bearer,'Bearer fixture.session.token');
+          return Response.json(active);
+        case '/rest/v1/rpc/user_satisfies_aal2':
+          assert.equal(bearer,'Bearer fixture.session.token');
+          return Response.json(assurance);
+        case base + '/authentication/options':
+        case base + '/authentication/verify':
+          assert.equal(bearer, null);
+          return Response.json({});
+        default:
+          assert.equal(bearer,'Bearer fixture.session.token');
+          return init?.method === 'DELETE' ? new Response(null,{status:204}) : Response.json({});
+      }
+    };
+
+    // Only the two exact public sign-in endpoints omit an existing bearer.
+    assert.equal((await call(base + '/authentication/options','POST',false,'',{gotrue_meta_security:{}})).status,200);
+    assert.equal((await call(base + '/authentication/verify','POST',false,'',authentication)).status,200);
+    assert.equal(calls.length,2);
+    assert.deepEqual(calls[1].body, authentication);
+    assert.equal((await call(base + '/registration/options','POST',false,'',{})).status,401);
+    assert.equal((await call(base,'GET',false)).status,401);
+    assert.equal((await call(base + '/' + id,'DELETE',false)).status,401);
+
+    for (const [path, method, body, search] of [
+      [base + '/authentication/verify','POST',{challenge_id:'abc',credential:{}},''],
+      [base + '/authentication/verify','POST',{...authentication, role:'admin'},''],
+      [base + '/authentication/options','POST',{email:'victim@example.com'},''],
+      [base + '/authentication/options','POST',{},'?user_id=other'],
+      [base + '/authentication/options','GET',undefined,''],
+      [base + '/registration/verify','POST',authentication,''],
+      [base + '/registration/options','POST',{user_id:id},''],
+      [base + '/' + id,'PATCH',{friendly_name:'',user_id:id},''],
+      [base + '/' + id,'PATCH',{friendly_name:'x'.repeat(121)},''],
+      [base + '/unknown','DELETE',undefined,''],
+      ['/auth/v1/admin/users/' + id + '/passkeys','GET',undefined,''],
+    ] as const) {
+      assert.equal((await call(path,method,true,search,body)).status,403);
+    }
+    assert.equal(calls.length,2);
+
+    calls = [];
+    assert.equal((await call(base + '/registration/options','POST',true,'',{})).status,200);
+    assert.equal((await call(base + '/registration/verify','POST',true,'',registration)).status,200);
+    assert.equal((await call(base,'GET')).status,200);
+    assert.equal((await call(base + '/' + id,'PATCH',true,'',{friendly_name:'Work laptop'})).status,200);
+    assert.equal((await call(base + '/' + id,'DELETE')).status,204);
+    assert.equal(calls.filter(c => c.path.startsWith(base)).length,5);
+    assert.equal(calls.filter(c => c.path.endsWith('/is_current_session_active')).length,5);
+    assert.equal(calls.filter(c => c.path.endsWith('/user_satisfies_aal2')).length,5);
+
+    calls = []; active = false;
+    assert.equal((await call(base + '/registration/options','POST',true,'',{})).status,401);
+    assert.ok(calls.every(c => c.path.startsWith('/rest/')));
+    calls = []; active = true; assurance = false;
+    assert.equal((await call(base + '/' + id,'DELETE')).status,403);
+    assert.ok(calls.every(c => c.path.startsWith('/rest/')));
+    calls = []; assurance = null;
+    assert.equal((await call(base,'GET')).status,503);
+    assert.ok(calls.every(c => c.path.startsWith('/rest/')));
+    calls = []; allowed = false;
+    assert.equal((await call(base + '/authentication/options','POST',false,'',{})).status,429);
+    assert.equal(calls.length,0);
+  } finally { process.env = env; globalThis.fetch = original; }
+});

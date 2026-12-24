@@ -54,6 +54,63 @@ const operations = new Set([
 ]);
 const factor = /^\/auth\/v1\/factors\/[a-f0-9-]{36}$/i;
 const challenge = /^\/auth\/v1\/factors\/[a-f0-9-]{36}\/(challenge|verify)$/i;
+const passkeyBase = '/auth/v1/passkeys';
+const passkeyId = /^\/auth\/v1\/passkeys\/[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i;
+const passkeyOptionsBody = z.object({
+  gotrue_meta_security: z.object({ captcha_token: tokenField.optional() }).strict().optional(),
+}).strict();
+const base64url = z.string().min(1).max(131072).regex(/^[A-Za-z0-9_-]+={0,2}$/);
+const credentialCommon = {
+  id: base64url,
+  rawId: base64url,
+  type: z.literal('public-key'),
+  clientExtensionResults: z.record(z.string(), z.unknown()),
+  authenticatorAttachment: z.enum(['platform', 'cross-platform']).nullish(),
+};
+const registrationBody = z.object({
+  challenge_id: tokenField,
+  credential: z.object({
+    ...credentialCommon,
+    response: z.object({
+      clientDataJSON: base64url,
+      attestationObject: base64url,
+      // WebAuthn Level 3 native toJSON() may include these additional fields.
+      authenticatorData: base64url.optional(),
+      publicKey: base64url.nullish(),
+      publicKeyAlgorithm: z.number().int().optional(),
+      transports: z.array(z.string().max(32)).max(12).optional(),
+    }).strict(),
+  }).strict(),
+}).strict();
+const authenticationBody = z.object({
+  challenge_id: tokenField,
+  credential: z.object({
+    ...credentialCommon,
+    response: z.object({
+      clientDataJSON: base64url,
+      authenticatorData: base64url,
+      signature: base64url,
+      userHandle: base64url.nullish(),
+    }).strict(),
+  }).strict(),
+}).strict();
+const renamePasskeyBody = z.object({ friendly_name: z.string().trim().min(1).max(120) }).strict();
+
+function isPasskeyAuthentication(path: string) {
+  return path === passkeyBase + '/authentication/options' || path === passkeyBase + '/authentication/verify';
+}
+
+function allowedPasskey({ method, path, search, body }: z.infer<typeof input>): boolean {
+  if (search || JSON.stringify(body ?? {}).length > 200_000) return false;
+  if (path === passkeyBase + '/authentication/options') return method === 'POST' && passkeyOptionsBody.safeParse(body ?? {}).success;
+  if (path === passkeyBase + '/authentication/verify') return method === 'POST' && authenticationBody.safeParse(body).success;
+  if (path === passkeyBase + '/registration/options') return method === 'POST' && z.object({}).strict().safeParse(body ?? {}).success;
+  if (path === passkeyBase + '/registration/verify') return method === 'POST' && registrationBody.safeParse(body).success;
+  if (path === passkeyBase) return method === 'GET' && body === undefined;
+  if (passkeyId.test(path)) return (method === 'PATCH' && renamePasskeyBody.safeParse(body).success) || (method === 'DELETE' && body === undefined);
+  return false;
+}
+
 
 function allowed({ method, path, search, body }: z.infer<typeof input>): boolean {
   if (path === '/lok/v1/bootstrap') return method === 'POST' && search === '' && bootstrapBody.safeParse(body).success;
@@ -64,6 +121,7 @@ function allowed({ method, path, search, body }: z.infer<typeof input>): boolean
   }
   if (path === '/auth/v1/logout')
     return method === 'POST' && ['', '?scope=global', '?scope=local', '?scope=others'].includes(search);
+  if (path === passkeyBase || path.startsWith(passkeyBase + '/')) return allowedPasskey({ method, path, search, body });
   if (path.startsWith('/auth/v1/')) {
     if (search) return false;
     return (
@@ -174,7 +232,10 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   const { path, search, method, body, accept, prefer } = parsed.data;
   const bearer = req.headers.authorization;
   const exchange = path === '/auth/v1/token';
-  if (!exchange && (!bearer || bearer.length > 8192 || !/^Bearer [\w.-]+$/.test(bearer))) {
+  const passkeyAuthentication = isPasskeyAuthentication(path);
+  const passkeyManagement = !passkeyAuthentication && (path === passkeyBase || path.startsWith(passkeyBase + '/'));
+  const publicAuth = exchange || passkeyAuthentication;
+  if (!publicAuth && (!bearer || bearer.length > 8192 || !/^Bearer [\w.-]+$/.test(bearer))) {
     return res.status(401).json({ error: 'Sign in required' });
   }
   const key = getSupabasePublishableKeyServer();
@@ -189,13 +250,14 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     if (!limiter) throw new Error();
     const bucket = path === '/lok/v1/bootstrap' ? 'bootstrap' : exchange
       ? 'token'
+      : passkeyAuthentication || passkeyManagement ? 'passkey'
       : path.startsWith('/auth/v1/factors')
         ? 'mfa'
         : method === 'GET'
           ? 'read'
           : 'write';
     const ip = getClientIpHash(req, getRuntimeRateSalt());
-    const caps = { token: 60, mfa: 30, read: 600, write: 240, bootstrap: 30 };
+    const caps = { token: 60, passkey: 30, mfa: 30, read: 600, write: 240, bootstrap: 30 };
     const rate = await enforcePersistentRateLimit(
       limiter,
       'gateway:' + bucket + ':' + ip,
@@ -210,11 +272,37 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
 
   if (path === '/lok/v1/bootstrap') return bootstrapVault(res, url, key, bearer!, bootstrapBody.parse(body));
 
+  // Only the current, non-revoked account may manage its own credentials.
+  // Use the same database MFA and revocation checks as vault bootstrap, with
+  // caller credentials (never service-role credentials) and fail closed.
+  if (passkeyManagement) {
+    try {
+      const check = async (rpc: string) => {
+        const result = await fetch(new URL('/rest/v1/rpc/' + rpc, new URL(url).origin), {
+          method: 'POST',
+          headers: { apikey: key, Authorization: bearer!, 'Content-Type': 'application/json' },
+          body: '{}', redirect: 'error', signal: AbortSignal.timeout(12000),
+        });
+        if (!result.ok) throw new Error('Passkey security check failed');
+        const value = await result.json();
+        if (typeof value !== 'boolean') throw new Error('Invalid security check');
+        return value;
+      };
+      const [active, assurance] = await Promise.all([
+        check('is_current_session_active'), check('user_satisfies_aal2'),
+      ]);
+      if (!active) return res.status(401).json({ error: 'Session revoked. Sign in again.', code: 'session_revoked' });
+      if (!assurance) return res.status(403).json({ error: 'Complete two-factor authentication first.', code: 'mfa_required' });
+    } catch {
+      return res.status(503).json({ error: 'Unable to verify your security session.' });
+    }
+  }
+
   try {
     const endpoint = new URL(path, new URL(url).origin);
     endpoint.search = new URLSearchParams(search).toString();
     const headers = new Headers({ apikey: key, 'Content-Type': 'application/json' });
-    if (!exchange && bearer) headers.set('Authorization', bearer);
+    if (!publicAuth && bearer) headers.set('Authorization', bearer);
     if (path.startsWith('/auth/')) headers.set('X-Supabase-Api-Version', '2024-01-01');
     if (accept === 'application/vnd.pgrst.object+json') headers.set('Accept', accept);
     const preferences = prefer

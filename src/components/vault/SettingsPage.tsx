@@ -57,6 +57,7 @@ import { InstallAppButton } from '../install/InstallAppButton';
 import { ThemeToggle } from '../ThemeToggle';
 import { hasDeviceRecovery, removeDeviceRecovery } from '../../lib/crypto/deviceRecovery';
 import { RecoveryKitSheet } from './RecoveryKitModal';
+import { AccountPasskeySettings } from './AccountPasskeySettings';
 
 export type SettingsTab = 'profile' | 'appearance' | 'security' | 'sessions' | 'backups';
 
@@ -1116,6 +1117,8 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                 </div>
               )}
             </div>
+
+            <AccountPasskeySettings key={userId} />
 
             {/* Two-Factor Authentication */}
             <div className="py-5 space-y-4">

@@ -1,11 +1,13 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { motion } from 'motion/react';
-import { AlertCircle, ArrowLeft, ArrowRight, ChevronDown, Loader2 } from 'lucide-react';
+import { AlertCircle, ArrowLeft, ArrowRight, ChevronDown, Fingerprint, Loader2 } from 'lucide-react';
+import type { Session } from '@supabase/supabase-js';
 import type { OAuthProviderId } from '../../types/vault';
 import {
   getSiteUrl,
   isSupabaseConfigured,
 } from '../../lib/supabase/config';
+import { accountPasskeyError, browserSupportsAccountPasskeys } from '../../lib/supabase/accountPasskeys';
 import { canPersistOAuth } from '../../lib/supabase/oauthCallback';
 import { LokBrandLogo } from '../branding/LokBrandMark';
 import { ThemeToggle } from '../ThemeToggle';
@@ -13,6 +15,7 @@ import { VaultArt } from '../vault/VaultArt';
 
 interface AuthPageProps {
   onNavigate: (to: string) => void;
+  onAuthenticated: (session: Session) => void;
 }
 
 const GoogleLogo = () => (
@@ -46,14 +49,17 @@ const GitHubLogo = () => (
   </svg>
 );
 
-export const AuthPage: React.FC<AuthPageProps> = ({ onNavigate }) => {
+export const AuthPage: React.FC<AuthPageProps> = ({ onNavigate, onAuthenticated }) => {
   const configured = isSupabaseConfigured();
   const siteUrl = getSiteUrl();
-  const [loadingProvider, setLoadingProvider] = useState<OAuthProviderId | null>(null);
+  const [loadingProvider, setLoadingProvider] = useState<OAuthProviderId | 'passkey' | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [showSetupGuide, setShowSetupGuide] = useState(false);
 
   const signingInRef = useRef(false);
+  const passkeyAbortRef = useRef<AbortController | null>(null);
+  const passkeySupported = browserSupportsAccountPasskeys();
+  useEffect(() => () => passkeyAbortRef.current?.abort(), []);
   useEffect(() => {
     const resetAfterBack = (event: PageTransitionEvent) => {
       if (event.persisted) {
@@ -99,9 +105,51 @@ export const AuthPage: React.FC<AuthPageProps> = ({ onNavigate }) => {
     }
   };
 
-  const providers: Array<{ id: OAuthProviderId; label: string; icon: React.ReactNode }> = [
+  const handlePasskey = async () => {
+    if (signingInRef.current) return;
+    signingInRef.current = true;
+    setLoadingProvider('passkey');
+    setError(null);
+    const controller = new AbortController();
+    passkeyAbortRef.current = controller;
+    try {
+      const officialOrigin = new URL(siteUrl).origin;
+      if (officialOrigin !== window.location.origin) {
+        window.location.assign(new URL('/auth', officialOrigin).href);
+        return;
+      }
+      let available = false;
+      try { available = canPersistOAuth(window.localStorage); } catch { /* blocked storage */ }
+      if (!available) {
+        setError('Allow browser storage before signing in to L.O.K.');
+        return;
+      }
+      if (!passkeySupported) {
+        setError('Passkeys are unavailable in this browser. Continue with Google or GitHub instead.');
+        return;
+      }
+      const { getSupabaseClient } = await import('../../lib/supabase/client');
+      const supabase = getSupabaseClient();
+      if (!supabase) throw new Error('Sign-in unavailable');
+      const { data, error: passkeyError } = await supabase.auth.signInWithPasskey({ options: { signal: controller.signal } });
+      if (passkeyError || !data?.session) throw passkeyError ?? new Error('Missing session');
+      // Both passkeys and OAuth use the existing MFA/session/vault unlock route.
+      onAuthenticated(data.session);
+    } catch (err) {
+      if (!controller.signal.aborted) setError(accountPasskeyError(err, 'sign-in'));
+    } finally {
+      if (passkeyAbortRef.current === controller) {
+        passkeyAbortRef.current = null;
+        signingInRef.current = false;
+        if (!controller.signal.aborted) setLoadingProvider(null);
+      }
+    }
+  };
+
+  const providers: Array<{ id: OAuthProviderId | 'passkey'; label: string; icon: React.ReactNode }> = [
     { id: 'google', label: 'Continue with Google', icon: <GoogleLogo /> },
     { id: 'github', label: 'Continue with GitHub', icon: <GitHubLogo /> },
+    { id: 'passkey', label: 'Sign in with a passkey', icon: <Fingerprint className="h-[18px] w-[18px]" aria-hidden="true" /> },
   ];
 
   return (
@@ -153,7 +201,7 @@ export const AuthPage: React.FC<AuthPageProps> = ({ onNavigate }) => {
                 Welcome to L.O.K.
               </h1>
               <p className="text-sm text-[#535353] dark:text-[#BBBBBB]">
-                Sign in to access your account. Your separate vault passphrase unlocks your encrypted items on this device; Google and GitHub cannot decrypt your vault.
+                Sign in to access your account. Your separate vault passphrase unlocks your encrypted items. Account sign-in, including passkeys, cannot decrypt your vault.
               </p>
             </div>
 
@@ -174,7 +222,7 @@ export const AuthPage: React.FC<AuthPageProps> = ({ onNavigate }) => {
                     key={p.id}
                     type="button"
                     disabled={!configured || loadingProvider !== null}
-                    onClick={() => handleOAuth(p.id)}
+                    onClick={() => p.id === 'passkey' ? handlePasskey() : handleOAuth(p.id)}
                     className="flex w-full items-center justify-between py-4 px-1 text-left text-sm font-medium text-[#090909] dark:text-[#FFFFFF] hover:text-[#333333] dark:hover:text-[#DDDDDD] disabled:opacity-45 disabled:cursor-not-allowed transition-colors cursor-pointer group"
                   >
                     <span className="inline-flex items-center gap-3.5">
@@ -183,7 +231,7 @@ export const AuthPage: React.FC<AuthPageProps> = ({ onNavigate }) => {
                       ) : (
                         p.icon
                       )}
-                      <span>{isLoading ? 'Redirecting...' : p.label}</span>
+                      <span>{isLoading ? (p.id === 'passkey' ? 'Waiting for your passkey…' : 'Redirecting...') : p.label}</span>
                     </span>
                     <ArrowRight
                       className="h-4 w-4 text-[#535353] dark:text-[#BBBBBB] group-hover:text-[#333333] dark:group-hover:text-[#DDDDDD] transition-colors"

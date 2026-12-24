@@ -306,7 +306,7 @@ function LokApplicationShell({
     }
   }, [clearMemoryVault]);
 
-  const handleOAuthAuthenticated = useCallback((nextSession: Session) => {
+  const handleAccountAuthenticated = useCallback((nextSession: Session) => {
     applyAuthSession(nextSession);
     // The existing vault route performs the full security bootstrap and routes
     // new accounts to setup and existing accounts to unlock after MFA checks.
@@ -823,7 +823,7 @@ function LokApplicationShell({
 
   const renderRouteContent = () => {
     if (isOAuthCallback) {
-      return <AuthCallbackPage onNavigate={navigate} onAuthenticated={handleOAuthAuthenticated} />;
+      return <AuthCallbackPage onNavigate={navigate} onAuthenticated={handleAccountAuthenticated} />;
     }
 
     if (pathname === '/offline' || (isOffline && (pathname === '/auth' || pathname === '/onboarding'))) {
@@ -952,7 +952,7 @@ function LokApplicationShell({
           />
         );
       }
-      return <AuthPage onNavigate={navigate} />;
+      return <AuthPage onNavigate={navigate} onAuthenticated={handleAccountAuthenticated} />;
     }
 
     if (pathname === '/vault' || pathname === '/settings' || pathname === '/onboarding') {
@@ -962,7 +962,7 @@ function LokApplicationShell({
         );
       }
       if (!session) {
-        return <AuthPage onNavigate={navigate} />;
+        return <AuthPage onNavigate={navigate} onAuthenticated={handleAccountAuthenticated} />;
       }
       if (!mfaChecked && configError) return <ErrorView variant="sync_failure" isAuthenticated onNavigate={navigate} onRetry={async () => {
         setConfigError(false);
