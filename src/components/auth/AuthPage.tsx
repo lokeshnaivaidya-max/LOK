@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { motion } from 'motion/react';
 import { AlertCircle, ArrowLeft, ArrowRight, ChevronDown, Loader2 } from 'lucide-react';
 import type { OAuthProviderId } from '../../types/vault';
@@ -6,6 +6,7 @@ import {
   getSiteUrl,
   isSupabaseConfigured,
 } from '../../lib/supabase/config';
+import { canPersistOAuth } from '../../lib/supabase/oauthCallback';
 import { LokBrandLogo } from '../branding/LokBrandMark';
 import { ThemeToggle } from '../ThemeToggle';
 import { VaultArt } from '../vault/VaultArt';
@@ -52,30 +53,49 @@ export const AuthPage: React.FC<AuthPageProps> = ({ onNavigate }) => {
   const [error, setError] = useState<string | null>(null);
   const [showSetupGuide, setShowSetupGuide] = useState(false);
 
-  const handleOAuth = async (provider: OAuthProviderId) => {
-    setError(null);
-    const { getSupabaseClient } = await import('../../lib/supabase/client');
-    const supabase = getSupabaseClient();
-    if (!supabase) {
-      setError('Sign-in is temporarily unavailable on this preview.');
-      return;
-    }
-
-    setLoadingProvider(provider);
-    try {
-      const { error: oauthError } = await supabase.auth.signInWithOAuth({
-        provider,
-        options: {
-          redirectTo: `${siteUrl}/auth/callback`,
-        },
-      });
-      if (oauthError) {
-        setError(oauthError.message);
+  const signingInRef = useRef(false);
+  useEffect(() => {
+    const resetAfterBack = (event: PageTransitionEvent) => {
+      if (event.persisted) {
+        signingInRef.current = false;
         setLoadingProvider(null);
       }
+    };
+    window.addEventListener('pageshow', resetAfterBack);
+    return () => window.removeEventListener('pageshow', resetAfterBack);
+  }, []);
+  const handleOAuth = async (provider: OAuthProviderId) => {
+    if (signingInRef.current) return;
+    signingInRef.current = true;
+    setError(null);
+    setLoadingProvider(provider);
+    try {
+      // PKCE is origin-bound. Move to the configured sign-in origin BEFORE
+      // initiating OAuth, rather than writing a verifier on a preview host.
+      const callback = new URL('/auth/callback', siteUrl);
+      if (callback.origin !== window.location.origin) {
+        window.location.assign(new URL('/auth', callback.origin).href);
+        return;
+      }
+      let storageAvailable = false;
+      try { storageAvailable = canPersistOAuth(window.localStorage); } catch { /* blocked storage */ }
+      if (!storageAvailable) {
+        throw new Error('Browser storage is unavailable. Open L.O.K. directly in your usual browser and allow site storage before signing in.');
+      }
+
+      const { getSupabaseClient } = await import('../../lib/supabase/client');
+      const supabase = getSupabaseClient();
+      if (!supabase) throw new Error('Sign-in is temporarily unavailable on this preview.');
+
+      const { error: oauthError } = await supabase.auth.signInWithOAuth({
+        provider,
+        options: { redirectTo: callback.href },
+      });
+      if (oauthError) throw oauthError;
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Unable to start sign-in.');
       setLoadingProvider(null);
+      signingInRef.current = false;
     }
   };
 

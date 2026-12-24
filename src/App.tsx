@@ -11,6 +11,7 @@ import type {
   VaultItem,
 } from './types/vault';
 import { hasStoredSupabaseSession, isSupabaseConfigured } from './lib/supabase/config';
+import { isOAuthCallbackLocation } from './lib/supabase/oauthCallback';
 import type { SettingsFactorItem } from './components/vault/SettingsPage';
 import {
   readCookieConsent,
@@ -134,16 +135,16 @@ function LokApplicationShell({
   const reduceMotion = useReducedMotion();
   const configured = isSupabaseConfigured();
   const searchParams = new URLSearchParams(search);
-  const hasRootOAuthCallback =
-    pathname === '/' &&
-    (searchParams.has('code') || searchParams.has('error_description'));
+  const isOAuthCallback = isOAuthCallbackLocation(
+    pathname, search, typeof window !== 'undefined' ? window.location.hash : ''
+  );
   const isPrivateOrAuthRoute =
     pathname === '/auth' ||
     pathname === '/auth/callback' ||
     pathname === '/onboarding' ||
     pathname === '/vault' ||
     pathname === '/settings' ||
-    hasRootOAuthCallback;
+    isOAuthCallback;
   const shouldInitAuth = pathname !== '/generator' && configured && (isPrivateOrAuthRoute || hasStoredSupabaseSession());
 
   const tabIdRef = useRef<string>(
@@ -279,8 +280,42 @@ function LokApplicationShell({
     };
   }, []);
 
+  const applyAuthSession = useCallback((nextSession: Session | null) => {
+    const previousUserId = sessionRef.current?.user.id;
+    const transition = classifyAuthSessionTransition(
+      initializedUserIdRef.current,
+      nextSession
+    );
+    sessionRef.current = nextSession;
+    setSession(nextSession);
+    setAuthReady(true);
+
+    if (transition === 'signout' || (previousUserId && nextSession?.user.id !== previousUserId)) {
+      initializedUserIdRef.current = null;
+      clearMemoryVault();
+      clearSafeNavigationState();
+      setVaultConfig(null);
+      setConfigLoaded(false);
+      setConfigError(false);
+      setMfaChecked(false);
+      setMfaRequired(false);
+      setMfaFactors([]);
+      setSessions([]);
+      setCurrentSessionKeyHash('');
+      setSecurityEvents([]);
+    }
+  }, [clearMemoryVault]);
+
+  const handleOAuthAuthenticated = useCallback((nextSession: Session) => {
+    applyAuthSession(nextSession);
+    // The existing vault route performs the full security bootstrap and routes
+    // new accounts to setup and existing accounts to unlock after MFA checks.
+    navigate('/vault', true);
+  }, [applyAuthSession, navigate]);
+
   // Lazily initialize authentication runtime only for private/auth routes or returning signed-in visitors
   useEffect(() => {
+    if (isOAuthCallback) return;
     if (!shouldInitAuth) {
       setAuthReady(true);
       return;
@@ -303,39 +338,14 @@ function LokApplicationShell({
       let authEventReceived = false;
       supabase.auth.getSession().then(({ data }) => {
         if (cancelled || authEventReceived) return;
-        const nextSession = data.session ?? null;
-        sessionRef.current = nextSession;
-        setSession(nextSession);
-        setAuthReady(true);
+        applyAuthSession(data.session ?? null);
       }).catch(() => { if (!cancelled && !authEventReceived) setAuthReady(true); });
 
       const {
         data: { subscription },
       } = supabase.auth.onAuthStateChange((_event, nextSession) => {
         authEventReceived = true;
-        const previousUserId = sessionRef.current?.user.id;
-        const transition = classifyAuthSessionTransition(
-          initializedUserIdRef.current,
-          nextSession
-        );
-        sessionRef.current = nextSession;
-        setSession(nextSession);
-        setAuthReady(true);
-
-        if (transition === 'signout' || (previousUserId && nextSession?.user.id !== previousUserId)) {
-          initializedUserIdRef.current = null;
-          clearMemoryVault();
-          clearSafeNavigationState();
-          setVaultConfig(null);
-          setConfigLoaded(false);
-          setConfigError(false);
-          setMfaChecked(false);
-          setMfaRequired(false);
-          setMfaFactors([]);
-          setSessions([]);
-          setCurrentSessionKeyHash('');
-          setSecurityEvents([]);
-        }
+        applyAuthSession(nextSession);
       });
 
       authSubscriptionRef.current = subscription;
@@ -344,7 +354,7 @@ function LokApplicationShell({
     return () => {
       cancelled = true;
     };
-  }, [shouldInitAuth, clearMemoryVault]);
+  }, [shouldInitAuth, isOAuthCallback, applyAuthSession]);
 
   const handleSignOut = useCallback(async () => {
     initializedUserIdRef.current = null;
@@ -379,7 +389,7 @@ function LokApplicationShell({
       try {
         const [
           { fetchSecurityEvents, fetchUserSessions },
-          { fetchVaultBootstrap, maybeDispatchBrowserNotification, registerOrTouchCurrentSession },
+          { fetchVaultBootstrap, maybeDispatchBrowserNotification, maybeDispatchWelcomeEmail, registerOrTouchCurrentSession },
         ] = await loadSyncRuntime();
         // One bounded, authenticated startup request checks Auth, session revocation,
         // and database MFA, plus encrypted configuration/preferences when required.
@@ -404,6 +414,7 @@ function LokApplicationShell({
         setCurrentSessionKeyHash(regResult.sessionKeyHash);
         setMfaChecked(true);
         if (regResult.isNewSession) {
+          if (opts?.includeConfig && !snapshot.config) maybeDispatchWelcomeEmail(snapshot.session);
           void maybeDispatchBrowserNotification(snapshot.session, regResult.deviceSummary, regResult.sessionKeyHash);
         }
         lastRevocationCheckAtRef.current = Date.now();
@@ -811,8 +822,8 @@ function LokApplicationShell({
   };
 
   const renderRouteContent = () => {
-    if (pathname === '/auth/callback' || hasRootOAuthCallback) {
-      return <AuthCallbackPage onNavigate={navigate} />;
+    if (isOAuthCallback) {
+      return <AuthCallbackPage onNavigate={navigate} onAuthenticated={handleOAuthAuthenticated} />;
     }
 
     if (pathname === '/offline' || (isOffline && (pathname === '/auth' || pathname === '/onboarding'))) {
@@ -944,45 +955,7 @@ function LokApplicationShell({
       return <AuthPage onNavigate={navigate} />;
     }
 
-    if (pathname === '/onboarding') {
-      if (!authReady) return <VaultBootScreen message="Restoring your session" />;
-      if (!session) return <AuthPage onNavigate={navigate} />;
-      if (!mfaChecked && configError) return <ErrorView variant="sync_failure" isAuthenticated onNavigate={navigate} onRetry={async () => {
-        setConfigError(false);
-        await refreshSecurityAndMfa(session, { includeConfig: true });
-      }} />;
-      if (!mfaChecked) return <VaultBootScreen message="Verifying your session" />;
-      if (mfaRequired) {
-        return (
-          <MfaChallengePage
-            userName={userDisplay.name}
-            userEmail={userDisplay.email}
-            factors={mfaFactors}
-            onVerified={async () => {
-              await refreshSecurityAndMfa(session, { includeConfig: true });
-            }}
-            onSignOut={handleSignOut}
-          />
-        );
-      }
-      return (
-        <OnboardingPage
-          userId={session.user.id}
-          userName={userDisplay.name}
-          userEmail={userDisplay.email}
-          onComplete={(cfg, unlockedKey) => {
-            setVaultConfig(cfg);
-            setVek(unlockedKey);
-            loadAndDecryptVault(unlockedKey, session.user.id);
-            void refreshSecurityAndMfa(session);
-            navigate('/vault', true);
-          }}
-          onSignOut={handleSignOut}
-        />
-      );
-    }
-
-    if (pathname === '/vault' || pathname === '/settings') {
+    if (pathname === '/vault' || pathname === '/settings' || pathname === '/onboarding') {
       if (!authReady) {
         return (
           <VaultBootScreen message="Checking session" />
@@ -1057,6 +1030,7 @@ function LokApplicationShell({
               setVek(unlockedKey);
               loadAndDecryptVault(unlockedKey, session.user.id);
               if (updatedCfg) void refreshSecurityAndMfa(session);
+              if (pathname === '/onboarding') navigate('/vault', true);
             }}
             onVaultReset={() => {
               clearMemoryVault();

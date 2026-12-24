@@ -1,20 +1,22 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Loader2 } from 'lucide-react';
 import { getSupabaseClient, isSupabaseConfigured } from '../../lib/supabase/client';
-import { maybeDispatchWelcomeEmail } from '../../lib/supabase/sessionManager';
-import { fetchVaultConfig } from '../../lib/supabase/vaultSync';
+import type { Session } from '@supabase/supabase-js';
+import { completeOAuthCallback } from '../../lib/supabase/oauthCallback';
 import { LokBrandLogo } from '../branding/LokBrandMark';
 import { ErrorView } from '../errors/ErrorPage';
 
 interface AuthCallbackPageProps {
   onNavigate: (to: string, replace?: boolean) => void;
+  onAuthenticated: (session: Session) => void;
 }
 
-export const AuthCallbackPage: React.FC<AuthCallbackPageProps> = ({ onNavigate }) => {
+export const AuthCallbackPage: React.FC<AuthCallbackPageProps> = ({ onNavigate, onAuthenticated }) => {
   const [status, setStatus] = useState<'verifying' | 'error'>('verifying');
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
-  const navigateRef = useRef(onNavigate);
-  navigateRef.current = onNavigate;
+  const authenticatedRef = useRef(onAuthenticated);
+  authenticatedRef.current = onAuthenticated;
+  const completionRef = useRef<Promise<Session> | null>(null);
 
   useEffect(() => {
     let active = true;
@@ -25,53 +27,22 @@ export const AuthCallbackPage: React.FC<AuthCallbackPageProps> = ({ onNavigate }
           throw new Error('Sign-in service is not configured for this site.');
         }
 
-        const params = new URLSearchParams(window.location.search);
-        const urlError = params.get('error_description') || params.get('error');
-
-        if (urlError) {
-          throw new Error(urlError);
-        }
-
         const supabase = getSupabaseClient();
-        if (!supabase) {
-          throw new Error('Unable to start the sign-in service.');
-        }
+        if (!supabase) throw new Error('Unable to start the sign-in service.');
 
-        // Supabase automatically handles the PKCE code exchange (detectSessionInUrl: true).
-        // Do not call exchangeCodeForSession() again.
-        const {
-          data: { session },
-          error: sessionErr,
-        } = await supabase.auth.getSession();
-
-        if (sessionErr) {
-          throw sessionErr;
-        }
-
-        if (!session) {
-          throw new Error(
-            'We could not confirm your sign-in session. Please return and try signing in again.'
-          );
-        }
-
+        // Reuse the same promise if this effect is restarted. The parent waits for
+        // this explicit result rather than racing the callback with auth startup.
+        completionRef.current ??= completeOAuthCallback(supabase.auth, new URL(window.location.href));
+        const session = await completionRef.current;
         if (!active) return;
 
-        const config = await fetchVaultConfig(session.user.id);
-        if (!active) return;
-
-        if (!config) {
-          maybeDispatchWelcomeEmail(session);
-        }
-
+        // Remove one-time OAuth parameters before entering the private workspace.
+        // This also normalizes providers that return to the site's root.
         window.history.replaceState({}, '', '/auth/callback');
-
-        if (!config) {
-          navigateRef.current('/onboarding', true);
-        } else {
-          navigateRef.current('/vault', true);
-        }
+        authenticatedRef.current(session);
       } catch (err) {
         if (!active) return;
+        window.history.replaceState({}, '', '/auth/callback');
         setStatus('error');
         setErrorMessage(
           err instanceof Error ? err.message : 'Unable to complete authentication.'

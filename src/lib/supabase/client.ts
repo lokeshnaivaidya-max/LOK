@@ -53,7 +53,8 @@ export function getSupabaseClient(): SupabaseClient | null {
       flowType: 'pkce',
       autoRefreshToken: true,
       persistSession: true,
-      detectSessionInUrl: true,
+      // The callback page is the sole owner of the one-time PKCE exchange.
+      detectSessionInUrl: false,
     },
   });
   return cachedClient;
