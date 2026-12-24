@@ -77,40 +77,100 @@ Use the same account and vault passphrase to access synced entries on another de
 
 ## Technology stack
 
-The following stack is based on the repository's actual source and [package manifest](package.json), not on template defaults.
+L.O.K is a full-stack, browser-based application. The frontend handles the vault interface and local encryption; the serverless backend handles authorized account and data operations; Supabase provides authentication and the PostgreSQL database.
 
-### Languages & markup
+Versions below are the dependency requirements declared in [package.json](package.json). See [bun.lock](bun.lock) for locked dependency versions.
 
-| Language | Usage |
-| --- | --- |
-| **TypeScript / TSX** | React components, vault logic, encryption, serverless API handlers, tooling and tests |
-| **JavaScript** | Three.js scene and wave animation modules, browser theme initialization |
-| **SQL / PostgreSQL** | Database schema, migrations, row-level security policies and transactional functions |
-| **CSS** | Tailwind utilities, responsive layouts, themes and custom animation styling |
-| **HTML** | Application shell and prerendered public pages |
+### Programming languages & web technologies
 
-### Frameworks, libraries & infrastructure
-
-| Technology | Version / role | Usage |
+| Language / technology | Role in L.O.K | Source |
 | --- | --- | --- |
-| React & React DOM | 19 | Component-based interface |
-| Vite | 8 | Development server and production build |
-| Tailwind CSS | 4 | UI styling and responsive layouts |
-| Three.js | r180 | 3D projection for landing visuals and vault wave artwork, rendered with Canvas 2D |
-| Motion | 12 | UI, theme and page transitions |
-| Lucide React | 0.546 | Interface icons |
-| Fontsource | Self-hosted fonts | Cinzel, Lato, Instrument Serif, Inter and Geist Mono |
-| Supabase JS | 2 | Google/GitHub OAuth, TOTP MFA, database access and synchronization |
-| PostgreSQL | Supabase | Vault ciphertext, account metadata, RLS policies and database functions |
-| Node.js / Vercel Functions | Server-side runtime | Auth/data gateway, OTP, recovery, email and account operations |
-| Zod | 4 | Request and input validation |
-| Nodemailer | SMTP | Branded transactional emails and verification codes |
-| QRCode | 1.5 | Authenticator-app enrollment QR codes |
-| Web Crypto API / WebAuthn | Browser APIs | Encryption, key derivation, randomness and optional PRF-based device recovery |
-| Node test runner / tsx | Development tools | TypeScript test suites and SEO prerender scripts |
-| Vercel | Hosting | Static frontend, serverless APIs, routing and security headers |
+| **TypeScript (TS)** — 7.0+ | Primary programming language for vault models, encryption utilities, validation, synchronization, API handlers and tests. | [src/lib](src/lib), [api](api), [tests](tests) |
+| **TSX (TypeScript + JSX)** | React component syntax for reusable UI, pages, forms, modals, authentication screens and the vault dashboard. | [App.tsx](src/App.tsx), [components](src/components) |
+| **JavaScript (ES modules)** | Three.js scene calculations, floating characters, scroll-based visual storytelling, vault wave artwork and browser theme initialization. | [story.js](src/components/landing/story.js), [vaultWave.js](src/components/vault/vaultWave.js), [theme-init.js](public/theme-init.js) |
+| **SQL / PL/pgSQL** | PostgreSQL tables, relationships, constraints, triggers, RLS policies and transactional database functions. | [Supabase migrations](supabase/migrations) |
+| **HTML5** | Document structure, application entry point and build-time prerendered public pages. | [index.html](index.html), [prerender-seo.ts](scripts/prerender-seo.ts) |
+| **CSS3** | Responsive layouts, typography, black/white themes, component styling and custom motion. | [index.css](src/index.css), [gallery.css](src/components/vault/gallery.css), [story.css](src/components/landing/story.css) |
 
-GSAP is present in the manifest and Vite configuration, but the current application source uses Motion and Three.js for its animation modules.
+### Frontend development
+
+| Framework / library | Declared version | What it powers |
+| --- | --- | --- |
+| **React & React DOM** | ^19.0.1 | Component-driven architecture, state, reusable views and rendering the application in the browser. |
+| **Vite** | ^8.3.0 | Development server, production bundling and optimized JavaScript/CSS assets. |
+| **Vite React plugin** | ^6.1.1 | React and JSX integration with the Vite build. |
+| **Tailwind CSS** | ^4.3.3 | Utility-based styling, responsive breakpoints and dark-mode styling; integrated using the Tailwind Vite plugin. |
+| **Lucide React** | ^0.546.0 | Consistent icons for navigation, search, credential actions and security settings. |
+| **Fontsource** | 5.3 series | Self-hosted Cinzel, Lato, Instrument Serif, Inter and Geist Mono typography. |
+
+The interface includes a custom React router, credential cards, editable forms, collection filters, live search, settings, support pages and theme switching.
+
+**Key source:** [App.tsx](src/App.tsx) · [Router](src/hooks/useRouter.ts) · [Vault dashboard](src/components/vault/VaultDashboard.tsx) · [Credential list](src/components/vault/CredentialList.tsx) · [Theme styles](src/index.css)
+
+### 3D, animation & visual design
+
+| Technology | Declared version | How it is used |
+| --- | --- | --- |
+| **Three.js** | 0.180.0 (r180) | Perspective cameras, 3D positions, projection matrices and scene groups for the floating-character landing experience and animated vault wave artwork. |
+| **Canvas 2D API** | Browser-native | Renders the projected visual elements onto canvases. The landing artwork uses fictional labels and public brand assets, not real vault data. |
+| **Motion (React)** | ^12.23.24 | Page transitions, theme transitions, dialogs, interface animation and reduced-motion support. |
+| **CSS animations & transitions** | Browser-native | Theme colors, responsive visual layouts and component-level interaction styling. |
+
+**Key source:** [Landing scene](src/components/landing/story.js) · [Vault artwork](src/components/vault/vaultWave.js) · [Theme toggle](src/components/ThemeToggle.tsx)
+
+GSAP (^3.15.1) also appears in the manifest and Vite configuration. The current animation modules use Three.js, Canvas 2D, Motion and CSS; GSAP is not claimed as an active animation implementation.
+
+### Backend, authentication & email
+
+| Technology | Declared version / role | What it powers |
+| --- | --- | --- |
+| **Node.js** | Server-side runtime | TypeScript serverless handlers, request processing and server-only cryptographic operations. |
+| **Vercel Functions** (`@vercel/node`) | ^38.0.0 | Authorized data gateway and bootstrap, vault configuration, OTP verification, recovery, email and account deletion endpoints. |
+| **Supabase JavaScript SDK** | ^2.120.0 | Google/GitHub OAuth, session lifecycle, authenticator-app MFA and authenticated data access. |
+| **Zod** | ^4.6.7 | Form/input validation and server API request schemas. |
+| **Nodemailer** | ^10.6.5 | SMTP transport for branded welcome, verification and security notification emails. |
+| **QRCode** | ^1.5.4 | QR codes for authenticator-app enrollment. |
+
+**Key source:** [Serverless API](api) · [Supabase client](src/lib/supabase/client.ts) · [Data gateway](api/client-data.ts) · [Email templates](src/lib/email/templates.ts)
+
+### Database & synchronization
+
+| Technology | How it is used |
+| --- | --- |
+| **Supabase PostgreSQL** | Stores encrypted vault entries, wrapped-key configuration, encrypted collections, preferences, session records and security activity. |
+| **Row Level Security (RLS)** | Applies account ownership and configured authorization restrictions at the database layer. |
+| **SQL migrations & PL/pgSQL functions** | Define the database schema, constraints, active-session verification, MFA enforcement and atomic operations. |
+| **Vault synchronization layer** | Loads and saves encrypted data, handles revisions and detects synchronization conflicts. |
+
+**Key source:** [Database migrations](supabase/migrations) · [Vault synchronization](src/lib/supabase/vaultSync.ts)
+
+### Browser-native security & application utilities
+
+| Technology / module | Purpose |
+| --- | --- |
+| **Web Crypto API** | Client-side encryption and decryption, key derivation and secure random password generation. |
+| **WebAuthn PRF** | Optional local device-assisted recovery on compatible authenticators. |
+| **Node.js Crypto** | Server-side verification-code generation and HMAC-based challenge verification. |
+| **Browser storage & communication APIs** | Theme preferences, encrypted device recovery storage and cross-tab session/lock signaling. |
+| **Local search & import utilities** | Search unlocked entries in memory, match recognized services, import supported password exports and detect duplicates. |
+
+**Key source:** [Crypto modules](src/lib/crypto) · [Search](src/lib/search) · [Password import](src/lib/vault/passwordImport.ts)
+
+For cryptographic parameters and the full threat model, see the [security whitepaper](docs/SECURITY_WHITEPAPER.md).
+
+### Build, testing & deployment
+
+| Tool | Declared version / role | Usage |
+| --- | --- | --- |
+| **TypeScript compiler** | ^7.0.2 | Type checking for frontend and serverless APIs. |
+| **tsx** | ^4.21.0 | Executes TypeScript scripts and test files. |
+| **Node.js test runner** | Built-in | Automated tests for crypto, password imports, recovery, authentication, validation and UI logic. |
+| **Bun** | Package manager | Repository dependency lockfile and reproducible dependency installation. |
+| **Vite + custom SEO scripts** | Build pipeline | Generates the production frontend, prerendered public pages, sitemap and metadata. |
+| **Vercel** | Deployment platform | Hosts the frontend and serverless functions; configures routes and response security headers. |
+| **Git & GitHub** | Source control | Tracks application code, database migrations, documentation and releases. |
+
+**Key source:** [Build config](vite.config.ts) · [TypeScript config](tsconfig.json) · [Tests](tests) · [Scripts](scripts) · [Vercel config](vercel.json)
 
 ## Security & privacy
 
@@ -145,10 +205,10 @@ LOK/
 
 ## Development & deployment
 
-For authorized development, install dependencies using a Node.js version compatible with the pinned packages and run:
+For authorized development, install a compatible Node.js runtime and Bun. The repository tracks `bun.lock`, so install the locked dependencies before starting Vite:
 
 ```bash
-npm ci
+bun install --frozen-lockfile
 npm run dev
 ```
 
