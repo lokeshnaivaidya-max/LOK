@@ -153,7 +153,7 @@ export const TERMS_DOCUMENT: LegalDocumentSpec = {
       number: '16',
       title: 'Data Loss & Recovery Limitations',
       paragraphs: [
-        'Because your saved items, passphrases, and Personal Recovery Keys are never sent to or stored unencrypted on LOK servers, email verification codes alone cannot unlock your vault. If you lose both your vault passphrase and your Personal Recovery Key without an exported encrypted backup file, stored items cannot be restored by support or administrative access.',
+        'Because your saved items, passphrases, and Personal Recovery Keys are never sent to or stored unencrypted on LOK servers, email verification codes alone cannot unlock your vault. If you lose your vault passphrase and all recovery methods, stored items cannot be restored by support or administrative access. A previously exported encrypted backup and its separate backup passphrase may restore the contents of that backup.',
       ],
     },
     {
@@ -374,7 +374,7 @@ export const DISCLAIMER_DOCUMENT: LegalDocumentSpec = {
       number: '05',
       title: 'Permanent Access Loss on Forgotten Credentials',
       paragraphs: [
-        'Because vault protection happens strictly on your device with no server-side copy of your passphrase, email verification codes alone cannot unlock your vault. Losing your vault passphrase, your Personal Recovery Key, and any exported encrypted backup permanently prevents unlocking stored records.',
+        'Because vault protection happens strictly on your device with no server-side copy of your passphrase, email verification codes alone cannot unlock your vault. Losing your vault passphrase and all recovery methods permanently prevents unlocking the original records. An independently encrypted backup and its separate backup passphrase may restore the contents present at export.',
       ],
     },
     {

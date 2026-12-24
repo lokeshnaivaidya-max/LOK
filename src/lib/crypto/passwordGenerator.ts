@@ -155,6 +155,16 @@ export function generateSecret(options: PasswordGeneratorOptions): string {
   return shuffleArray(chars).join('');
 }
 
+/** Conservative entropy for the generator's actual word selection, not the
+ * displayed phrase's character count. Deterministic capitalization/separators
+ * add no entropy; the optional number is deliberately not counted. */
+export function estimateGeneratedPassphraseStrength(options: PasswordGeneratorOptions): PasswordStrengthResult {
+  const entropyBits = Math.floor(Math.min(Math.max(options.wordCount, 3), 10) * Math.log2(new Set(PASSPHRASE_WORDS).size));
+  const score = entropyBits < 36 ? 0 : entropyBits < 52 ? 1 : entropyBits < 70 ? 2 : entropyBits < 96 ? 3 : 4;
+  const labels = ['Very Weak','Weak','Fair','Strong','Very Strong'] as const;
+  return {score, label: labels[score], entropyBits, guidance: 'Conservative estimate from random word choices; use more words for important accounts.'};
+}
+
 export function estimatePasswordStrength(password: string): PasswordStrengthResult {
   if (!password) {
     return {

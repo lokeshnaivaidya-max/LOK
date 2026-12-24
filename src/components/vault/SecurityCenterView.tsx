@@ -1,4 +1,4 @@
-import React, { useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { ArrowUpRight, CheckCircle2, Loader2, ShieldAlert, X } from 'lucide-react';
 import type { VaultItem } from '../../types/vault';
 import type { VaultSecurityReport } from '../../lib/security/passwordAnalysis';
@@ -25,6 +25,7 @@ export const SecurityCenterView: React.FC<SecurityCenterViewProps> = ({
   onInspectItem,
   onOpenSettings,
 }) => {
+  const [issueFilter, setIssueFilter] = useState('all');
   const [hibpOptIn, setHibpOptIn] = useState(false);
   const [scanning, setScanning] = useState(false);
   const [progress, setProgress] = useState<{ done: number; total: number } | null>(null);
@@ -33,6 +34,11 @@ export const SecurityCenterView: React.FC<SecurityCenterViewProps> = ({
 
   const abortRef = useRef<AbortController | null>(null);
   const prefixCacheRef = useRef<Map<string, string>>(new Map());
+
+  useEffect(() => {
+    setBreachSummary(null); setBreachError(null); setScanning(false); setProgress(null);
+    return () => { abortRef.current?.abort(); abortRef.current = null; prefixCacheRef.current.clear(); };
+  }, [items]);
 
   const strongRatio =
     report.credentialsWithPasswords > 0
@@ -67,9 +73,9 @@ export const SecurityCenterView: React.FC<SecurityCenterViewProps> = ({
         signal: controller.signal,
         onProgress: (done, total) => setProgress({ done, total }),
       });
-      setBreachSummary(summary);
+      if (!controller.signal.aborted) setBreachSummary(summary);
     } catch (err) {
-      if (!(err instanceof DOMException && err.name === 'AbortError')) {
+      if (!controller.signal.aborted && !(err instanceof DOMException && err.name === 'AbortError')) {
         setBreachError(
           err instanceof Error
             ? err.message
@@ -77,9 +83,7 @@ export const SecurityCenterView: React.FC<SecurityCenterViewProps> = ({
         );
       }
     } finally {
-      abortRef.current = null;
-      setScanning(false);
-      setProgress(null);
+      if (abortRef.current === controller) { abortRef.current = null; setScanning(false); setProgress(null); }
     }
   };
 
@@ -113,7 +117,7 @@ export const SecurityCenterView: React.FC<SecurityCenterViewProps> = ({
           <div>
             <div className="text-[11px] text-[#535353] dark:text-[#BBBBBB]">Health score</div>
             <div className="mt-1 font-serif text-3xl text-[#333333] dark:text-[#DDDDDD] tabular-nums">
-              {report.healthScore}
+              {report.credentialsWithPasswords ? report.healthScore : '—'}
             </div>
           </div>
           <div>
@@ -142,8 +146,14 @@ export const SecurityCenterView: React.FC<SecurityCenterViewProps> = ({
           </div>
         </div>
 
+        <p className="text-xs text-[#535353] dark:text-[#BBBBBB]">Score = percentage of checked passwords not flagged as weak or reused by local heuristics. Age and duplicate records are informational. Exposure checks are separate; this score is not a security certification.</p>
+        <label className="flex flex-wrap items-center gap-3 text-sm">Show security issues
+          <select value={issueFilter} onChange={e => setIssueFilter(e.target.value)} className="rounded-md border border-current/20 bg-transparent px-3 py-2">
+            <option value="all">All issues</option><option value="weak">Weak passwords</option><option value="reused">Reused passwords</option><option value="duplicates">Duplicate accounts</option><option value="age">Password age</option><option value="exposed">Exposed passwords</option>
+          </select>
+        </label>
         {/* Opt-in K-Anonymity Data Breach Check */}
-        <section className="space-y-4 border-b border-[#090909]/10 dark:border-white/12 pb-6">
+        <section hidden={issueFilter !== 'all' && issueFilter !== 'exposed'} className="space-y-4 border-b border-[#090909]/10 dark:border-white/12 pb-6">
           <div className="flex flex-wrap items-start justify-between gap-4">
             <div className="space-y-1 max-w-lg">
               <h2 className="text-xs font-medium uppercase tracking-[0.12em] text-[#333333] dark:text-[#DDDDDD]">
@@ -252,7 +262,7 @@ export const SecurityCenterView: React.FC<SecurityCenterViewProps> = ({
         </section>
 
         {/* Weak Passwords */}
-        <section className="space-y-3">
+        <section hidden={issueFilter !== 'all' && issueFilter !== 'weak'} className="space-y-3">
           <h2 className="text-xs font-medium uppercase tracking-[0.12em] text-[#535353] dark:text-[#BBBBBB]">
             Weak passwords ({report.weakItems.length})
           </h2>
@@ -297,14 +307,14 @@ export const SecurityCenterView: React.FC<SecurityCenterViewProps> = ({
         </section>
 
         {/* Reused Passwords */}
-        <section className="space-y-3">
+        <section hidden={issueFilter !== 'all' && issueFilter !== 'reused'} className="space-y-3">
           <h2 className="text-xs font-medium uppercase tracking-[0.12em] text-[#535353] dark:text-[#BBBBBB]">
-            Reused secrets ({report.reusedGroups.length} groups)
+            Reused passwords ({report.reusedGroups.length} groups)
           </h2>
           {report.reusedGroups.length === 0 ? (
             <div className="flex items-center gap-2 border-b border-[#090909]/10 dark:border-white/12 pb-4 text-xs text-[#535353] dark:text-[#BBBBBB]">
               <CheckCircle2 className="h-4 w-4 text-[#333333] dark:text-[#DDDDDD]" aria-hidden="true" />
-              <span>Every entry uses a unique secret.</span>
+              <span>No reused passwords were found among checked entries.</span>
             </div>
           ) : (
             <div className="divide-y divide-[#090909]/10 dark:divide-white/12 border-t border-b border-[#090909]/10 dark:border-white/12">
@@ -330,12 +340,13 @@ export const SecurityCenterView: React.FC<SecurityCenterViewProps> = ({
         </section>
 
         {/* Duplicate Accounts & Aging Secrets */}
-        {report.duplicateGroups.length > 0 && (
+        {(issueFilter === 'all' || issueFilter === 'duplicates') && (
           <section className="space-y-3">
             <h2 className="text-xs font-medium uppercase tracking-[0.12em] text-[#535353] dark:text-[#BBBBBB]">
-              Duplicate credentials ({report.duplicateGroups.length} pairs)
+              Duplicate credentials ({report.duplicateGroups.length} groups)
             </h2>
             <div className="divide-y divide-[#090909]/10 dark:divide-white/12 border-t border-b border-[#090909]/10 dark:border-white/12">
+              {!report.duplicateGroups.length && <p className="py-3">No duplicate accounts detected.</p>}
               {report.duplicateGroups.map((dup) => (
                 <div key={dup.accountKey} className="py-3 space-y-1.5">
                   <div className="text-xs font-mono text-[#535353] dark:text-[#BBBBBB]">{dup.accountKey}</div>
@@ -357,12 +368,13 @@ export const SecurityCenterView: React.FC<SecurityCenterViewProps> = ({
           </section>
         )}
 
-        {report.oldItems.length > 0 && (
+        {(issueFilter === 'all' || issueFilter === 'age') && (
           <section className="space-y-3">
             <h2 className="text-xs font-medium uppercase tracking-[0.12em] text-[#535353] dark:text-[#BBBBBB]">
-              Aging secrets &gt; 180 days ({report.oldItems.length})
+              Passwords aged 180 days or more ({report.oldItems.length})
             </h2>
             <div className="divide-y divide-[#090909]/10 dark:divide-white/12 border-t border-b border-[#090909]/10 dark:border-white/12">
+              {!report.oldItems.length && <p className="py-3">No passwords aged 180 days or more.</p>}
               {report.oldItems.map(({ item, daysOld }) => (
                 <div key={item.id} className="flex items-center justify-between gap-3 py-3">
                   <div className="text-xs">

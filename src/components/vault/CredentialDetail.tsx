@@ -13,6 +13,7 @@ import {
   Trash2,
 } from 'lucide-react';
 import type { CustomCollection, VaultItem } from '../../types/vault';
+import { getTrashRetention } from '../../lib/vault/trashRetention';
 import { maskCardNumber, sanitizeExternalUrl } from '../../lib/security/validation';
 import { estimatePasswordStrength } from '../../lib/crypto/passwordGenerator';
 import { useEscapeLayer, useShortcutPlatform } from '../../hooks/useKeyboardShortcuts';
@@ -114,6 +115,7 @@ export const CredentialDetail: React.FC<CredentialDetailProps> = ({
   };
 
   const safeUrl = sanitizeExternalUrl(item.websiteUrl);
+  const trashRetention = getTrashRetention(item.trashedAt);
   const strength = item.password ? estimatePasswordStrength(item.password) : null;
   const activeCollectionName = collections.find((c) => c.id === item.collectionId)?.name;
 
@@ -299,6 +301,15 @@ export const CredentialDetail: React.FC<CredentialDetailProps> = ({
           </div>
         </div>
 
+        {item.trashedAt && (
+          <p className="text-xs leading-relaxed text-[#535353] dark:text-[#BBBBBB]" role="status">
+            {trashRetention?.eligibleForDeletion
+              ? '30-day recovery window passed. This encrypted item remains available until you explicitly delete it.'
+              : trashRetention
+                ? `${trashRetention.daysRemaining} day(s) remaining in the 30-day recovery window. Restore at any time before permanent deletion.`
+                : 'This encrypted item can be restored until permanently deleted.'}
+          </p>
+        )}
         {confirmDelete && (
           <div className="border-l-2 border-[#B94A48] dark:border-[#F87171] pl-4 py-2 flex flex-wrap items-center justify-between gap-3">
             <p className="text-xs text-[#090909] dark:text-[#FFFFFF]">

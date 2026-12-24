@@ -800,7 +800,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                 },
                 {
                   title: 'Clipboard clear',
-                  subtitle: 'Attempt browser clipboard clear when focused',
+                  subtitle: 'Best-effort clear only if unchanged, focused and clipboard-read is already allowed',
                   ariaLabel: 'Clipboard clear timeout',
                   value: preferences.clipboardClearSeconds,
                   options: [10, 20, 30, 60].map((s) => ({ value: s, label: `${s} seconds` })),

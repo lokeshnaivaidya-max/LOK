@@ -265,7 +265,7 @@ export function renderPublicRouteBodyHtml(route: PublicIndexableRoute): string {
       <section class="guide" id="guide">
         <h2>Inside your <i>vault.</i></h2>
         <div class="steps">${STEPS.map(([heading, text]) => `<article><div class="step-content" style="grid-column:1/-1"><h3>${escapeHtml(heading)}</h3><p>${escapeHtml(text)}</p></div></article>`).join('')}</div>
-        <a href="/help#vault-preview" class="textlink">Try the vault preview ↗</a>
+        <a href="/help#vault-preview" class="textlink">Try the vault preview ↗</a> <a href="/generator">Generate a password ↗</a>
         <div class="answers">
           <div><div class="over">Security &amp; recovery</div><h2>What stays <i>private?</i></h2><a href="/security">Explore security ↗</a><p><a href="${SECURITY_WHITEPAPER_URL}">Read the security whitepaper ↗</a></p><p><a href="${PUBLIC_SOURCE_URL}">Review the source code ↗</a></p></div>
           <div>${ANSWERS.map(([question, answer]) => `<details open><summary>${escapeHtml(question)}</summary><p>${escapeHtml(answer)}</p></details>`).join('')}</div>
@@ -276,6 +276,9 @@ export function renderPublicRouteBodyHtml(route: PublicIndexableRoute): string {
   </div>`;
   }
 
+  if (route === '/generator') {
+    return `<main style="max-width:48rem;margin:auto;padding:2rem"><a href="/">Back to L.O.K</a><h1>Free password generator</h1><p>Generate random passwords or passphrases in your browser. No sign-in required. Enable JavaScript to use the interactive generator.</p></main>`;
+  }
   if (route === '/security') {
     return `
   <div style="min-height:100vh;background:var(--lok-paper,#FFFFFF);color:var(--lok-ink,#090909);font-family:'Lato',system-ui,sans-serif;line-height:1.65;">

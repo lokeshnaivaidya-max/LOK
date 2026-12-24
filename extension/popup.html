@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>L.O.K Companion</title><link rel="stylesheet" href="popup.css"></head>
+<body><header><img src="icons/48.png" alt=""><div><strong>L.O.K</strong><small>Lock. Organize. Keep.</small></div><button id="lock" type="button" disabled>Lock vault</button></header>
+<main>
+  <h1>Fill a login.</h1><p id="site" class="site">Checking this page…</p><p id="status" role="status" aria-live="polite">Connecting to your vault…</p>
+  <button id="open" type="button" class="secondary" hidden>Open / unlock L.O.K vault ↗</button>
+  <label for="search">Search matching logins</label><input id="search" type="search" placeholder="Search this website" disabled>
+  <div id="results" class="results" aria-label="Matching logins"></div>
+  <details><summary>Save or update a login</summary>
+    <p class="muted">Enter the login manually. Nothing is extracted from this page. Updates change only the selected password.</p>
+    <label for="title">Title</label><input id="title" maxlength="140">
+    <label for="username">Username / email</label><input id="username" maxlength="180" autocomplete="off">
+    <label for="secret">Password</label><input id="secret" type="password" maxlength="2000" autocomplete="off">
+    <button id="new" type="button" disabled>Save new login</button><button id="update" type="button" class="secondary" disabled>Update selected password</button>
+  </details>
+  <details><summary>Password generator</summary>
+    <label for="length">Length <output id="length-value">24</output></label><input id="length" type="range" min="16" max="64" value="24">
+    <div class="checks"><label><input id="upper" type="checkbox" checked>Uppercase</label><label><input id="lower" type="checkbox" checked>Lowercase</label><label><input id="digits" type="checkbox" checked>Numbers</label><label><input id="symbols" type="checkbox" checked>Symbols</label></div>
+    <input id="generated" aria-label="Generated password" type="text" readonly autocomplete="off">
+    <div class="row"><button id="generate" type="button">Generate</button><button id="copy" type="button" class="secondary">Copy</button><button id="use" type="button" class="secondary">Use in save form</button></div>
+  </details>
+  <p class="muted">Only this exact HTTPS website. L.O.K fills selected fields, never submits a form. The unlocked web vault manages locking and encryption.</p>
+</main><script type="module" src="popup.js"></script></body></html>

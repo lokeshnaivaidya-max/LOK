@@ -101,13 +101,14 @@ test('cookie consent defaults prohibit unconsented analytics/marketing and prese
   }
 });
 
-test('public analytics strictly allows only the 10 public routes without auth, OAuth, recovery, or preview hosts', () => {
+test('public analytics excludes the secret-generating route and allows only eligible public routes without auth, OAuth, recovery, or preview hosts', () => {
   for (const route of PUBLIC_INDEXABLE_ROUTES) {
-    assert.equal(isPublicAnalyticsRoute(route), true, `Expected ${route} to be eligible`);
+    assert.equal(isPublicAnalyticsRoute(route), route !== '/generator', `Unexpected analytics eligibility for ${route}`);
   }
   assert.equal(isPublicAnalyticsRoute('/help/'), true);
 
   const blockedRoutes = [
+    '/generator',
     '/auth',
     '/auth/callback',
     '/onboarding',

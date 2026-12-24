@@ -710,3 +710,32 @@
   .lok-story .endpage .footer-top { align-items: start; flex-direction: column; }
   .lok-story .footer-wordmark { font-size: 22vw; }
 }
+
+/* Existing cinematic frames are unchanged; these are downstream product sections. */
+.lok-story .lok-skip-link{position:fixed;top:8px;left:8px;z-index:100;transform:translateY(-150%);background:var(--fg);color:var(--bg);padding:12px 18px;border-radius:6px}
+.lok-story .lok-skip-link:focus{transform:translateY(0)}
+.lok-story .lok-home-features,.lok-story .lok-home-preview{margin:clamp(44px,7vw,96px) 0;scroll-margin-top:100px}
+.lok-story .lok-home-features h2,.lok-story .lok-home-preview h2{font-size:clamp(26px,3.2vw,44px);line-height:1.2;letter-spacing:-.025em}
+.lok-story .lok-feature-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(16px,3vw,40px);margin-top:32px}
+.lok-story .lok-feature-grid article{border-top:1px solid var(--line);padding:22px 0}
+.lok-story .lok-feature-grid h3{font:600 1.25rem var(--font-serif);margin:18px 0 10px}
+.lok-story .lok-feature-grid a{display:inline-block;margin-top:12px;text-decoration:underline;text-underline-offset:4px}
+.lok-story .lok-home-preview .lok-gallery h1{font-size:clamp(28px,4vw,56px)}
+.lok-story .lok-home-preview .lok-gallery p{font-size:inherit}
+@media(max-width:760px){
+  .lok-story .lok-feature-grid{grid-template-columns:1fr}
+  .lok-story .story-actions{gap:10px;flex-wrap:wrap;justify-content:flex-end}
+  .lok-story .story-actions .direct{display:none}
+  .lok-story .story-actions a[href="#guide"]{display:inline-flex}
+  .lok-story .story-actions a[href="#live-demo"]{font-size:12px}
+}
+@media(max-width:375px){.lok-story header{padding-inline:3%;height:88px}.lok-story .story-actions{gap:7px}.lok-story .story-actions .screenplay{padding:8px 11px;font-size:12px}}
+.lok-story .lok-mobile-menu{display:none;position:relative}
+@media(max-width:760px){
+  .lok-story .lok-mobile-menu{display:block}
+  .lok-story .story-actions > a[href^="#"]{display:none}
+  .lok-story .lok-mobile-menu summary{cursor:pointer;list-style:none;padding:10px 6px}
+  .lok-story .lok-mobile-menu summary:focus-visible{outline:2px solid currentColor;outline-offset:3px}
+  .lok-story .lok-mobile-menu div{position:absolute;right:0;top:100%;display:grid;min-width:180px;padding:10px;background:var(--bg,#fff);color:var(--fg,#111);border:1px solid currentColor;border-radius:10px;z-index:110}
+  .lok-story .lok-mobile-menu div a{padding:10px;white-space:nowrap}
+}

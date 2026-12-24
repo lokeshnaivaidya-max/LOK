@@ -1,5 +1,5 @@
 {
-  "name": "L.O.K — Password Manager & Encrypted Vault",
+  "name": "L.O.K \u2014 Password Manager & Encrypted Vault",
   "short_name": "L.O.K",
   "description": "Keep passwords, private notes and recovery codes in one encrypted vault. Unlock it with a single passphrase.",
   "start_url": "/",
@@ -10,10 +10,17 @@
   "lang": "en",
   "icons": [
     {
-      "src": "/brand/logo.png",
-      "sizes": "1254x1254",
+      "src": "/brand/pwa-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/brand/pwa-512.png",
+      "sizes": "512x512",
       "type": "image/png",
       "purpose": "any"
     }
-  ]
+  ],
+  "id": "/"
 }

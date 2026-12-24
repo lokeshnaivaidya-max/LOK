@@ -9,7 +9,10 @@ export function mountWave(canvas) {
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
   let frame = 0,
     last = -100;
+  let visible = true;
   const draw = (time) => {
+    frame = 0;
+    if (!visible || document.hidden) return;
     if (!reduced.matches) frame = requestAnimationFrame(draw);
     if (time - last < 50) return;
     last = time;
@@ -43,13 +46,18 @@ export function mountWave(canvas) {
   const restart = () => {
     cancelAnimationFrame(frame);
     last = -100;
-    draw(0);
+    if (visible && !document.hidden) draw(reduced.matches ? 0 : performance.now());
   };
   const observer = new ResizeObserver(restart);
   observer.observe(canvas);
+  const visibility = new IntersectionObserver(entries => { visible = entries[0]?.isIntersecting ?? false; restart(); });
+  visibility.observe(canvas);
+  document.addEventListener('visibilitychange', restart);
   reduced.addEventListener('change', restart);
   return () => {
     observer.disconnect();
+    visibility.disconnect();
+    document.removeEventListener('visibilitychange', restart);
     cancelAnimationFrame(frame);
     reduced.removeEventListener('change', restart);
   };

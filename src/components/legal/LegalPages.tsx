@@ -52,7 +52,7 @@ const SecuritySections = [
     id: 'recovery-key',
     number: '02',
     title: 'Your passphrase and Personal Recovery Kit',
-    text: 'During setup you receive a Personal Recovery Key. Save it outside your vault. If you forget your passphrase, sign in, complete any required two-factor authentication, verify your email code and enter your key to choose a new passphrase without losing saved items. If both secrets are lost, LOK cannot decrypt the existing records; an independently encrypted backup and its backup passphrase may let you restore its contents.',
+    text: 'During setup you receive a Personal Recovery Key. Save it outside your vault. If you forget your passphrase, sign in, complete any required two-factor authentication, verify your email code and use a previously enrolled compatible device passkey (requires the original browser data) or enter your offline recovery key to choose a new passphrase without losing saved items. If the passphrase and all recovery methods are lost, LOK cannot decrypt the existing records; an independently encrypted backup and its backup passphrase may let you restore its contents.',
   },
   {
     id: 'account-isolation',

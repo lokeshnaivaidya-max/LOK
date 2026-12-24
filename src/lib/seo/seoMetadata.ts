@@ -11,6 +11,7 @@ export type PublicIndexableRoute =
   | '/'
   | '/security'
   | '/help'
+  | '/generator'
   | '/privacy'
   | '/terms'
   | '/cookies'
@@ -35,6 +36,7 @@ export const PUBLIC_INDEXABLE_ROUTES: readonly PublicIndexableRoute[] = [
   '/',
   '/security',
   '/help',
+  '/generator',
   '/privacy',
   '/terms',
   '/cookies',
@@ -122,7 +124,7 @@ export const HELP_QA_ITEMS: readonly HelpQuestionAnswer[] = [
     number: '05',
     question: 'How does LOK protect my data?',
     answer:
-      'Your passwords and private information are protected on your device before they are synchronized. Unlock your vault with your passphrase. If you forget it, recovery requires email verification and your Personal Recovery Key.',
+      'Your passwords and private information are protected on your device before they are synchronized. Unlock your vault with your passphrase. If you forget it, verify your account and email code, then use an enrolled compatible device passkey with the original browser storage or an offline Personal Recovery Key.',
     relatedLinks: [{ label: 'Security & privacy', to: '/security' }],
   },
   {
@@ -154,7 +156,7 @@ export const HELP_QA_ITEMS: readonly HelpQuestionAnswer[] = [
     number: '09',
     question: 'What happens if I forget my vault passphrase?',
     answer:
-      'LOK cannot decrypt your vault or recover a forgotten passphrase for you. Instead, select "Forgot your passphrase?" on the unlock screen: sign in with Google or GitHub, verify a 6-digit email code (plus your authenticator app code if turned on), and enter your Personal Recovery Key to set a new passphrase without losing saved entries. Email codes alone never unlock your vault; if both your passphrase and Personal Recovery Key are lost, you cannot decrypt those records. A previously exported encrypted backup plus its separate backup passphrase may let you restore its contents. Otherwise, a Vault Reset permanently deletes the existing vault and starts fresh.',
+      'LOK cannot decrypt your vault or recover a forgotten passphrase for you. Instead, select "Forgot your passphrase?" on the unlock screen: sign in with Google or GitHub, verify a 6-digit email code (plus your authenticator app code if turned on), and use your previously enrolled compatible device passkey (with the original browser storage) or offline Personal Recovery Key to set a new passphrase without losing saved entries. Email codes alone never unlock your vault; if the passphrase and all recovery methods are lost, you cannot decrypt those records. A previously exported encrypted backup plus its separate backup passphrase may let you restore its contents. Otherwise, a Vault Reset permanently deletes the existing vault and starts fresh.',
     relatedLinks: [
       { label: 'Disclaimer', to: '/disclaimer' },
       { label: 'Security & privacy', to: '/security' },
@@ -256,6 +258,15 @@ const ROUTE_SEO_MAP: Record<AnySeoRoute, RouteSeoSpec> = {
     changefreq: 'monthly',
     priority: '0.8',
     sourceFiles: ['src/components/help/HelpPage.tsx', 'src/lib/seo/seoMetadata.ts'],
+  },
+  '/generator': {
+    route: '/generator', indexable: true,
+    title: 'Free Password Generator — L.O.K',
+    description: 'Generate random passwords and passphrases locally in your browser with L.O.K, without signing in.',
+    canonicalUrl: `${PRODUCTION_ORIGIN}/generator`, robots: 'index, follow',
+    ogType: 'website', ogImageAlt: SHARE_ALT, breadcrumbName: 'Password Generator',
+    changefreq: 'monthly', priority: '0.8',
+    sourceFiles: ['src/components/vault/PublicGeneratorPage.tsx', 'src/lib/crypto/passwordGenerator.ts'],
   },
   '/privacy': {
     route: '/privacy',

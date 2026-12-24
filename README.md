@@ -87,7 +87,7 @@ Versions below are the dependency requirements declared in [package.json](packag
 | --- | --- | --- |
 | **TypeScript (TS)** — 7.0+ | Primary programming language for vault models, encryption utilities, validation, synchronization, API handlers and tests. | [src/lib](src/lib), [api](api), [tests](tests) |
 | **TSX (TypeScript + JSX)** | React component syntax for reusable UI, pages, forms, modals, authentication screens and the vault dashboard. | [App.tsx](src/App.tsx), [components](src/components) |
-| **JavaScript (ES modules)** | Three.js scene calculations, floating characters, scroll-based visual storytelling, vault wave artwork and browser theme initialization. | [story.js](src/components/landing/story.js), [vaultWave.js](src/components/vault/vaultWave.js), [theme-init.js](public/theme-init.js) |
+| **JavaScript (ES modules)** | Three.js scene calculations, floating characters, scroll-based visual storytelling, vault wave artwork, browser theme initialization, Manifest V3 companion and network-only service worker. | [story.js](src/components/landing/story.js), [vaultWave.js](src/components/vault/vaultWave.js), [theme-init.js](public/theme-init.js), [extension](extension), [sw.js](public/sw.js) |
 | **SQL / PL/pgSQL** | PostgreSQL tables, relationships, constraints, triggers, RLS policies and transactional database functions. | [Supabase migrations](supabase/migrations) |
 | **HTML5** | Document structure, application entry point and build-time prerendered public pages. | [index.html](index.html), [prerender-seo.ts](scripts/prerender-seo.ts) |
 | **CSS3** | Responsive layouts, typography, black/white themes, component styling and custom motion. | [index.css](src/index.css), [gallery.css](src/components/vault/gallery.css), [story.css](src/components/landing/story.css) |
@@ -236,7 +236,11 @@ Never commit environment secrets, service-role keys, SMTP credentials, OTP HMAC 
 
 ## Roadmap
 
-Planned, not advertised as released: browser extension and autofill, native Android application, PWA installability, and expense/budget/income tracking.
+### Enhancement review candidate
+
+The repository includes the homepage interactive demo, [public generator implementation](src/components/vault/PublicGeneratorPage.tsx), dashboard and health improvements, a network-only PWA configuration, and the [L.O.K Chromium companion prototype](extension/README.md). The companion requires the matching deployed vault bridge and an unlocked L.O.K web vault tab. It has not passed independent browser/security acceptance and is not available in an extension marketplace. Use fictional accounts for testing; do not rely on the prototype for real credentials.
+
+Planned: native Android application, independently reviewed biometric-assisted unlocking and encrypted sharing, Firefox support validation, and expense/budget/income tracking. See the [pre-push implementation review](docs/LOK_ENHANCEMENT_REVIEW.md) for test results and release-readiness limitations.
 
 ## Support & licensing
 

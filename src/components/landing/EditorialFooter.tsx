@@ -301,9 +301,9 @@ export const EditorialFooter: React.FC<EditorialFooterProps> = ({
                   Open vault
                 </a>
                 <a
-                  href={isAuthenticated ? '/vault?view=generator' : '/auth'}
+                  href="/generator"
                   onClick={(e) =>
-                    handleSpaLink(e, isAuthenticated ? '/vault?view=generator' : '/auth')
+                    handleSpaLink(e, '/generator')
                   }
                   className={linkClass}
                 >

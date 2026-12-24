@@ -82,7 +82,8 @@ export const RevealCipherText: React.FC<{
   className?: string;
 }> = ({ value, revealed, className = '' }) => {
   const reduce = useReducedMotion();
-  const [display, setDisplay] = useState<string>(value);
+  const masked = '•'.repeat(Math.min(Math.max(value.length, 8), 20));
+  const [display, setDisplay] = useState<string>(masked);
 
   useEffect(() => {
     if (!revealed) {
@@ -115,5 +116,5 @@ export const RevealCipherText: React.FC<{
     return () => window.clearInterval(timer);
   }, [value, revealed, reduce]);
 
-  return <span className={`font-mono ${className}`}>{display}</span>;
+  return <span className={`font-mono ${className}`}>{revealed ? display : masked}</span>;
 };

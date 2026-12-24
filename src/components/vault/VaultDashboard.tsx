@@ -21,6 +21,7 @@ import type {
   VaultConfigRecord,
   VaultItem,
 } from '../../types/vault';
+import { attemptClipboardClear } from '../../lib/security/clipboard';
 import { analyzeVaultSecurity } from '../../lib/security/passwordAnalysis';
 import {
   readSafeNavigationState,
@@ -303,8 +304,8 @@ export const VaultDashboard: React.FC<VaultDashboardProps> = ({
   }, [items, activeSection, listFilterQuery, sortMode]);
 
   const selectedItem = useMemo(
-    () => items.find((i) => i.id === selectedItemId) ?? filteredItems[0] ?? null,
-    [items, selectedItemId, filteredItems]
+    () => filteredItems.find((i) => i.id === selectedItemId) ?? filteredItems[0] ?? null,
+    [selectedItemId, filteredItems]
   );
 
   const sectionTitle = useMemo(() => {
@@ -322,19 +323,30 @@ export const VaultDashboard: React.FC<VaultDashboardProps> = ({
     return 'All items';
   }, [activeSection, collections]);
 
-  const handleCopyField = async (value: string, label: string) => {
+  const copyVersion = useRef(0);
+  const clipboardTimer = useRef<number | null>(null);
+  useEffect(() => () => {
+    copyVersion.current += 1;
+    if (clipboardTimer.current !== null) window.clearTimeout(clipboardTimer.current);
+  }, []);
+
+  const handleCopyField = async (value: string, label: string): Promise<boolean> => {
+    const version = ++copyVersion.current;
+    if (clipboardTimer.current !== null) window.clearTimeout(clipboardTimer.current);
     try {
-      if (navigator.clipboard?.writeText) {
-        await navigator.clipboard.writeText(value);
-        showToast(`${label} copied`);
-        window.setTimeout(() => {
-          if (document.hasFocus() && navigator.clipboard?.writeText) {
-            navigator.clipboard.writeText('').catch(() => {});
-          }
+      if (!navigator.clipboard?.writeText) throw new Error('Clipboard unavailable');
+      await navigator.clipboard.writeText(value);
+      if (version !== copyVersion.current) return false;
+      showToast(`${label} copied`);
+      if (preferences.clipboardClearSeconds > 0) {
+        clipboardTimer.current = window.setTimeout(() => {
+          void attemptClipboardClear(value, () => version === copyVersion.current);
         }, preferences.clipboardClearSeconds * 1000);
       }
+      return true;
     } catch {
       showToast(`Unable to access clipboard for ${label}`);
+      return false;
     }
   };
 
@@ -789,6 +801,7 @@ export const VaultDashboard: React.FC<VaultDashboardProps> = ({
               >
               <div className="lok-detail" ref={revealDetail}>
               <CredentialDetail
+                key={selectedItem?.id ?? "none"}
                 item={selectedItem}
                 collections={collections}
                 revealDurationSeconds={preferences.revealDurationSeconds}
@@ -803,8 +816,12 @@ export const VaultDashboard: React.FC<VaultDashboardProps> = ({
                 onMoveToTrash={handleMoveToTrash}
                 onRestoreFromTrash={handleRestore}
                 onPermanentDelete={async (id) => {
-                  await onDeleteItemPermanently(id);
-                  showToast('Credential permanently erased');
+                  try {
+                    await onDeleteItemPermanently(id);
+                    showToast('Credential permanently erased');
+                  } catch {
+                    showToast('Unable to delete credential. Try again.');
+                  }
                 }}
                 onDeleteHistoryEntry={handleDeleteHistoryEntry}
                 onCopyField={handleCopyField}

@@ -35,8 +35,6 @@ const MS_PER_DAY = 86_400_000;
 
 function extractPrimarySecret(item: VaultItem): string {
   if (item.password) return item.password;
-  if (item.apiKey) return item.apiKey;
-  if (item.accessToken) return item.accessToken;
   return '';
 }
 
@@ -135,15 +133,10 @@ export function analyzeVaultSecurity(
     .sort((a, b) => Date.parse(b.updatedAt) - Date.parse(a.updatedAt))
     .slice(0, 6);
 
-  // Compute deterministic local vault health score (0-100)
-  let healthScore = 100;
-  if (credentialsWithPasswords > 0) {
-    const weakPenalty = Math.min(45, weakItems.length * 12);
-    const reusedPenalty = Math.min(35, reusedGroups.length * 10);
-    const oldPenalty = Math.min(15, oldItems.length * 3);
-    const dupPenalty = Math.min(10, duplicateGroups.length * 3);
-    healthScore = Math.max(5, 100 - weakPenalty - reusedPenalty - oldPenalty - dupPenalty);
-  }
+  // Percentage of checked passwords not flagged as weak or reused.
+  // Age and duplicate account records are informational; tokens are not passwords.
+  const flagged = new Set([...weakItems.map(({item}) => item.id), ...reusedGroups.flatMap(group => group.items.map(item => item.id))]);
+  const healthScore = credentialsWithPasswords ? Math.round(100 * (credentialsWithPasswords - flagged.size) / credentialsWithPasswords) : 0;
 
   return {
     totalActive: active.length,

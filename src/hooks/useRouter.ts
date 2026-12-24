@@ -15,6 +15,7 @@ export type AppRoute =
   | '/security'
   | '/copyright'
   | '/help'
+  | '/generator'
   | '/contact'
   | '/403'
   | '/offline'
@@ -41,6 +42,7 @@ export function normalizePath(rawPathname: string): AppRoute {
   if (pathname === '/security') return '/security';
   if (pathname === '/copyright') return '/copyright';
   if (pathname === '/help') return '/help';
+  if (pathname === '/generator') return '/generator';
   if (pathname === '/contact') return '/contact';
   if (pathname === '/403') return '/403';
   if (pathname === '/offline') return '/offline';
@@ -67,6 +69,18 @@ export function useRouter() {
   const navigate = useCallback((to: string, replace = false) => {
     if (typeof window === 'undefined') return;
     const url = new URL(to, window.location.origin);
+    // Isolate secret-bearing documents from public analytics code that may
+    // have previously executed. Auth-to-vault SPA navigation remains intact.
+    const isolated = (path: string) => /^\/(?:auth|onboarding|vault|settings)(?:\/|$)/.test(path);
+    const current = window.location.pathname;
+    const separateDocument = (normalizePath(current) === '/generator') !== (normalizePath(url.pathname) === '/generator') ||
+      isolated(current) !== isolated(url.pathname);
+    if (separateDocument) {
+      const local = `${url.pathname}${url.search}${url.hash}`;
+      if (replace) window.location.replace(local);
+      else window.location.assign(local);
+      return;
+    }
     if (replace) {
       window.history.replaceState({}, '', `${url.pathname}${url.search}${url.hash}`);
     } else {

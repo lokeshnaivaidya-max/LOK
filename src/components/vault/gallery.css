@@ -465,3 +465,10 @@
 .lok-device-action { display: flex; align-items: center; justify-content: center; gap: 12px; width: 100%; border-radius: 12px; border: 1px solid var(--rule); padding: 15px; background: var(--soft); }
 .lok-device-action:disabled { opacity: .65; }
 @media(max-width: 500px) { .lok-centered-access .lok-recovery-form { border: 0; padding: 0; } }
+
+/* Compact dashboard cards and an intentional first-use state in both themes. */
+.lok-face { height: 112px; }
+.lok-empty-state { grid-column: 1 / -1; border: 1px solid var(--rule); border-radius: 16px; padding: clamp(20px, 4vw, 42px); display: grid; gap: 12px; justify-items: start; }
+.lok-empty-state h2 { font-family: Cinzel, serif; font-size: clamp(20px, 2vw, 28px); }
+.lok-empty-state p { max-width: 52ch; color: var(--quiet); line-height: 1.55; }
+.lok-empty-state button { margin-top: 6px; }

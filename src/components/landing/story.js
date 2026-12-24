@@ -311,9 +311,13 @@ export function mountStory(film, logos) {
   }
   let lastPos = -1,
     lastTheme = null;
+  let visible = true;
+  const running = () => visible && !document.hidden && !film.hidden;
   function tick(t) {
+    frame = 0;
+    if (!running()) return;
     frame = requestAnimationFrame(tick);
-    if (film.hidden || document.hidden || t - stamp < 30) return;
+    if (t - stamp < 30) return;
     let dt = Math.min(600, t - stamp);
     stamp = t;
     let target = clamp(scrollY / maxY()) * (shots.length - 1);
@@ -341,12 +345,21 @@ export function mountStory(film, logos) {
   // Repaint before the browser captures the new theme, even between animation frames.
   const themeObserver = new MutationObserver(() => {
     light = !document.documentElement.classList.contains('dark');
-    render(sceneTime);
+    if (running()) render(sceneTime);
   });
   themeObserver.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
-  frame = requestAnimationFrame(tick);
+  const resume = () => {
+    cancelAnimationFrame(frame);
+    frame = 0;
+    if (running()) { stamp = performance.now() - 31; lastPos = -1; frame = requestAnimationFrame(tick); }
+  };
+  const visibility = new IntersectionObserver(entries => { visible = entries[0]?.isIntersecting ?? false; resume(); });
+  visibility.observe(film);
+  listen(document, 'visibilitychange', resume);
+  resume();
 
   return () => {
+    visibility.disconnect();
     themeObserver.disconnect();
     abort.abort();
     cancelAnimationFrame(frame);

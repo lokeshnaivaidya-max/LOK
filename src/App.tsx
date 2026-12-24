@@ -70,6 +70,7 @@ const OnboardingPage = lazy(() =>
 const VaultUnlockPage = lazy(() =>
   import('./components/vault/VaultUnlockPage').then((m) => ({ default: m.VaultUnlockPage }))
 );
+const PublicGeneratorPage = lazy(() => import('./components/vault/PublicGeneratorPage').then(m => ({ default: m.PublicGeneratorPage })));
 const VaultDashboard = lazy(() =>
   import('./components/vault/VaultDashboard').then((m) => ({ default: m.VaultDashboard }))
 );
@@ -140,7 +141,7 @@ function LokApplicationShell({
     pathname === '/vault' ||
     pathname === '/settings' ||
     hasRootOAuthCallback;
-  const shouldInitAuth = configured && (isPrivateOrAuthRoute || hasStoredSupabaseSession());
+  const shouldInitAuth = pathname !== '/generator' && configured && (isPrivateOrAuthRoute || hasStoredSupabaseSession());
 
   const tabIdRef = useRef<string>(
     typeof globalThis.crypto?.randomUUID === 'function'
@@ -186,6 +187,8 @@ function LokApplicationShell({
 
   // Strictly in-memory only — never stored in localStorage/sessionStorage
   const [vek, setVek] = useState<CryptoKey | null>(null);
+  const vekRef = useRef<CryptoKey | null>(null);
+  vekRef.current = vek;
   const [items, setItems] = useState<VaultItem[]>([]);
   const [collections, setCollections] = useState<CustomCollection[]>([]);
   const [preferences, setPreferences] = useState<UserPreferences>(INITIAL_USER_PREFERENCES);
@@ -217,10 +220,10 @@ function LokApplicationShell({
       pathname,
       search,
       hash: window.location.hash,
-      analyticsConsent: cookieConsent.categories.analytics,
+      analyticsConsent: cookieConsent.categories.analytics && !shouldInitAuth && !isPrivateOrAuthRoute,
       pageTitle: typeof document !== 'undefined' ? document.title : 'LOK',
     });
-  }, [pathname, search, cookieConsent.categories.analytics]);
+  }, [pathname, search, cookieConsent.categories.analytics, shouldInitAuth, isPrivateOrAuthRoute]);
 
   sessionRef.current = session;
   currentSessionKeyHashRef.current = currentSessionKeyHash;
@@ -247,6 +250,7 @@ function LokApplicationShell({
     vaultLoadIdRef.current += 1;
     encryptedPrefetchRef.current = null;
     setSyncStatus('idle');
+    vekRef.current = null;
     setVek(null);
     setItems([]);
     setCollections([]);
@@ -693,7 +697,8 @@ function LokApplicationShell({
   }, [vek, preferences.autoLockMinutes, clearMemoryVault]);
 
   const handleSaveItem = async (item: VaultItem) => {
-    if (!session || !vek) return;
+    if (!session || !vek) throw new Error('Unlock your vault first.');
+    const isCurrent = () => vekRef.current === vek && sessionRef.current?.user.id === session.user.id;
     setSyncStatus('syncing');
     const existing = items.find((i) => i.id === item.id);
     const expectedRevision = existing ? existing.revision : 1;
@@ -701,7 +706,9 @@ function LokApplicationShell({
     try {
       const [{ syncEncryptedItem }, , { encryptVaultItem }] = await loadSyncRuntime();
       const encrypted = await encryptVaultItem(vek, session.user.id, item);
+      if (!isCurrent()) throw new Error('Vault locked before save.');
       const { revision, updatedAt } = await syncEncryptedItem(encrypted, expectedRevision);
+      if (!isCurrent()) return;
       const finalized: VaultItem = { ...item, revision, updatedAt };
       setItems((prev) => {
         const idx = prev.findIndex((i) => i.id === finalized.id);
@@ -712,23 +719,64 @@ function LokApplicationShell({
       });
       setSyncStatus('synced');
     } catch (err) {
-      setSyncStatus(
+      if (isCurrent()) setSyncStatus(
         err instanceof Error && err.name === 'SyncConflictError' ? 'conflict' : 'error'
       );
       throw err;
     }
   };
 
+  // The companion reuses the unlocked vault; no extension-side key/session storage.
+  const bridgeState = useRef({session, vek, items, preferences, syncStatus, mfaChecked, mfaRequired, configLoaded, configError, vaultConfig, handleSaveItem});
+  bridgeState.current = {session, vek, items, preferences, syncStatus, mfaChecked, mfaRequired, configLoaded, configError, vaultConfig, handleSaveItem};
+  useEffect(() => {
+    const isCurrent = () => {
+      const s = bridgeState.current;
+      return !!s.session && !!s.vek && vekRef.current === s.vek &&
+        sessionRef.current?.user.id === s.session.user.id && s.configLoaded && !s.configError &&
+        s.vaultConfig?.userId === s.session.user.id && s.mfaChecked && !s.mfaRequired &&
+        !hasInactivityLockExpired(lastActivityAtRef.current, s.preferences.autoLockMinutes);
+    };
+    if (window.location.origin !== 'https://lok-snowy.vercel.app' || !['/vault','/settings'].includes(pathname)) return;
+    let disposed = false;
+    let cleanup: (() => void) | undefined;
+    void import('./lib/extension/vaultBridge').then(({installVaultBridge}) => {
+      if (disposed) return;
+      cleanup = installVaultBridge({
+      isCurrent,
+      verify: async () => {
+        const start = bridgeState.current;
+        if (!isCurrent() || !start.session || start.syncStatus !== 'synced') return false;
+        const verified = await refreshSecurityAndMfa(start.session, {silent:true});
+        return verified && isCurrent() && vekRef.current === start.vek &&
+          sessionRef.current?.user.id === start.session.user.id && bridgeState.current.syncStatus === 'synced';
+      },
+      getItems: () => bridgeState.current.items,
+      getPrefs: () => bridgeState.current.preferences,
+      save: async item => {
+        if (!isCurrent() || bridgeState.current.syncStatus !== 'synced') throw new Error('Vault unavailable.');
+        await bridgeState.current.handleSaveItem(item);
+      },
+      lock: handleLockVault,
+      });
+    }).catch(() => {});
+    return () => { disposed = true; cleanup?.(); };
+  }, [pathname, refreshSecurityAndMfa, handleLockVault]);
+
   const handleDeletePermanently = async (itemId: string) => {
-    if (!session) return;
+    if (!session || !vek || !items.some(item => item.id === itemId && item.trashedAt)) throw new Error('Only encrypted trash can be deleted permanently.');
+    const isCurrent = () => vekRef.current === vek && sessionRef.current?.user.id === session.user.id;
     setSyncStatus('syncing');
     try {
       const [{ deleteEncryptedItemPermanently }] = await loadSyncRuntime();
+      if (!isCurrent()) throw new Error('Vault locked before deletion.');
       await deleteEncryptedItemPermanently(session.user.id, itemId);
+      if (!isCurrent()) return;
       setItems((prev) => prev.filter((i) => i.id !== itemId));
       setSyncStatus('synced');
     } catch {
-      setSyncStatus('error');
+      if (isCurrent()) setSyncStatus('error');
+      throw new Error('Unable to delete credential.');
     }
   };
 
@@ -810,6 +858,8 @@ function LokApplicationShell({
         />
       );
     }
+
+    if (pathname === '/generator') return <PublicGeneratorPage />;
 
     if (pathname === '/help') {
       return (

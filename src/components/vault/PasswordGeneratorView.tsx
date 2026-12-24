@@ -4,13 +4,14 @@ import { ArrowRight, Check, RefreshCw } from 'lucide-react';
 import {
   DEFAULT_GENERATOR_OPTIONS,
   estimatePasswordStrength,
+  estimateGeneratedPassphraseStrength,
   generateSecret,
   type PasswordGeneratorOptions,
 } from '../../lib/crypto/passwordGenerator';
 
 interface PasswordGeneratorViewProps {
   onSaveToVault?: (generatedPassword: string) => void;
-  onCopySecret?: (value: string, label: string) => void;
+  onCopySecret?: (value: string, label: string) => void | boolean | Promise<void | boolean>;
 }
 
 export const PasswordGeneratorView: React.FC<PasswordGeneratorViewProps> = ({
@@ -23,23 +24,32 @@ export const PasswordGeneratorView: React.FC<PasswordGeneratorViewProps> = ({
   );
   const [revealed, setRevealed] = useState(true);
   const [copied, setCopied] = useState(false);
+  const [copyError, setCopyError] = useState(false);
 
-  const strength = useMemo(() => estimatePasswordStrength(generated), [generated]);
+  const strength = useMemo(() => options.mode === 'passphrase' ? estimateGeneratedPassphraseStrength(options) : estimatePasswordStrength(generated), [generated, options]);
 
   const regenerate = (nextOptions: PasswordGeneratorOptions = options) => {
     setOptions(nextOptions);
     setGenerated(generateSecret(nextOptions));
     setCopied(false);
+    setCopyError(false);
   };
 
   const handleCopy = async () => {
-    if (onCopySecret) {
-      onCopySecret(generated, 'Generated password');
-    } else if (navigator.clipboard) {
-      await navigator.clipboard.writeText(generated);
+    try {
+      if (onCopySecret) {
+        if (await onCopySecret(generated, 'Generated password') === false) throw new Error('Copy failed');
+      } else {
+        if (!navigator.clipboard?.writeText) throw new Error('Clipboard unavailable');
+        await navigator.clipboard.writeText(generated);
+      }
+      setCopyError(false);
+      setCopied(true);
+      window.setTimeout(() => setCopied(false), 1800);
+    } catch {
+      setCopied(false);
+      setCopyError(true);
     }
-    setCopied(true);
-    window.setTimeout(() => setCopied(false), 1800);
   };
 
   return (
@@ -244,6 +254,7 @@ export const PasswordGeneratorView: React.FC<PasswordGeneratorViewProps> = ({
           </div>
         )}
 
+        {copyError && <p role="alert" className="text-sm">Clipboard unavailable. Select and copy the displayed text manually.</p>}
         {/* Footer actions */}
         <div className="flex flex-wrap items-center justify-between gap-4 border-t border-[#090909]/10 dark:border-white/12 pt-5">
           <button

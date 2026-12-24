@@ -96,16 +96,15 @@ export const CredentialList: React.FC<CredentialListProps> = ({
           {sortMode === 'za' ? <ArrowUp size={14} /> : <ArrowDown size={14} />}
         </button>
       </div>
+      {isTrash && <p className="lok-gallery-count">Deleted items remain encrypted. You can restore them within 30 days; older items remain until you explicitly delete them permanently.</p>}
       <div className="lok-grid">
         {loading && <div className="lok-loading" role="status"><span className="lok-loading-bar"/><p>Fetching your encrypted vault…</p></div>}
         {!items.length && !loading && (
-          <p>
-            {searchQuery
-              ? 'No matching items.'
-              : isTrash
-                ? 'Trash is empty.'
-                : 'No items in this view yet.'}
-          </p>
+          <div className="lok-empty-state">
+            <h2>{searchQuery ? 'No matching items.' : isTrash ? 'Trash is empty.' : section === 'favorites' ? 'No favorites yet.' : section === 'all' || section === 'overview' ? 'Save your first login.' : 'No items here yet.'}</h2>
+            <p>{searchQuery ? 'Try a different website or account name.' : isTrash ? 'Items you move to Trash will appear here.' : section === 'favorites' ? 'Select the star on any credential for quick access here.' : 'Choose a website, add your account and password, then save it to your encrypted vault.'}</p>
+            {!searchQuery && !isTrash && !readOnly && section !== 'favorites' && <button className="lok-new" onClick={onAddNew}><Plus size={16}/>Add a login</button>}
+          </div>
         )}
         {items.map((item) => {
           const expanded = item.id === selectedId;
@@ -152,11 +151,7 @@ export const CredentialList: React.FC<CredentialListProps> = ({
             </div>
           );
         })}
-        {!isTrash && !readOnly && !loading && !items.length && !searchQuery && section === 'all' && (
-          <button className="lok-empty" onClick={onAddNew}>
-            <Plus size={18} /> Add login
-          </button>
-        )}
+
       </div>
     </section>
   );

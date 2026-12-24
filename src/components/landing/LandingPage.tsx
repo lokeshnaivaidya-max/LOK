@@ -1,9 +1,11 @@
 import { KeyRound, Search, ShieldCheck, ArrowUpRight } from 'lucide-react';
 import { HEADLINE, INTRO, STEPS, ANSWERS, SECURITY_WHITEPAPER_URL, PUBLIC_SOURCE_URL } from '../../lib/seo/home';
-import React, { useEffect, useRef, useState } from 'react';
+import React, { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { LokBrandLogo, PUBLIC_SHOWCASE_BRANDS, PublicBrandMark } from '../branding/LokBrandMark';
 import { ThemeToggle } from '../ThemeToggle';
 import './story.css';
+
+const HomeVaultPreview = lazy(() => import('../help/VaultPreview').then(m => ({ default: m.VaultPreview })));
 
 interface LandingPageProps {
   onNavigate: (to: string) => void;
@@ -32,6 +34,16 @@ export function LandingPage({
 }: LandingPageProps) {
   const film = useRef<HTMLDivElement>(null);
   const [sample, setSample] = useState('');
+  const [previewReady, setPreviewReady] = useState(false);
+  const previewRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!previewRef.current || typeof IntersectionObserver === 'undefined') return;
+    const observer = new IntersectionObserver(([entry]) => {
+      if (entry.isIntersecting) { setPreviewReady(true); observer.disconnect(); }
+    }, { rootMargin: '200px' });
+    observer.observe(previewRef.current);
+    return () => observer.disconnect();
+  }, []);
   const target = isAuthenticated ? '/vault' : '/auth';
   useEffect(() => {
     let disposed = false;
@@ -78,16 +90,20 @@ export function LandingPage({
               window.scrollTo(0, 0);
             }}
           >
-            <LokBrandLogo size="md" />
+            <LokBrandLogo size="lg" />
           </a>
-          <div className="story-actions">
-            <a href="#guide">How it works</a>
+          <nav className="story-actions" aria-label="Main navigation">
+            <a href="#guide">Features</a>
+            <a href="#live-demo">Live demo</a>
+            {link('/security', 'Security', 'direct')}
             {link('/help', 'Help', 'direct')}
+            <details className="lok-mobile-menu"><summary>Menu</summary><div>{link('/security', 'Security')}{link('/help', 'Help')}<a href="#guide">Features</a><a href="#live-demo">Live demo</a>{link('/generator', 'Password generator')}</div></details>
             <ThemeToggle />
             {link(target, isAuthenticated ? 'Open vault ↗' : 'Sign in ↗', 'screenplay')}
-          </div>
+          </nav>
         </header>
       </div>
+      <a className="lok-skip-link" href="#guide">Skip animation to features</a>
       <div ref={film} className="journey">
         <div id="pin">
           <canvas id="world" aria-hidden="true" />
@@ -170,11 +186,23 @@ export function LandingPage({
             return <article key={title}>
               <div className="step-symbol"><Icon size={40} strokeWidth={1.2} aria-hidden="true" /></div>
               <div className="step-content"><h3>{title}</h3><p>{body}</p></div>
-              {i === 0 && <a href="/help#vault-preview" className="step-action" aria-label="Try the vault preview"><ArrowUpRight size={25} /><span>Try the preview</span></a>}
+              {i === 0 && <a href="#live-demo" className="step-action" aria-label="Try the vault preview"><ArrowUpRight size={25} /><span>Try the preview</span></a>}
             </article>;
           })}
         </div>
-        <div className="answers">
+        <div className="lok-home-features">
+          <h2>Everything in its place.</h2>
+          <div className="lok-feature-grid">
+            <article><KeyRound aria-hidden="true"/><h3>Create strong passwords</h3><p>Generate a unique password without signing in.</p><a href="/generator">Open password generator ↗</a></article>
+            <article><Search aria-hidden="true"/><h3>Find any saved login</h3><p>Search, organize and favorite your entries locally in the vault.</p><a href="#live-demo">Try the live demo ↗</a></article>
+            <article><ShieldCheck aria-hidden="true"/><h3>Stay in control</h3><p>Review password health, manage sessions and export encrypted backups.</p>{link('/security', 'Security details ↗')}</article>
+          </div>
+        </div>
+        <div id="live-demo" ref={previewRef} className="lok-home-preview" tabIndex={-1}>
+          {previewReady ? <Suspense fallback={<p role="status">Loading sample vault…</p>}><HomeVaultPreview /></Suspense> :
+            <button className="screenplay" onClick={() => setPreviewReady(true)}>Load interactive vault preview ↗</button>}
+        </div>
+        <div className="answers" id="security-summary">
           <div>
             <div className="over">Security & recovery</div>
             <h2>
@@ -211,7 +239,7 @@ export function LandingPage({
                 link(footerLinks[Number(index)][1], footerLinks[Number(index)][0]),
               )}
               {i === 0 &&
-                link(isAuthenticated ? '/vault?view=generator' : '/auth', 'Password generator')}
+                <a href="/generator">Password generator</a>}
               {i === 1 && <button onClick={onOpenCookiePreferences}>Cookie preferences</button>}
             </div>
           ))}

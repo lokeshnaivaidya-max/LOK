@@ -8,6 +8,7 @@ export const PRODUCTION_ANALYTICS_ORIGIN = 'https://lok-snowy.vercel.app';
 const GA_DISABLE_KEY = `ga-disable-${GA_MEASUREMENT_ID}` as const;
 
 const EXCLUDED_ROUTE_PREFIXES = [
+  '/generator',
   '/auth',
   '/onboarding',
   '/vault',
