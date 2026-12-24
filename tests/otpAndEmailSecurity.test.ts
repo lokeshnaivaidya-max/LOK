@@ -8,7 +8,7 @@ import { handleRecoveryComplete } from '../api/recovery-complete';
 import { handleDeleteAccount } from '../api/delete-account';
 import { handleSendEmail } from '../api/send-email';
 import { handleVaultConfigMutation } from '../api/vault-config';
-import { assertSessionNotRevoked, hmacSha256Hex } from '../api/_lib/securityServer';
+import { assertSessionNotRevoked, computeSessionBindingHash, hmacSha256Hex } from '../api/_lib/securityServer';
 
 function createMockRes() {
   const state: {
@@ -1006,3 +1006,105 @@ test('/api/send-email blocks arbitrary client HTML/OTP/recipient injection and e
   }
 });
 
+
+test('new-device mail skips first registration, remembers returning browsers, and atomically claims genuinely new browsers', async () => {
+  const firstHash = computeSessionBindingHash(TEST_USER);
+  const claims = new Map<string, Record<string, unknown>>();
+  let disabled = false;
+  let dispatches = 0;
+  let deliveryError: Error | null = null;
+  let pauseSend: Promise<void> | undefined;
+  const admin = {
+    from: (table: string) => {
+      if (table === 'user_sessions') return {
+        select: () => ({ eq: () => ({
+          order: () => ({ order: () => ({ limit: () => ({
+            maybeSingle: async () => ({ data: { session_key_hash: firstHash }, error: null }),
+          }) }) }),
+        }) }),
+      };
+      if (table === 'user_preferences') return {
+        select: () => ({ eq: () => ({
+          maybeSingle: async () => ({data: {email_new_device_alerts: !disabled}, error: null}),
+        }) }),
+      };
+      assert.equal(table, 'email_dispatch_log');
+      return {
+        insert: async (row: Record<string, unknown>) => {
+          const key = String(row.dedup_key);
+          if (claims.has(key)) return {error: {code: '23505'}};
+          claims.set(key, {...row});
+          return {error: null};
+        },
+        select: () => ({eq: () => ({eq: (_field: string, key: string) => ({
+          maybeSingle: async () => ({data: claims.get(key) ?? null, error: null}),
+        })})}),
+        update: (patch: Record<string, unknown>) => ({
+          eq: () => ({eq: async (_field: string, key: string) => {
+            const row = claims.get(key);
+            assert.ok(row);
+            Object.assign(row, patch);
+            if (patch.dedup_key === null) claims.delete(key);
+            return {error: null};
+          }}),
+        }),
+      };
+    },
+  } as never;
+  const browser = (c: string) => 'newdev:v2:' + c.repeat(64);
+  const invoke = async (key: string, sessionId = TEST_USER.sessionId) => {
+    const {res, state} = createMockRes();
+    await handleSendEmail(createMockReq({body: {template: 'new_device', dedupKey: key}}), res, {
+      getServiceClient: () => admin,
+      verifyUser: async () => ({...TEST_USER, sessionId}),
+      checkSessionActive: async () => true,
+      rateLimit: async () => ({allowed: true, retryAfterSeconds: 0}),
+      dispatchEmail: async () => {
+        dispatches++;
+        if (pauseSend) await pauseSend;
+        if (deliveryError) throw deliveryError;
+        return {messageId: '<device-alert>'};
+      },
+    });
+    return state;
+  };
+  const first = await invoke(browser('a'));
+  assert.equal(first.statusCode, 200);
+  assert.equal(first.body?.skipped, 'first_device');
+  assert.equal(dispatches, 0);
+  assert.equal((await invoke(browser('a'), 'return-1')).body?.skipped, 'deduplicated');
+  assert.equal(dispatches, 0);
+
+  let release!: () => void;
+  pauseSend = new Promise<void>(resolve => { release = resolve; });
+  const one = invoke(browser('b'), 'new-browser');
+  const two = invoke(browser('b'), 'new-browser');
+  const duplicate = await Promise.race([one, two]);
+  assert.equal(duplicate.body?.skipped, 'in_progress');
+  release();
+  const results = await Promise.all([one, two]);
+  assert.equal(results.filter(result => result.body?.messageId === '<device-alert>').length, 1);
+  assert.equal(dispatches, 1);
+  assert.equal(claims.get(browser('b'))?.status, 'sent');
+  assert.equal((await invoke(browser('b'), 'return-2')).body?.skipped, 'deduplicated');
+  assert.equal(dispatches, 1);
+
+  disabled = true;
+  assert.equal((await invoke(browser('c'), 'disabled-browser')).body?.skipped, 'disabled_by_preference');
+  disabled = false;
+  assert.equal((await invoke(browser('c'), 'return-3')).body?.skipped, 'deduplicated');
+  assert.equal(dispatches, 1);
+
+  deliveryError = Object.assign(new Error('Connection reset during DATA'), {code:'ECONNRESET', command:'DATA'});
+  assert.equal((await invoke(browser('d'), 'ambiguous-browser')).statusCode, 500);
+  assert.equal((await invoke(browser('d'), 'ambiguous-return')).body?.skipped, 'deduplicated');
+  assert.equal(dispatches, 2);
+  assert.equal(claims.get(browser('d'))?.event_key, 'new_device_ambiguous');
+
+  deliveryError = Object.assign(new Error('SMTP unavailable'), {responseCode:451});
+  assert.equal((await invoke(browser('e'), 'failed-browser')).statusCode, 500);
+  assert.equal(claims.has(browser('e')), false);
+  deliveryError = null;
+  assert.equal((await invoke(browser('e'), 'retry-browser')).body?.messageId, '<device-alert>');
+  assert.equal(dispatches, 4);
+});

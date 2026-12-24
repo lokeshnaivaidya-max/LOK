@@ -257,8 +257,8 @@ async function sendBrowserNotification(session: Session, deviceSummary: string, 
     });
     if (response.ok) {
       const result = await response.json().catch(() => ({}));
-      // A preference-disabled response is not a delivered alert.
-      if (result.messageId || result.skipped === 'deduplicated') {
+      // Remember recognized browsers even when their first alert was intentionally skipped.
+      if (result.messageId || ['deduplicated', 'first_device', 'disabled_by_preference'].includes(result.skipped)) {
         try { storage?.setItem('lok-notified:' + dedupKey, '1'); } catch { /* optional */ }
       }
     }

@@ -17,7 +17,7 @@ test('browser notification ID is stable across sign-ins and account scoped', asy
   assert.notEqual(one, getNotificationBrowserId(storage));
 });
 
-test('same browser only sends one successful notification across fresh OAuth sessions', async () => {
+test('first-device skip is remembered across fresh OAuth sessions and scoped to the browser/account', async () => {
   const values = new Map<string, string>();
   const originalWindow = globalThis.window;
   const originalFetch = globalThis.fetch;
@@ -28,7 +28,7 @@ test('same browser only sends one successful notification across fresh OAuth ses
   }}});
   globalThis.fetch = (async (_url, init) => {
     notifications.push(JSON.parse(String(init?.body)).dedupKey);
-    return new Response(JSON.stringify({ ok:true, messageId:'test-message' }), {status: 200});
+    return new Response(JSON.stringify({ ok:true, skipped: notifications.length <= 2 ? 'first_device' : undefined, messageId: notifications.length > 2 ? 'test-message' : undefined }), {status: 200});
   }) as typeof fetch;
   try {
     const session = (userId: string, token: string) => ({user:{id:userId},access_token:token}) as Session;

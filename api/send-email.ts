@@ -9,6 +9,7 @@ import {
   assertSessionNotRevoked,
   checkUserHasVerifiedMfa,
   classifySmtpDeliveryError,
+  computeSessionBindingHash,
   constantTimeMatch,
   dispatchLokEmailViaSmtp,
   enforcePersistentRateLimit,
@@ -241,7 +242,7 @@ export async function handleSendEmail(
   }
 
   // Enforce user notification preferences & strict welcome one-time delivery
-  const { data: prefs } = await supabaseAdmin
+  const { data: prefs, error: prefsError } = await supabaseAdmin
     .from('user_preferences')
     .select('email_security_alerts, email_new_device_alerts')
     .eq('user_id', verifiedUser.id)
@@ -252,9 +253,65 @@ export async function handleSendEmail(
     return;
   }
 
-  if (parsedClient.data.template === 'new_device' && prefs?.email_new_device_alerts === false) {
-    res.status(200).json({ ok: true, skipped: 'disabled_by_preference' });
-    return;
+  // The first registered browser is the account's starting device, not a new-device event.
+  // Reserve the browser's account-scoped key before sending SMTP. The unique database
+  // index arbitrates simultaneous requests even across serverless instances.
+  let deviceClaim: string | null = null;
+  if (parsedClient.data.template === 'new_device') {
+    if (prefsError) {
+      res.status(503).json({ error: 'Unable to verify notification preferences.' });
+      return;
+    }
+    const sessionHash = computeSessionBindingHash(verifiedUser);
+    const key = parsedClient.data.dedupKey;
+    deviceClaim = key && /^newdev:v2:[a-f0-9]{64}$/.test(key) ? key : 'newdev:' + sessionHash;
+
+    const { data: firstSession, error: lookupError } = await supabaseAdmin
+      .from('user_sessions')
+      .select('session_key_hash')
+      .eq('user_id', verifiedUser.id)
+      .order('created_at', { ascending: true })
+      .order('id', { ascending: true })
+      .limit(1)
+      .maybeSingle();
+    if (lookupError || !firstSession) {
+      res.status(503).json({ error: 'Unable to verify the account’s registered sessions.' });
+      return;
+    }
+
+    const skipReason = firstSession.session_key_hash === sessionHash
+      ? 'first_device'
+      : prefs?.email_new_device_alerts === false ? 'disabled_by_preference' : null;
+    const { error: claimError } = await supabaseAdmin.from('email_dispatch_log').insert({
+      user_id: verifiedUser.id,
+      template: 'new_device',
+      event_key: skipReason ? 'new_device_' + skipReason : 'new_device_reserved',
+      dedup_key: deviceClaim,
+      status: 'skipped',
+    });
+    if (claimError) {
+      if (claimError.code === '23505') {
+        const { data: existing, error: dedupError } = await supabaseAdmin
+          .from('email_dispatch_log')
+          .select('event_key')
+          .eq('user_id', verifiedUser.id)
+          .eq('dedup_key', deviceClaim)
+          .maybeSingle();
+        if (!dedupError && existing) {
+          res.status(200).json({
+            ok: true,
+            skipped: existing.event_key === 'new_device_reserved' ? 'in_progress' : 'deduplicated',
+          });
+          return;
+        }
+      }
+      res.status(503).json({ error: 'Unable to reserve device notification.' });
+      return;
+    }
+    if (skipReason) {
+      res.status(200).json({ ok: true, skipped: skipReason });
+      return;
+    }
   }
 
   let welcomeClaimed = false;
@@ -303,7 +360,7 @@ export async function handleSendEmail(
     welcomeClaimed = true;
   }
 
-  if (parsedClient.data.dedupKey) {
+  if (!deviceClaim && parsedClient.data.dedupKey) {
     const { data: existingDedup } = await supabaseAdmin
       .from('email_dispatch_log')
       .select('id')
@@ -387,13 +444,19 @@ export async function handleSendEmail(
     }
 
     try {
-      await supabaseAdmin.from('email_dispatch_log')?.insert?.({
-        user_id: verifiedUser.id,
-        template: emailPayload.template,
-        event_key: parsedClient.data.eventKey || parsedClient.data.template,
-        dedup_key: parsedClient.data.dedupKey || null,
-        status: 'sent',
-      });
+      if (deviceClaim) {
+        await supabaseAdmin.from('email_dispatch_log')
+          .update({ status: 'sent', event_key: 'new_device' })
+          .eq('user_id', verifiedUser.id).eq('dedup_key', deviceClaim);
+      } else {
+        await supabaseAdmin.from('email_dispatch_log')?.insert?.({
+          user_id: verifiedUser.id,
+          template: emailPayload.template,
+          event_key: parsedClient.data.eventKey || parsedClient.data.template,
+          dedup_key: parsedClient.data.dedupKey || null,
+          status: 'sent',
+        });
+      }
     } catch {
       // ignore defensive log errors
     }
@@ -431,13 +494,26 @@ export async function handleSendEmail(
   }
 
   try {
-    await supabaseAdmin.from('email_dispatch_log')?.insert?.({
-      user_id: verifiedUser.id,
-      template: emailPayload.template,
-      event_key: parsedClient.data.eventKey || parsedClient.data.template,
-      dedup_key: null,
-      status: 'failed',
-    });
+    if (deviceClaim) {
+      // Only release a claim when delivery definitively failed. If SMTP outcome is
+      // ambiguous, retain it rather than possibly delivering the same alert twice.
+      const ambiguous = classification.kind === 'ambiguous';
+      await supabaseAdmin.from('email_dispatch_log')
+        .update({
+          status: 'failed',
+          event_key: ambiguous ? 'new_device_ambiguous' : 'new_device_failed',
+          ...(ambiguous ? {} : { dedup_key: null }),
+        })
+        .eq('user_id', verifiedUser.id).eq('dedup_key', deviceClaim);
+    } else {
+      await supabaseAdmin.from('email_dispatch_log')?.insert?.({
+        user_id: verifiedUser.id,
+        template: emailPayload.template,
+        event_key: parsedClient.data.eventKey || parsedClient.data.template,
+        dedup_key: null,
+        status: 'failed',
+      });
+    }
   } catch {
     // ignore defensive log errors
   }
