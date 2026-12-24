@@ -105,18 +105,19 @@ export const RecoveryKitSheet: React.FC<RecoveryKitSheetProps> = ({
           Choose how to recover your vault.
         </h2>
         <p className="text-xs leading-relaxed text-[#535353] dark:text-[#BBBBBB]">
-          Use your device passkey so there is no extra code to remember. An optional offline backup protects you if this browser or device is lost.
+          No recovery key to memorize. Set up device recovery now; if you forget your passphrase, verify your email and use your enrolled device to create a new one. Save a separate offline backup in case you lose this browser or device.
         </p>
       </div>
 
       {supportsDeviceRecovery() && (
         <div className="rounded-2xl border p-4 space-y-3">
-          <div className="flex gap-3 items-center"><Fingerprint size={26} /><div><strong>{deviceReady ? 'Device recovery enabled' : 'Recover with your device'}</strong><p className="text-xs opacity-70">Use your device PIN, fingerprint or face verification on a compatible passkey.</p></div></div>
+          <div className="flex gap-3 items-center"><Fingerprint size={26} /><div><strong>{deviceReady ? 'Device recovery enabled' : 'Recover with your device'}</strong><p className="text-xs opacity-70">Use your device PIN, fingerprint or face verification on a compatible passkey. Availability depends on your browser and authenticator.</p></div></div>
           <button type="button" disabled={deviceReady || deviceBusy} onClick={enroll} className="w-full rounded-full bg-[#090909] dark:bg-white text-white dark:text-black p-3 text-sm disabled:opacity-50">{deviceReady ? 'Enabled on this browser' : deviceBusy ? 'Complete device verification…' : 'Set up device recovery'}</button>
           {deviceError && <p role="alert" className="text-xs">{deviceError}</p>}
           {deviceReady && <label className="flex gap-2 text-xs"><input type="checkbox" checked={deviceAcknowledged} onChange={e => setDeviceAcknowledged(e.target.checked)} /> I understand that clearing this browser’s data or losing access to this device can remove this recovery option. I can save a backup below.</label>}
         </div>
       )}
+      {!supportsDeviceRecovery() && <p className="text-xs opacity-75">Device verification is unavailable in this browser. Save your offline backup below.</p>}
       <details className="space-y-4" open={!supportsDeviceRecovery() || undefined}>
         <summary className="cursor-pointer text-sm font-medium">Save an offline backup instead (recommended as a fallback)</summary>
       <div className="rounded-xl bg-[#FFFFFF] dark:bg-[#121212] border border-[#090909]/12 dark:border-white/14 p-4 space-y-3">

@@ -5,6 +5,8 @@
 **Reviewed baseline:** main commit `440a8fdd0e84d86d64b186ba5a139391ecf1785e`  
 **Status:** Private local review candidate, not shipped. No commits, pushes, merges, deployments, production database changes, user-record reads, production migrations, test emails, or marketplace publication were performed. The reviewed workspace contained the application source, migrations, API code and tests; relevant source hashes were checked against the remote tree. Some assets (notably most of the service-logo catalog) were not included in the local snapshot. The overlay does not remove or replace unchanged assets.
 
+> **Historical report:** The previous candidate was subsequently pushed. The Chromium extension and corresponding vault bridge were later removed at the project owner’s request. Extension implementation details and tests below are historical, not available in the current product.
+
 ## 1. Implementation summary
 
 | Phase / priority | Implemented locally | Verification and release status |
@@ -45,7 +47,7 @@ Email alone cannot recover existing encrypted records under the current design. 
 
 ## 3. Browser extension details
 
-See `extension/README.md` for installation instructions, detailed message boundaries, exact permission list, limitations and explicit acceptance-test cases.
+The former extension installation instructions are no longer distributed. This section records the historical prototype design only.
 
 Chosen conservative behavior: the user must keep one approved, unlocked, synced L.O.K web vault tab in the same browser window. No duplicate vault, no separate login token, no persistent decrypted data or master passphrase, no blanket website permission, no auto-submit, no wildcard matching, no cross-origin frame support. Matching uses exact normalized HTTPS origins, including ports, not registrable-domain equivalence. A selected item is rechecked before password release. Only password is updated for an existing item. Save is manual, not password harvesting. Network credentials, VEK, encryption/sync and existing auto-lock remain in the web application. Before using any real credential, review all new code and run acceptance on isolated staging with synthetic records.
 

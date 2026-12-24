@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { motion } from 'motion/react';
 import {
   AlertTriangle,
@@ -21,9 +21,12 @@ import {
   extractRecoveryKeyFromKit,
 } from '../../lib/crypto/recoveryKey';
 import { estimatePasswordStrength } from '../../lib/crypto/passwordGenerator';
+import { useElapsedSeconds } from '../../hooks/useElapsedSeconds';
+import { secondsUntil } from '../../lib/security/requestTiming';
 import { passphraseSchema } from '../../lib/security/validation';
 import { getSupabaseClient } from '../../lib/supabase/client';
 import {
+  ApiRequestError,
   computeClientSessionKeyHash,
   finalizeVaultRecoveryApi,
   requestOtpChallengeApi,
@@ -63,9 +66,16 @@ export const VaultUnlockPage: React.FC<VaultUnlockPageProps> = ({
   // Recovery OTP workflow state
   const [challengeId, setChallengeId] = useState<string | null>(null);
   const [otpCode, setOtpCode] = useState('');
-  const [cooldownSec, setCooldownSec] = useState(0);
+  const [cooldownUntil, setCooldownUntil] = useState(0);
+  const [challengeExpiresAt, setChallengeExpiresAt] = useState(0);
+  const [authorizationExpiresAt, setAuthorizationExpiresAt] = useState(0);
+  const [clock, setClock] = useState(Date.now);
+  const cooldownSec = secondsUntil(cooldownUntil, clock);
+  const challengeExpired = Boolean(challengeId) && secondsUntil(challengeExpiresAt, clock) === 0;
+  const otpBusyRef = useRef(false);
   const [sendingOtp, setSendingOtp] = useState(false);
   const [verifyingOtp, setVerifyingOtp] = useState(false);
+  const otpElapsed = useElapsedSeconds(sendingOtp || verifyingOtp);
   const [recoveryAuthToken, setRecoveryAuthToken] = useState<string | null>(null);
 
   // Recovery Key + New Passphrase state
@@ -99,10 +109,16 @@ export const VaultUnlockPage: React.FC<VaultUnlockPageProps> = ({
   );
 
   useEffect(() => {
-    if (cooldownSec <= 0) return;
-    const t = window.setTimeout(() => setCooldownSec((c) => Math.max(0, c - 1)), 1000);
-    return () => window.clearTimeout(t);
-  }, [cooldownSec]);
+    if (!cooldownUntil && !challengeExpiresAt && !authorizationExpiresAt) return;
+    const tick = () => setClock(Date.now());
+    tick();
+    const t = window.setInterval(tick, 1000);
+    document.addEventListener('visibilitychange', tick);
+    return () => {
+      window.clearInterval(t);
+      document.removeEventListener('visibilitychange', tick);
+    };
+  }, [cooldownUntil, challengeExpiresAt, authorizationExpiresAt]);
 
   const handleUnlock = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -126,71 +142,90 @@ export const VaultUnlockPage: React.FC<VaultUnlockPageProps> = ({
   };
 
   const handleRequestRecoveryOtp = async () => {
+    if (otpBusyRef.current || secondsUntil(cooldownUntil) > 0) return;
+    otpBusyRef.current = true;
     setError(null);
     setInfoMsg(null);
-    if (sendingOtp || cooldownSec > 0) return;
+    setChallengeId(null);
+    setChallengeExpiresAt(0);
+    setOtpCode('');
     setSendingOtp(true);
+    const startedAt = performance.now();
     try {
       const supabase = getSupabaseClient();
       const sessionRes = supabase ? await supabase.auth.getSession() : null;
       const accessToken = sessionRes?.data.session?.access_token;
       if (!accessToken) throw new Error('Active session required. Please sign in again.');
       const result = await requestOtpChallengeApi(accessToken, 'vault_recovery');
+      const now = Date.now();
+      const expires = Date.parse(result.expiresAt);
+      if (!result.challengeId || !Number.isFinite(expires) || expires <= now) {
+        throw new Error('The verification code has expired. Request a new one.');
+      }
       setChallengeId(result.challengeId);
-      setCooldownSec(result.cooldownSeconds);
-      setInfoMsg(
-        `Sent a 6-digit verification code to ${userEmail || 'your verified account email'}. Expires in ${result.expiresInMinutes} minutes.`
-      );
+      setChallengeExpiresAt(expires);
+      setCooldownUntil(now + Math.max(0, result.cooldownSeconds) * 1000);
+      setClock(now);
+      setInfoMsg(`Email service accepted the code request in ${((performance.now() - startedAt) / 1000).toFixed(1)}s. Check your inbox or spam folder.`);
     } catch (err) {
+      if (err instanceof ApiRequestError && err.retryAfter) {
+        const now = Date.now();
+        setCooldownUntil(now + err.retryAfter * 1000);
+        setClock(now);
+      }
       setError(err instanceof Error ? err.message : 'Unable to send verification code.');
     } finally {
+      otpBusyRef.current = false;
       setSendingOtp(false);
     }
   };
 
   const handleVerifyRecoveryOtp = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (otpBusyRef.current) return;
     setError(null);
     setInfoMsg(null);
-
-    if (!challengeId) {
-      setError('Request a 6-digit email verification code first.');
+    if (!challengeId || secondsUntil(challengeExpiresAt) <= 0) {
+      setError('Request a fresh 6-digit code first.');
       return;
     }
-
     const cleanCode = otpCode.replace(/\D/g, '');
     if (cleanCode.length !== 6) {
       setError('Enter the 6-digit code from your email.');
       return;
     }
-
-    const supabase = getSupabaseClient();
-    const sessionRes = supabase ? await supabase.auth.getSession() : null;
-    const accessToken = sessionRes?.data.session?.access_token;
-    if (!accessToken) {
-      setError('Active session expired. Sign in again.');
-      return;
-    }
-
+    otpBusyRef.current = true;
     setVerifyingOtp(true);
     try {
+      const supabase = getSupabaseClient();
+      const sessionRes = supabase ? await supabase.auth.getSession() : null;
+      const accessToken = sessionRes?.data.session?.access_token;
+      if (!accessToken) throw new Error('Active session expired. Sign in again.');
       const verified = await verifyOtpChallengeApi(accessToken, {
         challengeId,
         purpose: 'vault_recovery',
         code: cleanCode,
       });
+      const expires = Date.parse(verified.expiresAt);
+      if (!verified.authorizationToken || !Number.isFinite(expires) || expires <= Date.now()) {
+        throw new Error('Verification expired. Request a fresh email code.');
+      }
       setRecoveryAuthToken(verified.authorizationToken);
+      setAuthorizationExpiresAt(expires);
+      setChallengeId(null);
+      setChallengeExpiresAt(0);
       setOtpCode('');
       setMode('forgot_key');
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Verification code could not be verified.');
     } finally {
+      otpBusyRef.current = false;
       setVerifyingOtp(false);
     }
   };
 
   const handleKitFile = async (file?: File) => {
-    if (!file) return;
+    if (!file || deviceBusy || recovering) return;
     setError(null);
     setKitFileName('');
     setDeviceVerified(false);
@@ -208,7 +243,12 @@ export const VaultUnlockPage: React.FC<VaultUnlockPageProps> = ({
     e.preventDefault();
     setError(null);
 
-    if (!recoveryAuthToken) {
+    if (!recoveryAuthToken || secondsUntil(authorizationExpiresAt) <= 0) {
+      setRecoveryAuthToken(null);
+      setAuthorizationExpiresAt(0);
+      setRecoveryKeyInput('');
+      setDeviceVerified(false); setKitFileName('');
+      setNewPassphrase(''); setConfirmNewPassphrase('');
       setError('Email verification expired. Start recovery verification again.');
       setMode('forgot_otp');
       return;
@@ -328,11 +368,14 @@ export const VaultUnlockPage: React.FC<VaultUnlockPageProps> = ({
             {mode !== 'unlock' && (
               <button
                 type="button"
+                disabled={sendingOtp || verifyingOtp || recovering || deviceBusy || resetting}
                 onClick={() => {
                   setMode('unlock');
                   setRecoveryKeyInput('');
                   setDeviceVerified(false);
                   setRecoveryAuthToken(null);
+                  setAuthorizationExpiresAt(0);
+                  setOtpCode(''); setNewPassphrase(''); setConfirmNewPassphrase('');
                   setKitFileName('');
                   setError(null);
                   setInfoMsg(null);
@@ -410,6 +453,10 @@ export const VaultUnlockPage: React.FC<VaultUnlockPageProps> = ({
                   </button>
                 </form>
 
+                {deviceAvailable && <button type="button" disabled={unlocking} onClick={() => { setError(null); setMode('forgot_otp'); }} className="lok-device-action">
+                  <Fingerprint size={22} aria-hidden="true" /><span>Forgot passphrase? Recover with this device</span>
+                </button>}
+                {deviceAvailable && <p className="text-xs opacity-70">Email verification, device PIN/fingerprint/face verification, then choose a new passphrase.</p>}
                 <div className="flex items-center justify-between text-xs pt-1">
                   <button
                     type="button"
@@ -419,7 +466,7 @@ export const VaultUnlockPage: React.FC<VaultUnlockPageProps> = ({
                     }}
                     className="font-medium text-[#333333] dark:text-[#DDDDDD] hover:underline cursor-pointer"
                   >
-                    Forgot your passphrase?
+                    {deviceAvailable ? 'Other recovery options' : 'Forgot your passphrase?'}
                   </button>
                   <button
                     type="button"
@@ -500,14 +547,14 @@ export const VaultUnlockPage: React.FC<VaultUnlockPageProps> = ({
                       </div>
                       <button
                         type="button"
-                        disabled={sendingOtp || cooldownSec > 0}
+                        disabled={sendingOtp || verifyingOtp || cooldownSec > 0}
                         onClick={handleRequestRecoveryOtp}
                         className="inline-flex items-center gap-1.5 rounded-full bg-[#090909] dark:bg-[#FFFFFF] px-3.5 py-2 text-xs font-medium text-[#FFFFFF] dark:text-[#050505] hover:bg-[#333333] dark:hover:bg-[#EAEAEA] disabled:opacity-50 cursor-pointer shrink-0"
                       >
                         {sendingOtp ? <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" /> : <Mail className="h-3.5 w-3.5" aria-hidden="true" />}
                         <span>
                           {sendingOtp
-                            ? 'Sending...'
+                            ? (otpElapsed >= 5 ? `Sending… ${otpElapsed}s` : 'Sending…')
                             : cooldownSec > 0
                               ? `Resend (${cooldownSec}s)`
                               : challengeId
@@ -517,6 +564,8 @@ export const VaultUnlockPage: React.FC<VaultUnlockPageProps> = ({
                       </button>
                     </div>
 
+                    {sendingOtp && otpElapsed >= 5 && <p role="status" className="text-xs opacity-70">Waiting for the email service to accept delivery. Please do not request another code.</p>}
+                    {challengeId && <p className="text-xs opacity-70">{challengeExpired ? 'Code expired. Request a fresh code.' : `Code expires in ${Math.floor(secondsUntil(challengeExpiresAt, clock) / 60)}:${String(secondsUntil(challengeExpiresAt, clock) % 60).padStart(2, '0')}`}</p>}
                     <form onSubmit={handleVerifyRecoveryOtp} className="space-y-4">
                       <div>
                         <label
@@ -532,7 +581,7 @@ export const VaultUnlockPage: React.FC<VaultUnlockPageProps> = ({
                           inputMode="numeric"
                           autoComplete="one-time-code"
                           pattern="[0-9]{6}"
-                          disabled={!challengeId || sendingOtp}
+                          disabled={!challengeId || sendingOtp || verifyingOtp || challengeExpired}
                           maxLength={6}
                           required
                           value={otpCode}
@@ -544,13 +593,13 @@ export const VaultUnlockPage: React.FC<VaultUnlockPageProps> = ({
 
                       <button
                         type="submit"
-                        disabled={verifyingOtp || !challengeId || otpCode.length !== 6}
+                        disabled={sendingOtp || verifyingOtp || !challengeId || challengeExpired || otpCode.length !== 6}
                         className="flex w-full items-center justify-center gap-2 rounded-full bg-[#090909] dark:bg-[#FFFFFF] px-5 py-3 text-xs font-medium text-[#FFFFFF] dark:text-[#050505] hover:bg-[#333333] dark:hover:bg-[#EAEAEA] transition-colors disabled:opacity-50 cursor-pointer"
                       >
                         {verifyingOtp ? (
                           <>
                             <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
-                            <span>Verifying code...</span>
+                            <span>{otpElapsed >= 5 ? `Verifying code… ${otpElapsed}s` : 'Verifying code…'}</span>
                           </>
                         ) : (
                           <>
@@ -592,7 +641,7 @@ export const VaultUnlockPage: React.FC<VaultUnlockPageProps> = ({
                 )}
 
                 {deviceAvailable && (
-                  <button type="button" disabled={deviceBusy || deviceVerified} onClick={handleDeviceRecovery} className="lok-device-action">
+                  <button type="button" disabled={deviceBusy || deviceVerified || recovering} onClick={handleDeviceRecovery} className="lok-device-action">
                     <Fingerprint size={24} /><span>{deviceVerified ? 'Device verified' : deviceBusy ? 'Complete device verification…' : 'Recover with this device'}</span>
                   </button>
                 )}
@@ -600,15 +649,15 @@ export const VaultUnlockPage: React.FC<VaultUnlockPageProps> = ({
                   <summary className="text-sm cursor-pointer">Use an offline backup</summary>
                 <label className="lok-kit-upload">
                   <Upload size={22} aria-hidden="true" />
-                  <span><strong>{kitFileName ? 'Recovery Kit selected' : 'Upload Recovery Kit'}</strong><small>{kitFileName || 'Choose your saved .txt or older .html file'}</small></span>
-                  <input aria-label="Upload Recovery Kit" type="file" accept=".txt,.html,text/plain,text/html" className="sr-only" onChange={(e) => { void handleKitFile(e.target.files?.[0]); e.target.value = ''; }} />
+                  <span><strong>{kitFileName ? 'Recovery Kit selected' : 'Upload Recovery Kit'}</strong><small>{kitFileName || 'Choose the backup file you saved earlier (.txt or .html)'}</small></span>
+                  <input aria-label="Upload Recovery Kit" type="file" disabled={deviceBusy || recovering} accept=".txt,.html,text/plain,text/html" className="sr-only" onChange={(e) => { void handleKitFile(e.target.files?.[0]); e.target.value = ''; }} />
                 </label>
                 <div>
                   <label
                     htmlFor="recovery-key-input"
                     className="block text-[11px] font-medium text-[#333333] dark:text-[#DDDDDD]"
                   >
-                    Or paste your Personal Recovery Key
+                    Or paste the key from your offline backup
                   </label>
                   <div className="mt-1 flex items-center gap-2 border-b-2 border-[#333333]/65 dark:border-[#DDDDDD]/55 pb-2 focus-within:border-[#090909] dark:focus-within:border-[#DDDDDD]">
                     <KeyRound className="h-3.5 w-3.5 text-[#333333] dark:text-[#DDDDDD] shrink-0" aria-hidden="true" />
@@ -617,6 +666,7 @@ export const VaultUnlockPage: React.FC<VaultUnlockPageProps> = ({
                       type="password"
                       autoComplete="off"
                       spellCheck={false}
+                      disabled={deviceBusy || recovering}
                       required={!deviceVerified}
                       value={deviceVerified ? '' : recoveryKeyInput}
                       onChange={(e) => { setRecoveryKeyInput(e.target.value); setDeviceVerified(false); setKitFileName(''); }}
@@ -627,7 +677,7 @@ export const VaultUnlockPage: React.FC<VaultUnlockPageProps> = ({
                 </div>
 
                 </details>}
-                <p className="text-xs opacity-70">Email verification alone cannot decrypt your vault. If you have no enrolled device, recovery key, or passphrase, your encrypted data cannot be restored.</p>
+                <p className="text-xs opacity-70">You do not need to memorize the recovery key. Email verification alone cannot decrypt your vault. If you have no enrolled device, recovery key, or passphrase, your encrypted data cannot be restored.</p>
 
                 <div>
                   <label

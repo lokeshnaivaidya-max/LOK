@@ -6,7 +6,7 @@ createRoot(document.getElementById('root')!).render(<App />);
 
 // No background data caching. Register only from the public, query-free home.
 if (location.pathname === '/' && !location.search && location.origin === 'https://lok-snowy.vercel.app' && 'serviceWorker' in navigator) {
-  window.addEventListener('load', () => {
-    void navigator.serviceWorker.register('/sw.js', {scope: '/'}).catch(() => {});
-  }, {once:true});
+  const register = () => { void navigator.serviceWorker.register('/sw.js', {scope: '/'}).catch(() => {}); };
+  if (document.readyState === 'complete') register();
+  else window.addEventListener('load', register, {once:true});
 }

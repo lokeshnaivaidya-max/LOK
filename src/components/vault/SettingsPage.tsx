@@ -53,6 +53,7 @@ import {
 import { useTheme } from '../../hooks/useTheme';
 import { useShortcutPlatform } from '../../hooks/useKeyboardShortcuts';
 import { formatShortcutKeys, type ShortcutActionId } from '../../lib/keyboard/shortcuts';
+import { InstallAppButton } from '../install/InstallAppButton';
 import { ThemeToggle } from '../ThemeToggle';
 import { hasDeviceRecovery, removeDeviceRecovery } from '../../lib/crypto/deviceRecovery';
 import { RecoveryKitSheet } from './RecoveryKitModal';
@@ -1022,6 +1023,9 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                   )}
                 </div>
               </div>
+              <p className="text-xs leading-relaxed text-[#535353] dark:text-[#BBBBBB]">{hasDeviceRecovery(config)
+                ? 'On this browser, verify email and then use your enrolled device PIN, fingerprint or face verification to reset a forgotten vault passphrase. No code to memorize. Keep an offline backup in case you lose access to this browser.'
+                : 'Set up recovery with a compatible device while you still know your passphrase. Device recovery is browser-specific; keep a saved offline backup rather than memorizing a key.'}</p>
               {hasDeviceRecovery(config) && <button type="button" className="text-xs underline" onClick={() => {
                 try { removeDeviceRecovery(config); setStatusMessage('Device recovery removed from this browser.'); }
                 catch { setErrorMessage('Could not remove device recovery.'); }
@@ -1578,6 +1582,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                 {userDisplay.providerLabel}
               </div>
             </div>
+            <InstallAppButton className="block w-full text-left py-5 text-sm font-medium underline underline-offset-4" />
             <div className="flex items-center justify-between py-5">
               <div>
                 <div className="text-sm font-medium text-[#090909] dark:text-[#FFFFFF]">Account session</div>

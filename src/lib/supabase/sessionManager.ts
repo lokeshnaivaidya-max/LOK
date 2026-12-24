@@ -1,3 +1,4 @@
+import { retryAfterSeconds } from '../security/requestTiming';
 import type { Session } from '@supabase/supabase-js';
 import type { VaultConfigRecord } from '../../types/vault';
 import type { ServerSecurityEmailEventKey } from '../email/templates';
@@ -192,6 +193,13 @@ export async function isCurrentSessionRevoked(
   }
 }
 
+export class ApiRequestError extends Error {
+  constructor(message: string, public readonly status: number, public readonly retryAfter?: number) {
+    super(message);
+    this.name = 'ApiRequestError';
+  }
+}
+
 async function postJsonApi(
   url: string,
   accessToken: string,
@@ -209,7 +217,8 @@ async function postJsonApi(
 
   const body = (await res.json().catch(() => ({}))) as Record<string, unknown>;
   if (!res.ok) {
-    throw new Error(typeof body.error === 'string' ? body.error : fallbackError);
+    throw new ApiRequestError(typeof body.error === 'string' ? body.error : fallbackError, res.status,
+      res.status === 429 ? retryAfterSeconds(body.retryAfterSeconds) ?? retryAfterSeconds(res.headers.get('Retry-After')) : undefined);
   }
   return body;
 }
@@ -328,11 +337,15 @@ export async function requestOtpChallengeApi(
     { purpose },
     'Unable to send verification code.'
   );
+  const expiresAt = typeof body.expiresAt === 'string' ? body.expiresAt : '';
+  if (typeof body.challengeId !== 'string' || !body.challengeId || !Number.isFinite(Date.parse(expiresAt))) {
+    throw new Error('Verification service returned an invalid code request. Try again after the resend cooldown.');
+  }
   return {
-    challengeId: String(body.challengeId),
-    expiresAt: String(body.expiresAt),
+    challengeId: body.challengeId,
+    expiresAt,
     expiresInMinutes: Number(body.expiresInMinutes ?? 5),
-    cooldownSeconds: Number(body.cooldownSeconds ?? 60),
+    cooldownSeconds: retryAfterSeconds(body.cooldownSeconds) ?? 60,
   };
 }
 
@@ -346,9 +359,13 @@ export async function verifyOtpChallengeApi(
     opts,
     'Verification code invalid.'
   );
+  if (typeof body.authorizationToken !== 'string' || !body.authorizationToken ||
+      typeof body.expiresAt !== 'string' || !Number.isFinite(Date.parse(body.expiresAt))) {
+    throw new Error('Verification service returned an invalid authorization. Request a fresh code.');
+  }
   return {
-    authorizationToken: String(body.authorizationToken),
-    expiresAt: String(body.expiresAt),
+    authorizationToken: body.authorizationToken,
+    expiresAt: body.expiresAt,
   };
 }
 

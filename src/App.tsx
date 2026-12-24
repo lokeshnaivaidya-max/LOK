@@ -28,6 +28,7 @@ import {
   readSafeNavigationState,
   saveSafeNavigationState,
 } from './lib/security/sessionLifecycle';
+import { useElapsedSeconds } from './hooks/useElapsedSeconds';
 import { useRouter } from './hooks/useRouter';
 import { LokBrandLogo } from './components/branding/LokBrandMark';
 import { LandingPage } from './components/landing/LandingPage';
@@ -113,11 +114,13 @@ function loadSyncRuntime() {
 }
 
 function VaultBootScreen({ message }: { message: string }) {
+  const elapsed = useElapsedSeconds(true);
   return <div className="lok-boot min-h-screen grid place-items-center bg-white dark:bg-[#050505] text-[#090909] dark:text-white" role="status" aria-live="polite">
     <div className="flex flex-col items-center gap-5 px-6">
       <LokBrandLogo size="lg" />
       <div className="h-px w-32 bg-current/15 overflow-hidden"><div className="h-full w-1/2 bg-current motion-safe:animate-pulse mx-auto" /></div>
-      <p className="text-sm opacity-70">{message}…</p>
+      <p className="text-sm opacity-70">{message}…{elapsed >= 5 ? ` ${elapsed}s` : ''}</p>
+      {elapsed >= 8 && <p className="max-w-xs text-center text-xs opacity-60">Still checking securely. No need to refresh; a failed verification will offer a retry.</p>}
     </div>
   </div>;
 }
@@ -193,6 +196,7 @@ function LokApplicationShell({
   const [collections, setCollections] = useState<CustomCollection[]>([]);
   const [preferences, setPreferences] = useState<UserPreferences>(INITIAL_USER_PREFERENCES);
   const [syncStatus, setSyncStatus] = useState<SyncStatus>('idle');
+  const [lastVaultLoadMs, setLastVaultLoadMs] = useState<number | null>(null);
 
   const vaultLoadIdRef = useRef(0);
   const encryptedPrefetchRef = useRef<{
@@ -250,6 +254,7 @@ function LokApplicationShell({
     vaultLoadIdRef.current += 1;
     encryptedPrefetchRef.current = null;
     setSyncStatus('idle');
+    setLastVaultLoadMs(null);
     vekRef.current = null;
     setVek(null);
     setItems([]);
@@ -591,6 +596,9 @@ function LokApplicationShell({
   useEffect(() => {
     if (!sessionUserId || !mfaChecked || mfaRequired || configError || vaultConfig?.userId !== sessionUserId ||
         vek || (pathname !== '/vault' && pathname !== '/auth' && pathname !== '/settings')) return;
+    // Download the dashboard code while the user types the passphrase, not after unlock.
+    // This imports code only; no key or decrypted records enter the dashboard until unlock.
+    void import('./components/vault/VaultDashboard').catch(() => {});
     const entry = {
       userId: sessionUserId, started: Date.now(),
       promise: loadSyncRuntime().then(([{ fetchEncryptedItems, fetchEncryptedCollections }]) =>
@@ -609,6 +617,7 @@ function LokApplicationShell({
   const loadAndDecryptVault = useCallback(
     async (activeKey: CryptoKey, userId: string) => {
       const loadId = ++vaultLoadIdRef.current;
+      const startedAt = performance.now();
       setSyncStatus('syncing');
       const prefetched = encryptedPrefetchRef.current;
       encryptedPrefetchRef.current = null;
@@ -629,6 +638,7 @@ function LokApplicationShell({
         if (loadId !== vaultLoadIdRef.current || sessionRef.current?.user.id !== userId) return;
         setItems(decItems);
         setCollections(decCols);
+        setLastVaultLoadMs(Math.round(performance.now() - startedAt));
         setSyncStatus('synced');
       } catch {
         if (loadId !== vaultLoadIdRef.current) return;
@@ -660,6 +670,7 @@ function LokApplicationShell({
     const scheduleTimer = (delayMs: number) => {
       if (lockTimerRef.current) window.clearTimeout(lockTimerRef.current);
       lockTimerRef.current = window.setTimeout(() => {
+        lockTimerRef.current = null;
         if (!checkAndLockIfExpired() && lastActivityAtRef.current !== null) {
           const remaining = Math.max(1000, limitMs - (Date.now() - lastActivityAtRef.current));
           scheduleTimer(remaining);
@@ -669,8 +680,10 @@ function LokApplicationShell({
 
     const handleUserActivity = () => {
       if (checkAndLockIfExpired()) return;
+      // Keep the exact activity timestamp, but do not allocate a new timer on
+      // every pointer movement. The existing timer checks the current deadline.
       lastActivityAtRef.current = Date.now();
-      scheduleTimer(limitMs);
+      if (lockTimerRef.current === null) scheduleTimer(limitMs);
     };
 
     const handleResumeCheck = () => {
@@ -689,7 +702,8 @@ function LokApplicationShell({
     scheduleTimer(limitMs);
 
     return () => {
-      if (lockTimerRef.current) window.clearTimeout(lockTimerRef.current);
+      if (lockTimerRef.current !== null) window.clearTimeout(lockTimerRef.current);
+      lockTimerRef.current = null;
       events.forEach((evt) => window.removeEventListener(evt, handleUserActivity));
       document.removeEventListener('visibilitychange', handleResumeCheck);
       window.removeEventListener('focus', handleResumeCheck);
@@ -725,43 +739,6 @@ function LokApplicationShell({
       throw err;
     }
   };
-
-  // The companion reuses the unlocked vault; no extension-side key/session storage.
-  const bridgeState = useRef({session, vek, items, preferences, syncStatus, mfaChecked, mfaRequired, configLoaded, configError, vaultConfig, handleSaveItem});
-  bridgeState.current = {session, vek, items, preferences, syncStatus, mfaChecked, mfaRequired, configLoaded, configError, vaultConfig, handleSaveItem};
-  useEffect(() => {
-    const isCurrent = () => {
-      const s = bridgeState.current;
-      return !!s.session && !!s.vek && vekRef.current === s.vek &&
-        sessionRef.current?.user.id === s.session.user.id && s.configLoaded && !s.configError &&
-        s.vaultConfig?.userId === s.session.user.id && s.mfaChecked && !s.mfaRequired &&
-        !hasInactivityLockExpired(lastActivityAtRef.current, s.preferences.autoLockMinutes);
-    };
-    if (window.location.origin !== 'https://lok-snowy.vercel.app' || !['/vault','/settings'].includes(pathname)) return;
-    let disposed = false;
-    let cleanup: (() => void) | undefined;
-    void import('./lib/extension/vaultBridge').then(({installVaultBridge}) => {
-      if (disposed) return;
-      cleanup = installVaultBridge({
-      isCurrent,
-      verify: async () => {
-        const start = bridgeState.current;
-        if (!isCurrent() || !start.session || start.syncStatus !== 'synced') return false;
-        const verified = await refreshSecurityAndMfa(start.session, {silent:true});
-        return verified && isCurrent() && vekRef.current === start.vek &&
-          sessionRef.current?.user.id === start.session.user.id && bridgeState.current.syncStatus === 'synced';
-      },
-      getItems: () => bridgeState.current.items,
-      getPrefs: () => bridgeState.current.preferences,
-      save: async item => {
-        if (!isCurrent() || bridgeState.current.syncStatus !== 'synced') throw new Error('Vault unavailable.');
-        await bridgeState.current.handleSaveItem(item);
-      },
-      lock: handleLockVault,
-      });
-    }).catch(() => {});
-    return () => { disposed = true; cleanup?.(); };
-  }, [pathname, refreshSecurityAndMfa, handleLockVault]);
 
   const handleDeletePermanently = async (itemId: string) => {
     if (!session || !vek || !items.some(item => item.id === itemId && item.trashedAt)) throw new Error('Only encrypted trash can be deleted permanently.');
@@ -934,6 +911,7 @@ function LokApplicationShell({
             userName={userDisplay.name}
             userEmail={userDisplay.email}
             onUnlock={(unlockedKey, updatedCfg) => {
+              if (sessionRef.current?.user.id !== session.user.id || currentSessionKeyHashRef.current !== currentSessionKeyHash) return;
               if (updatedCfg) setVaultConfig(updatedCfg);
               setVek(unlockedKey);
               loadAndDecryptVault(unlockedKey, session.user.id);
@@ -955,7 +933,8 @@ function LokApplicationShell({
             onComplete={(cfg, unlockedKey) => {
               setVaultConfig(cfg);
               setVek(unlockedKey);
-              refreshSecurityAndMfa(session);
+              loadAndDecryptVault(unlockedKey, session.user.id);
+              void refreshSecurityAndMfa(session);
               navigate('/vault', true);
             }}
             onSignOut={handleSignOut}
@@ -994,7 +973,8 @@ function LokApplicationShell({
           onComplete={(cfg, unlockedKey) => {
             setVaultConfig(cfg);
             setVek(unlockedKey);
-            refreshSecurityAndMfa(session);
+            loadAndDecryptVault(unlockedKey, session.user.id);
+            void refreshSecurityAndMfa(session);
             navigate('/vault', true);
           }}
           onSignOut={handleSignOut}
@@ -1057,7 +1037,8 @@ function LokApplicationShell({
             onComplete={(cfg, unlockedKey) => {
               setVaultConfig(cfg);
               setVek(unlockedKey);
-              refreshSecurityAndMfa(session);
+              loadAndDecryptVault(unlockedKey, session.user.id);
+              void refreshSecurityAndMfa(session);
               navigate('/vault', true);
             }}
             onSignOut={handleSignOut}
@@ -1071,6 +1052,7 @@ function LokApplicationShell({
             userName={userDisplay.name}
             userEmail={userDisplay.email}
             onUnlock={(unlockedKey, updatedCfg) => {
+              if (sessionRef.current?.user.id !== session.user.id || currentSessionKeyHashRef.current !== currentSessionKeyHash) return;
               if (updatedCfg) setVaultConfig(updatedCfg);
               setVek(unlockedKey);
               loadAndDecryptVault(unlockedKey, session.user.id);
@@ -1106,6 +1088,7 @@ function LokApplicationShell({
             collections={collections}
             preferences={preferences}
             syncStatus={syncStatus}
+            lastVaultLoadMs={lastVaultLoadMs}
             userDisplay={userDisplay}
             sessions={sessions}
             currentSessionKeyHash={currentSessionKeyHash}

@@ -21,6 +21,7 @@ import type {
   VaultConfigRecord,
   VaultItem,
 } from '../../types/vault';
+import { useElapsedSeconds } from '../../hooks/useElapsedSeconds';
 import { attemptClipboardClear } from '../../lib/security/clipboard';
 import { analyzeVaultSecurity } from '../../lib/security/passwordAnalysis';
 import {
@@ -61,6 +62,7 @@ interface VaultDashboardProps {
   collections: CustomCollection[];
   preferences: UserPreferences;
   syncStatus: SyncStatus;
+  lastVaultLoadMs?: number | null;
   userDisplay: {
     name: string;
     email?: string;
@@ -97,6 +99,7 @@ export const VaultDashboard: React.FC<VaultDashboardProps> = ({
   collections,
   preferences,
   syncStatus,
+  lastVaultLoadMs,
   userDisplay,
   initialSection = 'all',
   sessions = [],
@@ -240,6 +243,7 @@ export const VaultDashboard: React.FC<VaultDashboardProps> = ({
     },
   });
 
+  const syncElapsed = useElapsedSeconds(syncStatus === 'syncing');
   const securityReport = useMemo(() => analyzeVaultSecurity(items), [items]);
 
   const counts = useMemo(() => {
@@ -518,7 +522,7 @@ export const VaultDashboard: React.FC<VaultDashboardProps> = ({
             {syncStatus === 'syncing' ? (
               <>
                 <RefreshCw className="h-3 w-3 animate-spin text-[#333333] dark:text-[#DDDDDD]" />
-                <span role="status">Syncing securely…</span>
+                <span role="status">{syncElapsed >= 5 ? `Syncing securely… ${syncElapsed}s` : 'Syncing securely…'}</span>
               </>
             ) : syncStatus === 'error' || syncStatus === 'offline' || syncStatus === 'conflict' ? (
               <button
@@ -531,7 +535,7 @@ export const VaultDashboard: React.FC<VaultDashboardProps> = ({
             ) : (
               <>
                 <span className="h-1.5 w-1.5 rounded-full bg-[#333333] dark:bg-[#DDDDDD]" aria-hidden="true" />
-                <span>Synced</span>
+                <span title={lastVaultLoadMs == null ? undefined : `Last vault load: ${(lastVaultLoadMs / 1000).toFixed(1)}s (including local decryption)`}>{syncStatus === 'synced' ? 'Synced' : 'Ready'}</span>
               </>
             )}
           </div>

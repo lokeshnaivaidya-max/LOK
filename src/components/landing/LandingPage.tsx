@@ -2,6 +2,7 @@ import { KeyRound, Search, ShieldCheck, ArrowUpRight } from 'lucide-react';
 import { HEADLINE, INTRO, STEPS, ANSWERS, SECURITY_WHITEPAPER_URL, PUBLIC_SOURCE_URL } from '../../lib/seo/home';
 import React, { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { LokBrandLogo, PUBLIC_SHOWCASE_BRANDS, PublicBrandMark } from '../branding/LokBrandMark';
+import { InstallAppButton } from '../install/InstallAppButton';
 import { ThemeToggle } from '../ThemeToggle';
 import './story.css';
 
@@ -97,7 +98,7 @@ export function LandingPage({
             <a href="#live-demo">Live demo</a>
             {link('/security', 'Security', 'direct')}
             {link('/help', 'Help', 'direct')}
-            <details className="lok-mobile-menu"><summary>Menu</summary><div>{link('/security', 'Security')}{link('/help', 'Help')}<a href="#guide">Features</a><a href="#live-demo">Live demo</a>{link('/generator', 'Password generator')}</div></details>
+            <details className="lok-mobile-menu"><summary>Menu</summary><div>{link('/security', 'Security')}{link('/help', 'Help')}<a href="#guide">Features</a><a href="#live-demo">Live demo</a>{link('/generator', 'Password generator')}<InstallAppButton className="text-left px-2.5 py-2.5" /></div></details>
             <ThemeToggle />
             {link(target, isAuthenticated ? 'Open vault ↗' : 'Sign in ↗', 'screenplay')}
           </nav>
@@ -240,6 +241,7 @@ export function LandingPage({
               )}
               {i === 0 &&
                 <a href="/generator">Password generator</a>}
+              {i === 0 && <InstallAppButton />}
               {i === 1 && <button onClick={onOpenCookiePreferences}>Cookie preferences</button>}
             </div>
           ))}
