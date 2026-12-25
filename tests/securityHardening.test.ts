@@ -32,7 +32,11 @@ test('vercel.json & index.html enforce strict CSP without inline scripts plus CO
 
   const html = fs.readFileSync(path.resolve(process.cwd(), 'index.html'), 'utf8');
   assert.equal(html.includes('<script src="/theme-init.js"></script>'), true);
-  assert.equal(/<script>[\s\S]*?<\/script>/.test(html), false);
+  // The checked-in document has only external script elements. This is an
+  // assertion on a trusted file, not a sanitizer for arbitrary HTML.
+  for (const tag of html.matchAll(/<script\b([^>]*)>/gi)) {
+    assert.match(tag[1], /\bsrc\s*=\s*"[^"]+"/i);
+  }
   assert.equal(fs.existsSync(path.resolve(process.cwd(), 'public/theme-init.js')), true);
 });
 

@@ -19,7 +19,9 @@ for (const route of ['/auth', '/auth/callback', '/vault']) {
 }
 
 const sitemap = await request('/sitemap.xml');
-assert.match(await sitemap.text(), /<loc>https:\/\/lok-snowy\.vercel\.app\/<\/loc>/);
+const sitemapText = await sitemap.text();
+assert.match(sitemapText, /<loc>https:\/\/lok-snowy\.vercel\.app\/<\/loc>/);
+assert.doesNotMatch(sitemapText, /<loc>https:\/\/lok-snowy\.vercel\.app\/(?:auth|vault|api|settings|onboarding)(?:[\/<]|$)/);
 const security = await request('/.well-known/security.txt');
 const securityText = await security.text();
 assert.match(securityText, /Contact: mailto:lokvaultsafe@gmail\.com/);
@@ -35,6 +37,33 @@ const denied = await fetch(origin + '/api/client-data', {
   signal: AbortSignal.timeout(15000),
 });
 assert.equal(denied.status, 401, 'Unauthenticated vault access must be rejected');
+
+// Inert requests, without credentials, user IDs or recipients. Do not stress
+// rate limits or invoke any authorized production mutation.
+function privateResponse(response, route) {
+  assert.match(response.headers.get('cache-control') || '', /no-store/, route);
+  assert.match(response.headers.get('x-robots-tag') || '', /noindex/, route);
+}
+privateResponse(denied, 'client-data');
+for (const route of ['vault-config', 'delete-account', 'otp-request', 'otp-verify', 'send-email', 'recovery-complete', 'indexnow']) {
+  const rejected = await fetch(origin + '/api/' + route, {
+    method: 'POST', redirect: 'manual',
+    headers: { 'Content-Type': 'application/json' },
+    body: '{}', signal: AbortSignal.timeout(15000),
+  });
+  assert.equal(rejected.status, 401, route + ' must reject an unauthenticated request');
+  privateResponse(rejected, route);
+}
+const wrongMethod = await request('/api/delete-account', 405);
+privateResponse(wrongMethod, 'delete-account GET');
+const foreignVault = await fetch(origin + '/api/client-data', {
+  method: 'POST', redirect: 'manual',
+  headers: { 'Content-Type': 'application/json', Origin: 'https://invalid.example' },
+  body: JSON.stringify({ method: 'GET', path: '/rest/v1/vault_items', search: '' }),
+  signal: AbortSignal.timeout(15000),
+});
+assert.equal(foreignVault.status, 403, 'Cross-origin vault request must be rejected');
+privateResponse(foreignVault, 'cross-origin client-data');
 // cleanUrls can redirect a .html verification resource to its same-origin
 // extensionless route. Check that exact target rather than following arbitrary redirects.
 let verification = await fetch(origin + '/googlea358316a63c0abd7.html', {

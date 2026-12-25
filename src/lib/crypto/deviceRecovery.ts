@@ -94,8 +94,11 @@ export async function enrollDeviceRecovery(config: VaultConfigRecord, secret: st
   // before its encrypted backup is saved. Unsupported authenticators fail closed.
   const prf = await assertionPrf(id, salt);
   const sealed = await encryptDeviceRecovery(config, secret, prf);
+  // Persist an explicit encrypted envelope only. The account identifier,
+  // fingerprint, credential ID and salt are non-secret binding metadata; use
+  // the authenticated ciphertext, never the recovery key or raw PRF bytes.
   const record: DeviceRecord = { version: 1, userId: config.userId, fingerprint: config.recoveryKeyFingerprint,
-    credential: toBase64(id), salt: toBase64(salt), ...sealed };
+    credential: toBase64(id), salt: toBase64(salt), iv: sealed.iv, ciphertext: sealed.ciphertext };
   localStorage.setItem(keyName(config), JSON.stringify(record));
   if (!readRecord(config)) throw new Error('Your browser could not save device recovery.');
 }

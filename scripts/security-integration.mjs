@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
-import { createHash, createHmac, randomUUID } from 'node:crypto';
+import { createHmac, randomBytes, randomUUID } from 'node:crypto';
 import { execFileSync } from 'node:child_process';
 import { createClient } from '@supabase/supabase-js';
+import { computeSessionBindingHash } from '../api/_lib/securityServer.ts';
 
 const { LOK_TEST_URL: url, LOK_TEST_ANON: anon, LOK_TEST_ADMIN: service, LOK_TEST_DB: db } = process.env;
 const strict = process.argv.includes('--strict');
@@ -63,7 +64,9 @@ try {
   assert.equal((await read(b.c, bi.id)).length, 1);
   const guestResult = await guest.from('vault_items').select('id');
   assert(guestResult.error || guestResult.data.length === 0, 'Anonymous read denied');
-  const sessionHash = createHash('sha256').update(a.id + ':sid:' + a.sid).digest('hex');
+  // Deterministic identifier for the session revocation protocol, not a
+  // password hash. UUID account/session identifiers are not credentials.
+  const sessionHash = computeSessionBindingHash({ id: a.id, sessionId: a.sid, bearerToken: '' });
   const rpc = { p_user_id: a.id, p_session_id: a.sid, p_session_key_hash: sessionHash };
   assert((await a.c.rpc('lok_service_session_is_active', rpc)).error, 'Service RPC denied to signed user');
   assert((await guest.rpc('lok_service_session_is_active', rpc)).error, 'Service RPC denied to anonymous');
@@ -86,7 +89,7 @@ try {
 
   if (strict) {
     // Real OTP RPCs on synthetic data, without delivering any email.
-    const digest = () => createHash('sha256').update(randomUUID()).digest('hex');
+    const digest = () => randomBytes(32).toString('hex');
     for (const purpose of ['vault_reset', 'passphrase_rotate', 'recovery_key_manage']) {
       const otpHash = digest(), binding = digest(), tokenHash = digest();
       const issued = requireOk(await admin.rpc('issue_otp_challenge', {
@@ -122,7 +125,7 @@ try {
       assert.equal(result.split('\n').at(-1), 'f', 'Invalid session claim rejected');
     }
   }
-  const hash = createHash('sha256').update(a.id + ':sid:' + verifiedSid).digest('hex');
+  const hash = computeSessionBindingHash({ id: a.id, sessionId: verifiedSid, bearerToken: '' });
   sql("insert into public.user_sessions (user_id,session_key_hash,device_type,browser_name,os_name,user_agent_summary,revoked_at,revoked_scope) values ('" + a.id + "','" + hash + "','Desktop','CI','CI','CI',now(),'admin');");
   assert.equal(await active(a.c), false, 'Revoked session rejected');
   assert.equal((await read(a.c, ai.id)).length, 0);

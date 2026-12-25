@@ -60,6 +60,8 @@ test('enrollment stores only wrapped recovery data; device assertion restores or
     await enrollDeviceRecovery(recoveryConfig, recoveryKey);
     assert.equal(data.size, 1);
     const stored = [...data.values()][0];
+    assert.deepEqual(Object.keys(JSON.parse(stored)).sort(),
+      ['version', 'userId', 'fingerprint', 'credential', 'salt', 'iv', 'ciphertext'].sort());
     assert.ok(!stored.includes(recoveryKey));
     assert.ok(!stored.includes(passphrase));
     assert.ok(!stored.includes(toBase64(prf)));

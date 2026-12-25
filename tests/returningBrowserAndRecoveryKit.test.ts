@@ -61,7 +61,8 @@ test('all transactional mail uses the monochrome template and escapes untrusted 
   for (const template of ['welcome','recovery_otp','new_device','security_alert','account_notice'] as const) {
     const result = renderLokEmailTemplate({template,recipientEmail:'demo@example.com',recipientName:'<script>',otpCode:'123456'});
     assert.match(result.html, /#090909/);
-    assert.doesNotMatch(result.html, /#39378b|#8182ee|<script>/);
+    assert.doesNotMatch(result.html, /#39378b|#8182ee/);
+    assert.equal(result.html.toLowerCase().indexOf('<script'), -1);
     assert.match(result.html, /lokvaultsafe@gmail.com/);
     assert.match(result.html, /brand\/logo.png/);
     if (template === 'recovery_otp') assert.match(result.html, /123456/);
