@@ -84,6 +84,14 @@ jobs:
           export LOK_TEST_URL="$API_URL" LOK_TEST_ANON="${ANON_KEY:-${PUBLISHABLE_KEY:-}}" LOK_TEST_ADMIN="${SERVICE_ROLE_KEY:-${SECRET_KEY:-}}" LOK_TEST_DB="$DB_URL"
           [[ "$DB_URL" == postgres*://*127.0.0.1:*/* ]] || exit 1
           node scripts/security-integration.mjs --strict
+      - name: Restore synthetic Auth and encrypted vault backup
+        shell: bash
+        run: |
+          set -a
+          source <(supabase status -o env)
+          set +a
+          export LOK_TEST_URL="$API_URL" LOK_TEST_ANON="${ANON_KEY:-${PUBLISHABLE_KEY:-}}" LOK_TEST_ADMIN="${SERVICE_ROLE_KEY:-${SECRET_KEY:-}}" LOK_TEST_DB="$DB_URL"
+          node --import tsx scripts/backup-restore-integration.mjs
       - name: Destroy disposable stack
         if: always()
         run: supabase stop --no-backup
