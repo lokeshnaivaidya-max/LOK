@@ -1,0 +1,74 @@
+name: LOK disposable browser passkey tests
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  browser-passkeys:
+    name: Real WebAuthn on disposable local Auth
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: '24'
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
+        with:
+          bun-version-file: .bun-version
+      - uses: supabase/setup-cli@1dedf2c611547ede7232d26866dd3c56ab903bbb # v1
+        with:
+          version: 3.8.0
+      - run: bun install --frozen-lockfile
+      - name: Start standalone synthetic Auth
+        run: |
+          mkdir -p "$RUNNER_TEMP/lok-passkey-stack/supabase"
+          cd "$RUNNER_TEMP/lok-passkey-stack"
+          cat > supabase/config.toml <<'TOML'
+          project_id = "lok-browser-passkey-ci"
+          [api]
+          enabled = true
+          port = 54321
+          schemas = ["public", "graphql_public"]
+          extra_search_path = ["public", "extensions"]
+          [db]
+          port = 54322
+          major_version = 17
+          [auth]
+          enabled = true
+          site_url = "http://localhost:4173"
+          additional_redirect_urls = ["http://localhost:4173/auth/callback"]
+          enable_signup = true
+          [auth.email]
+          enable_signup = true
+          enable_confirmations = false
+          [auth.passkey]
+          enabled = true
+          [auth.webauthn]
+          rp_display_name = "LOK synthetic test"
+          rp_id = "localhost"
+          rp_origins = ["http://localhost:4173"]
+          TOML
+          supabase start -x realtime,storage-api,imgproxy,postgres-meta,studio,edge-runtime,logflare,vector,supavisor
+      - name: Run Chromium passkey ceremony
+        shell: bash
+        run: |
+          cd "$RUNNER_TEMP/lok-passkey-stack"
+          set -a
+          source <(supabase status -o env)
+          set +a
+          export LOK_TEST_URL="$API_URL" LOK_TEST_ANON="${ANON_KEY:-${PUBLISHABLE_KEY:-}}" LOK_TEST_ADMIN="${SERVICE_ROLE_KEY:-${SECRET_KEY:-}}"
+          export LOK_TEST_CHROME="$(command -v google-chrome || command -v chromium)"
+          cd "$GITHUB_WORKSPACE"
+          node scripts/passkey-browser-integration.mjs
+      - name: Destroy disposable stack
+        if: always()
+        run: |
+          cd "$RUNNER_TEMP/lok-passkey-stack"
+          supabase stop --no-backup
