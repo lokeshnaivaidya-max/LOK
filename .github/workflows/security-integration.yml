@@ -37,8 +37,18 @@ jobs:
           [[ "$DB_URL" == postgres*://*127.0.0.1:*/* ]] || exit 1
           for migration in "$RUNNER_TEMP"/lok-migrations/*.sql; do
             echo "Replaying $(basename "$migration")"
-            psql "$DB_URL" -v ON_ERROR_STOP=1 -f "$migration"
+            if [[ "$(basename "$migration")" == 20261216165511_claim_welcome_only_after_vault_creation.sql ]]; then
+              # This exact live migration's first DO block checks the hash of a
+              # prior production-only function revision. Fresh local databases
+              # instead replay its complete replacement definition. Preserve
+              # the original file and every other guard; pin the source bytes.
+              echo "ae732d23322b333b6f298f37337ac25bf97ca21ddc5a809d0f3a9663f6100508  $migration" | sha256sum -c -
+              tail -n +4 "$migration" | psql "$DB_URL" -v ON_ERROR_STOP=1
+            else
+              psql "$DB_URL" -v ON_ERROR_STOP=1 -f "$migration"
+            fi
           done
+          [[ "$(psql "$DB_URL" -Atq -c "select md5(prosrc) from pg_proc where oid='public.claim_welcome_email_delivery(uuid,integer,integer)'::regprocedure")" == d068373f36b080b58d3559265a6f59e7 ]]
           psql "$DB_URL" -v ON_ERROR_STOP=1 -c "notify pgrst, 'reload schema';"
           sleep 3
       - name: Test current schema with actual Auth JWTs
