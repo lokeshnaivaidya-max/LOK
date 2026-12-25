@@ -354,10 +354,6 @@ export function resolveOfficialLogoPath(): string {
 }
 
 let smtpTransport: ReturnType<typeof nodemailer.createTransport> | undefined;
-let transportConfigHash = '';
-// An in-memory change detector, not a password verifier. Protect this tag with
-// a per-process random key; no reusable unkeyed password digest is retained.
-const transportConfigTagKey = crypto.randomBytes(32);
 
 export async function dispatchLokEmailViaSmtp(
   payload: Omit<EmailTemplatePayload, 'logoSrc'>
@@ -373,9 +369,10 @@ export async function dispatchLokEmailViaSmtp(
     logoSrc: 'https://lok-snowy.vercel.app/brand/logo.png',
   });
 
-  const configHash = crypto.createHmac('sha256', transportConfigTagKey).update(JSON.stringify([smtpUser, smtpPass])).digest('hex');
-  if (!smtpTransport || transportConfigHash !== configHash) {
-    smtpTransport?.close();
+  // Vercel environment variables are deployment-scoped. Reuse a transport
+  // within one runtime; credential changes require a fresh deployment. There
+  // is no additional digest or cache of the SMTP app password.
+  if (!smtpTransport) {
     smtpTransport = nodemailer.createTransport({
       host: 'smtp.gmail.com',
       port: 465,
@@ -392,7 +389,6 @@ export async function dispatchLokEmailViaSmtp(
         pass: smtpPass,
       },
     });
-    transportConfigHash = configHash;
   }
 
   const info = await smtpTransport.sendMail({

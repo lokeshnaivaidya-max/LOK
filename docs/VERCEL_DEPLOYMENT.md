@@ -29,3 +29,7 @@ In Vercel **Project Settings → Environment Variables**, add:
 
 1. Click **Deploy**.
 2. Confirm `https://lok-snowy.vercel.app/auth/callback` is listed in Supabase **Authentication → URL Configuration → Redirect URLs**.
+
+### SMTP secret rotation
+
+After rotating the SMTP app password or sender configuration, apply the new Vercel environment variables and redeploy. The SMTP pool is runtime-local and is not reused across deployments. Do not put SMTP credentials in Git or logs.
