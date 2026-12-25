@@ -5,7 +5,32 @@ Date: 2026-12-25. Scope: application source, production database security metada
 This is a targeted engineering review, not an independent penetration test,
 certification or guarantee against compromise.
 
-## Changes and evidence
+## December 25 production promotion
+
+- Core hardening commit `beaa832c` is deployed to production, with main CI,
+  static security jobs and Vercel deployment successful.
+- The next patch adds a separate single-use, email-verified authorization
+  before vault reset, passphrase rotation and Personal Recovery Key changes.
+  Tokens are scoped to account, purpose and session; no vault key is sent.
+- Clean GitHub verification: 135/135 tests pass, type checks/build and both
+  dependency audits pass; static scan jobs succeed and Vercel preview succeeds.
+- Isolated Supabase run 51730562372 passed both baseline and candidate tests:
+  real Auth sessions, two synthetic accounts' CRUD isolation, anonymous denial,
+  service RPC grant checks, actual TOTP enrollment/verification, AAL1 denial
+  when MFA is enrolled, AAL2 owner access, scoped token replay/wrong account/
+  wrong session/wrong purpose rejection, revoked/deleted/missing/expired
+  session rejection. No production user records or vault contents were read.
+- Supabase production migration `20261225051850` is applied and verified.
+  Its exact SQL is versioned; the previous session functions and grants are
+  preserved as a manual emergency rollback in `supabase/security/`.
+- The production auth screen and new security.txt were verified after the
+  core deployment. OAuth/passkey login and actual SMTP email delivery have
+  not been tested end-to-end using controlled provider accounts.
+- Hosted Supabase branching requires a paid plan, so staging used an
+  isolated ephemeral GitHub Actions stack; no paid upgrade was made.
+  Platform dashboards requiring authentication and independent audit remain.
+
+## Original audit changes and evidence
 
 - Session and MFA verification: protected server endpoints require a valid Auth
   session and reject unexpected assurance results. Auth gateway management and
@@ -46,7 +71,7 @@ certification or guarantee against compromise.
 - No production account actions, SMTP sends, database mutations, or ciphertext
   access performed as part of the audit.
 
-## Remaining launch gates
+## Original launch gates (see updated production promotion above)
 
 - Run clean frozen-lock dependency installation and all CI workflows, review all
   dependency and static-analysis results and configure required branch checks.
@@ -66,7 +91,7 @@ certification or guarantee against compromise.
   including supply-chain exposure, browser threat model and recovery mechanisms.
   No cryptographic format change or data re-encryption was performed.
 
-## Deployment and rollback
+## Original release plan and rollback guidance
 
 Review the patch and required checks in a branch. Do not automatically promote
 staging SQL or deploy to the live password vault without a reviewed test result

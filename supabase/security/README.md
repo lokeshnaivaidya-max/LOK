@@ -1,4 +1,20 @@
-# Staging-only session gate candidate
+# Security migration staging and rollback record
+
+On 2026-12-25 the session gate and fresh vault authorization candidates passed
+isolated Supabase Auth/RLS integration tests and were promoted in production
+migration `20261225051850_strict_session_gate_and_fresh_vault_authorization.sql`.
+The candidate files below are retained for review history, not automatic replay.
+CI now tests the **versioned migration** locally. The production migration was
+verified by inspecting function security/grants and the OTP purpose constraints.
+
+`session_gate_rollback.sql` captures the exact six pre-release function
+definitions and grants. Emergency manual use only with an explicit decision:
+it restores the previous, weaker session checks. Normally revert the app
+deployment first, leaving the safely expanded OTP purpose constraints intact.
+
+---
+
+## Original staging plan (historical)
 
 The SQL file in this directory is intentionally **not** an automatic migration.
 The live production project already has the service-only active-session function
@@ -22,8 +38,7 @@ only. Do not copy real vault contents. Test with two fresh test accounts:
 Use the Supabase CLI to generate a migration filename (`supabase migration new
 strict_session_gate`) and stage the reviewed SQL, then verify staging health.
 Before production promotion, back up the schema and review exact function
-definitions and grants as a rollback plan. No production changes have been
-made by this candidate.
+definitions and grants as a rollback plan. The production promotion is recorded above.
 
 ## Fresh authorization candidate
 
@@ -33,5 +48,4 @@ a single-use token bound to the user, purpose and signed-in session before any
 vault reset or key/configuration change. Recovery-key changes use their existing
 scope. The isolated CI job first runs against the existing schema, then applies
 both candidates to its disposable local database and verifies OTP replay, scope
-and user/session binding. Apply the purpose constraint change before deploying
-the dependent application code, only after these checks pass.
+and user/session binding. The tested purpose constraint change was promoted before the dependent application code.

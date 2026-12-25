@@ -75,7 +75,7 @@ jobs:
           set +a
           export LOK_TEST_URL="$API_URL" LOK_TEST_ANON="${ANON_KEY:-${PUBLISHABLE_KEY:-}}" LOK_TEST_ADMIN="${SERVICE_ROLE_KEY:-${SECRET_KEY:-}}" LOK_TEST_DB="$DB_URL"
           node scripts/security-integration.mjs
-      - name: Apply and test the candidate only on local staging
+      - name: Test strict session and OTP controls on local staging
         shell: bash
         run: |
           set -a
@@ -83,8 +83,6 @@ jobs:
           set +a
           export LOK_TEST_URL="$API_URL" LOK_TEST_ANON="${ANON_KEY:-${PUBLISHABLE_KEY:-}}" LOK_TEST_ADMIN="${SERVICE_ROLE_KEY:-${SECRET_KEY:-}}" LOK_TEST_DB="$DB_URL"
           [[ "$DB_URL" == postgres*://*127.0.0.1:*/* ]] || exit 1
-          psql "$DB_URL" -v ON_ERROR_STOP=1 -f supabase/security/session_gate_candidate.sql
-          psql "$DB_URL" -v ON_ERROR_STOP=1 -f supabase/security/fresh_vault_authorization_candidate.sql
           node scripts/security-integration.mjs --strict
       - name: Destroy disposable stack
         if: always()
