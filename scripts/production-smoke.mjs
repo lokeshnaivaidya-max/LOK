@@ -35,7 +35,17 @@ const denied = await fetch(origin + '/api/client-data', {
   signal: AbortSignal.timeout(15000),
 });
 assert.equal(denied.status, 401, 'Unauthenticated vault access must be rejected');
-const verification = await request('/googlea358316a63c0abd7.html');
+// cleanUrls can redirect a .html verification resource to its same-origin
+// extensionless route. Check that exact target rather than following arbitrary redirects.
+let verification = await fetch(origin + '/googlea358316a63c0abd7.html', {
+  redirect: 'manual', signal: AbortSignal.timeout(15000),
+});
+if ([301, 302, 307, 308].includes(verification.status)) {
+  const target = new URL(verification.headers.get('location') || '', origin);
+  assert.equal(target.href, origin + '/googlea358316a63c0abd7');
+  verification = await request(target.pathname);
+}
+assert.equal(verification.status, 200);
 assert.match(await verification.text(), /google-site-verification: googlea358316a63c0abd7.html/);
 const analyticsDenied = await fetch(origin + '/api/public-analytics', {
   method: 'POST',

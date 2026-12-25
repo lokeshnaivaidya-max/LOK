@@ -17,6 +17,7 @@ export interface LegalDocumentSpec {
 
 export const LEGAL_EFFECTIVE_DATE = 'December 8, 2026';
 export const LEGAL_UPDATED_DATE = 'December 10, 2026';
+export const PRIVACY_UPDATED_DATE = 'December 25, 2026';
 
 export const TERMS_DOCUMENT: LegalDocumentSpec = {
   kicker: 'TERMS OF USE',
@@ -191,7 +192,7 @@ export const PRIVACY_DOCUMENT: LegalDocumentSpec = {
   subtitle:
     'LOK protects your privacy by encrypting your vault on your device while openly explaining the basic account information needed to run your vault.',
   effectiveDate: LEGAL_EFFECTIVE_DATE,
-  lastUpdated: LEGAL_UPDATED_DATE,
+  lastUpdated: PRIVACY_UPDATED_DATE,
   sections: [
     {
       id: 'oauth-auth',

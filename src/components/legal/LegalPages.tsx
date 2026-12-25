@@ -11,6 +11,7 @@ import {
   DISCLAIMER_DOCUMENT,
   LEGAL_EFFECTIVE_DATE,
   LEGAL_UPDATED_DATE,
+  PRIVACY_UPDATED_DATE,
   PRIVACY_DOCUMENT,
   TERMS_DOCUMENT,
   type LegalDocumentSpec,
@@ -566,7 +567,7 @@ export const LegalPageView: React.FC<LegalPageViewProps> = ({
                   </span>
                   <span aria-hidden="true">·</span>
                   <span>
-                    Last updated: <strong className="font-medium text-[#090909] dark:text-[#FFFFFF]">{LEGAL_UPDATED_DATE}</strong>
+                    Last updated: <strong className="font-medium text-[#090909] dark:text-[#FFFFFF]">{PRIVACY_UPDATED_DATE}</strong>
                   </span>
                 </div>
               </header>
