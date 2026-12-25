@@ -127,3 +127,11 @@ test('all static legal documents satisfy required section coverage and honest di
   assert.match(privacyJoined, /CCPA|CPRA/);
   assert.match(privacyJoined, /DPDP|Digital Personal Data Protection/i);
 });
+
+test('welcome-name extraction bounds untrusted metadata and recognizes email-shaped names', async () => {
+  const { extractWelcomeFirstName } = await import('../src/lib/email/templates');
+  assert.equal(extractWelcomeFirstName('  Lokesh Naivaidya  '), 'Lokesh');
+  assert.equal(extractWelcomeFirstName('name@example.com'), null);
+  assert.equal(extractWelcomeFirstName('name@sub.example.com'), null);
+  assert.equal(extractWelcomeFirstName('a'.repeat(100000) + '@example.com'), null);
+});

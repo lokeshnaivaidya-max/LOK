@@ -34,10 +34,12 @@ test('/copyright route, SEO metadata, sitemap, llms.txt, and footer integration 
   assert.equal(jsonLd['@context'], 'https://schema.org');
 
   const xml = generateSitemapXml({ '/': '2026-12-08' }, '2026-12-08');
-  assert.equal(xml.includes('https://lok-snowy.vercel.app/copyright'), true);
+  const links = [...xml.matchAll(/<loc>([^<]+)<\/loc>/g)].map(m => new URL(m[1]));
+  assert.ok(links.some(url => url.origin === 'https://lok-snowy.vercel.app' && url.pathname === '/copyright'));
 
   const llms = generateLlmsTxt();
-  assert.equal(llms.includes('https://lok-snowy.vercel.app/copyright'), true);
+  const documentation = [...llms.matchAll(/\]\((https:\/\/[^)]+)\)/g)].map(m => new URL(m[1]));
+  assert.ok(documentation.some(url => url.origin === 'https://lok-snowy.vercel.app' && url.pathname === '/copyright'));
 
   const bodyHtml = renderPublicRouteBodyHtml('/copyright');
   assert.equal(bodyHtml.includes('href="/copyright"'), true);

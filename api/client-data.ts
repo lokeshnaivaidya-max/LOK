@@ -305,7 +305,12 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   }
 
   try {
-    const endpoint = new URL(path, new URL(url).origin);
+    // The request supplies only a validated pathname and query. Construct the
+    // authority exclusively from the configured backend, never via URL resolution
+    // with a request-controlled string (even if the allowlist changes later).
+    const endpoint = new URL(new URL(url).origin);
+    endpoint.pathname = path;
+    if (endpoint.pathname !== path) return res.status(403).json({ error: 'Unsupported operation' });
     endpoint.search = new URLSearchParams(search).toString();
     const headers = new Headers({ apikey: key, 'Content-Type': 'application/json' });
     if (!publicAuth && bearer) headers.set('Authorization', bearer);

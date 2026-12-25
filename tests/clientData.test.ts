@@ -336,3 +336,15 @@ test('passkey gateway allows only SDK ceremonies and current-account management,
     assert.equal(calls.length,0);
   } finally { process.env = env; globalThis.fetch = original; }
 });
+
+test('gateway rejects URL authority changes and noncanonical paths before any network access', async () => {
+  const original = globalThis.fetch;
+  try {
+    globalThis.fetch = async () => { throw new Error('Unexpected network call'); };
+    for (const path of [
+      'https://example.invalid/rest/v1/vault_items', '//example.invalid/rest/v1/vault_items',
+      '/rest/v1/../vault_items', '/rest/v1/%2e%2e/vault_items',
+      '/rest/v1/vault_items?select=*', '/rest/v1/vault_items#fragment',
+    ]) assert.equal((await call(path, 'GET')).status, 403);
+  } finally { globalThis.fetch = original; }
+});

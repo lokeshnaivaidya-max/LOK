@@ -126,10 +126,15 @@ export function escapeHtml(input: string): string {
 }
 
 export function extractWelcomeFirstName(recipientName?: string): string | null {
-  if (!recipientName) return null;
+  if (!recipientName || recipientName.length > 512) return null;
   const cleaned = recipientName.replace(/[\u0000-\u001F\u007F]/g, ' ').trim();
   if (!cleaned) return null;
-  if (/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleaned)) return null;
+  // Bounded, linear mailbox-shaped-name detection. Avoid overlapping,
+  // backtracking repetitions on user-controlled identity metadata.
+  const at = cleaned.indexOf('@');
+  const dot = cleaned.lastIndexOf('.');
+  if (at > 0 && at === cleaned.lastIndexOf('@') && dot > at + 1 &&
+      dot < cleaned.length - 1 && !/\s/.test(cleaned)) return null;
   const firstToken = cleaned.split(/\s+/)[0]?.trim() || '';
   if (!firstToken) return null;
   return firstToken.slice(0, 48);

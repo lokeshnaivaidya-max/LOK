@@ -429,6 +429,12 @@ export function injectRouteMetadataIntoHtml(
     .filter(Boolean)
     .join('\n    ');
 
+  // This is the trusted Vite build template, not a general HTML sanitizer.
+  // Reject already-injected JSON-LD instead of stripping executable markup with
+  // a regular expression. Every route must start from the original build.
+  if (templateHtml.toLowerCase().includes('application/ld+json')) {
+    throw new Error('Expected original Vite template without route JSON-LD');
+  }
   let html = templateHtml;
   // Strip existing SEO tags from template <head> before injecting route-specific ones
   html = html.replace(/<title>[\s\S]*?<\/title>\s*/i, '');
@@ -439,7 +445,6 @@ export function injectRouteMetadataIntoHtml(
   html = html.replace(/<meta\s+name="twitter:[^"]+"[\s\S]*?\/>\s*/gi, '');
   html = html.replace(/<meta\s+name="google-site-verification"[\s\S]*?\/>\s*/gi, '');
   html = html.replace(/<meta\s+name="msvalidate\.01"[\s\S]*?\/>\s*/gi, '');
-  html = html.replace(/<script\s+type="application\/ld\+json"[\s\S]*?<\/script>\s*/gi, '');
 
   html = html.replace(
     /(<meta\s+name="viewport"[^>]*\/>\s*)/i,

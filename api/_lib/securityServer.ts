@@ -355,6 +355,9 @@ export function resolveOfficialLogoPath(): string {
 
 let smtpTransport: ReturnType<typeof nodemailer.createTransport> | undefined;
 let transportConfigHash = '';
+// An in-memory change detector, not a password verifier. Protect this tag with
+// a per-process random key; no reusable unkeyed password digest is retained.
+const transportConfigTagKey = crypto.randomBytes(32);
 
 export async function dispatchLokEmailViaSmtp(
   payload: Omit<EmailTemplatePayload, 'logoSrc'>
@@ -370,7 +373,7 @@ export async function dispatchLokEmailViaSmtp(
     logoSrc: 'https://lok-snowy.vercel.app/brand/logo.png',
   });
 
-  const configHash = crypto.createHash('sha256').update(smtpUser + ':' + smtpPass).digest('hex');
+  const configHash = crypto.createHmac('sha256', transportConfigTagKey).update(JSON.stringify([smtpUser, smtpPass])).digest('hex');
   if (!smtpTransport || transportConfigHash !== configHash) {
     smtpTransport?.close();
     smtpTransport = nodemailer.createTransport({
