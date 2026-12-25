@@ -49,7 +49,7 @@ export function readCookieConsent(): CookieConsentState {
       categories: {
         necessary: true,
         functional: Boolean(parsed.categories?.functional),
-        analytics: Boolean(parsed.categories?.analytics),
+        analytics: false,
         marketing: false,
       },
     };
@@ -60,8 +60,7 @@ export function readCookieConsent(): CookieConsentState {
 
 export function saveCookieConsent(selection: boolean | CookieConsentSelection): CookieConsentState {
   const functional = typeof selection === 'boolean' ? selection : Boolean(selection.functional);
-  const analytics =
-    typeof selection === 'boolean' ? selection : Boolean(selection.analytics);
+  const analytics = false; // Third-party analytics is disabled on the vault origin.
 
   const next: CookieConsentState = {
     version: 1,

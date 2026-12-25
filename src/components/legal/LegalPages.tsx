@@ -574,14 +574,12 @@ export const LegalPageView: React.FC<LegalPageViewProps> = ({
               <section className="space-y-8 text-[15px] leading-relaxed text-[#090909]/88 dark:text-[#D4D4D4]">
                 <div className="space-y-2 border-b border-[#090909]/10 dark:border-white/12 pb-6">
                   <h2 className="font-serif text-2xl text-[#090909] dark:text-[#FFFFFF]">
-                    01. Essential sign-in, preferences &amp; opt-in public analytics
+                    01. Essential sign-in and preferences
                   </h2>
                   <p className="text-sm text-[#535353] dark:text-[#BBBBBB]">
                     LOK runs zero advertising pixels or marketing trackers. Essential browser storage
                     keeps you signed in, remembers your appearance theme, and saves your consent
-                    choice. Optional Google Analytics (Measurement ID G-R8QMKMTLV4) loads only after
-                    you explicitly opt in, only on public informational pages, and never on sign-in,
-                    onboarding, recovery, vault workspace, or settings routes.
+                    choice. Third-party analytics scripts are disabled throughout LOK for security.
                   </p>
                 </div>
 
@@ -623,11 +621,9 @@ export const LegalPageView: React.FC<LegalPageViewProps> = ({
                     <div className="col-span-4 font-medium text-[#090909] dark:text-[#FFFFFF]">
                       Google Analytics (_ga, _ga_*)
                     </div>
-                    <div className="col-span-3 text-[#090909] dark:text-[#FFFFFF]">Analytics (opt-in)</div>
+                    <div className="col-span-3 text-[#090909] dark:text-[#FFFFFF]">Legacy (disabled)</div>
                     <div className="col-span-5 text-[#535353] dark:text-[#BBBBBB]">
-                      Measures public informational page views (G-R8QMKMTLV4) only after consent, with
-                      ad personalization disabled, URL parameters stripped, and cookies removed on
-                      withdrawal.
+                      Legacy cookies are removed. No new analytics cookies are set.
                     </div>
                   </div>
                 </div>
@@ -637,8 +633,7 @@ export const LegalPageView: React.FC<LegalPageViewProps> = ({
                     02. Manage your preferences
                   </h2>
                   <p className="text-sm text-[#535353] dark:text-[#BBBBBB]">
-                    Marketing cookies are never used on LOK. Analytics remains off unless you opt in
-                    below, and withdrawing consent disables tracking immediately without signing you out.
+                    Marketing and analytics cookies are not used on LOK. You can manage optional functional preferences without signing out.
                   </p>
                   <CookiePreferencesPanel
                     consent={cookieConsent}

@@ -254,10 +254,10 @@ export const PRIVACY_DOCUMENT: LegalDocumentSpec = {
     {
       id: 'public-page-analytics',
       number: '08',
-      title: 'Optional Public-Page Analytics',
+      title: 'Analytics and Tracking',
       paragraphs: [
-        'LOK uses Google Analytics (Measurement ID G-R8QMKMTLV4) solely on public informational pages—such as the home, security, help, legal, and contact pages—and only after you explicitly opt in to Analytics in Cookie Preferences or the privacy banner.',
-        'Analytics is never loaded or transmitted on sign-in, callback, onboarding, passphrase unlock, recovery, vault workspace, or settings pages, and never on non-production preview deployments. Ad personalization, Google Signals, and cross-site advertising features remain disabled, URL query parameters and hashes are stripped from page views, and withdrawing consent in Cookie Preferences disables tracking and removes Google Analytics cookies.',
+        'LOK does not load third-party analytics or marketing scripts on the vault website, including public informational pages.',
+        'Legacy Google Analytics cookies are cleared without removing essential authentication or preference storage.',
       ],
     },
     {
@@ -305,7 +305,7 @@ export const PRIVACY_DOCUMENT: LegalDocumentSpec = {
       number: '14',
       title: 'Third-Party Service Providers & International Processing',
       paragraphs: [
-        'Core service providers are Supabase (encrypted cloud storage and sign-in sessions), Vercel (website hosting and server functions), Google (Google sign-in, email delivery, and strictly opt-in Google Analytics on public informational pages), and GitHub (GitHub sign-in). Data may be processed in cloud regions operated by these providers.',
+        'Core service providers are Supabase (encrypted cloud storage and sign-in sessions), Vercel (website hosting and server functions), Google (Google sign-in and email delivery), and GitHub (GitHub sign-in). Data may be processed in cloud regions operated by these providers.',
       ],
     },
     {

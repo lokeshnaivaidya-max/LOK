@@ -108,6 +108,7 @@ test('token exchange validates the exact SDK payload before forwarding', async (
   const pkce = { auth_code: 'sample', code_verifier: 'fixture' };
   const refresh = { refresh_token: 'fixture' };
   const sent: unknown[] = [];
+  let active = true;
   try {
     process.env = { ...env, NEXT_PUBLIC_SUPABASE_URL: 'https://example.invalid',
       NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: 'sb_publishable_fixture',
@@ -115,9 +116,13 @@ test('token exchange validates the exact SDK payload before forwarding', async (
     globalThis.fetch = async (url, init) => {
       if (String(url).endsWith('/check_and_increment_rate_limit'))
         return Response.json([{ allowed: true }]);
+      if (String(url).endsWith('/is_current_session_active')) {
+        assert.equal(new Headers(init?.headers).get('authorization'), 'Bearer fixture.refreshed.token');
+        return Response.json(active);
+      }
       assert.equal(new Headers(init?.headers).has('authorization'), false);
       sent.push(JSON.parse(String(init?.body)));
-      return Response.json({});
+      return Response.json({ access_token: "fixture.refreshed.token" });
     };
     assert.equal((await exchange('pkce', refresh)).status, 403);
     assert.equal((await exchange('refresh_token', { ...refresh, role: 'admin' })).status, 403);
@@ -125,6 +130,8 @@ test('token exchange validates the exact SDK payload before forwarding', async (
     assert.equal((await exchange('pkce', pkce)).status, 200);
     assert.equal((await exchange('refresh_token', refresh)).status, 200);
     assert.deepEqual(sent, [pkce, refresh]);
+    active = false;
+    assert.equal((await exchange('refresh_token', refresh)).status, 401);
   } finally {
     globalThis.fetch = original;
     process.env = env;

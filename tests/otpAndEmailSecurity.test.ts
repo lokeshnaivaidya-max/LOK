@@ -8,7 +8,7 @@ import { handleRecoveryComplete } from '../api/recovery-complete';
 import { handleDeleteAccount } from '../api/delete-account';
 import { handleSendEmail } from '../api/send-email';
 import { handleVaultConfigMutation } from '../api/vault-config';
-import { assertSessionNotRevoked, computeSessionBindingHash, hmacSha256Hex } from '../api/_lib/securityServer';
+import { assertSessionNotRevoked, computeSessionBindingHash, hmacSha256Hex, checkUserHasVerifiedMfa, requireMfaAal2IfEnrolled } from '../api/_lib/securityServer';
 
 function createMockRes() {
   const state: {
@@ -83,6 +83,10 @@ function createActiveSessionAdmin(extra: Record<string, unknown> = {}) {
       return {};
     },
     ...extra,
+    rpc: async (fn: string, args: Record<string, unknown>) => {
+      if (fn === 'lok_service_session_is_active') return { data: true, error: null };
+      return typeof extra.rpc === 'function' ? extra.rpc(fn, args) : { data: null, error: null };
+    },
   } as never;
 }
 
@@ -108,57 +112,20 @@ const VALID_RECOVERY_WRAP = {
 };
 
 test('assertSessionNotRevoked rejects revoked sessions and DB lookup failures cleanly (fail-closed)', async () => {
-  const revokedAdmin = {
-    from: () => ({
-      select: () => ({
-        eq: () => ({
-          eq: () => ({
-            maybeSingle: async () => ({
-              data: { revoked_at: '2026-12-08T08:00:00.000Z' },
-              error: null,
-            }),
-          }),
-        }),
-      }),
-    }),
-  } as never;
+  const revokedAdmin = { rpc: async () => ({ data: false, error: null }) } as never;
   assert.equal(await assertSessionNotRevoked(revokedAdmin, TEST_USER), false);
 
-  const errorAdmin = {
-    from: () => ({
-      select: () => ({
-        eq: () => ({
-          eq: () => ({
-            maybeSingle: async () => ({
-              data: null,
-              error: { message: 'connection failed' },
-            }),
-          }),
-        }),
-      }),
-    }),
-  } as never;
+  const errorAdmin = { rpc: async () => ({ data: null, error: { message: 'connection failed' } }) } as never;
   assert.equal(await assertSessionNotRevoked(errorAdmin, TEST_USER), false);
 
   const activeAdmin = createActiveSessionAdmin();
   assert.equal(await assertSessionNotRevoked(activeAdmin, TEST_USER), true);
+  assert.equal(await assertSessionNotRevoked(activeAdmin, { ...TEST_USER, sessionId: null }), false);
+  assert.equal(await assertSessionNotRevoked({ rpc: async () => ({ data: null, error: null }) } as never, TEST_USER), false);
 });
 
 test('All protected /api/* routes reject revoked sessions with HTTP 401 session_revoked', async () => {
-  const revokedAdmin = {
-    from: () => ({
-      select: () => ({
-        eq: () => ({
-          eq: () => ({
-            maybeSingle: async () => ({
-              data: { revoked_at: '2026-12-08T08:00:00.000Z' },
-              error: null,
-            }),
-          }),
-        }),
-      }),
-    }),
-  } as never;
+  const revokedAdmin = { rpc: async () => ({ data: false, error: null }) } as never;
 
   {
     const { res, state } = createMockRes();
@@ -705,7 +672,7 @@ test('/api/delete-account rejects missing phrase and purges tables + auth user b
     assert.equal(state.statusCode, 400);
   }
 
-  // Delete account succeeds atomically: purges tables + auth user BEFORE dispatching deletion confirmation email
+  // Auth hard delete cascades atomically before dispatching confirmation email
   {
     const callOrder: string[] = [];
     const mockAdmin = {
@@ -713,33 +680,7 @@ test('/api/delete-account rejects missing phrase and purges tables + auth user b
         callOrder.push(`rpc:${fn}`);
         return { data: true, error: null };
       },
-      from: (table: string) => {
-        if (table === 'user_sessions') {
-          return {
-            select: () => ({
-              eq: () => ({
-                eq: () => ({
-                  maybeSingle: async () => ({ data: { revoked_at: null }, error: null }),
-                }),
-              }),
-            }),
-            delete: () => ({
-              eq: async () => {
-                callOrder.push(`delete:${table}`);
-                return { error: null };
-              },
-            }),
-          };
-        }
-        return {
-          delete: () => ({
-            eq: async () => {
-              callOrder.push(`delete:${table}`);
-              return { error: null };
-            },
-          }),
-        };
-      },
+      from: () => { throw new Error('Direct app table deletion must not be used'); },
       auth: {
         admin: {
           deleteUser: async (uid: string) => {
@@ -772,7 +713,7 @@ test('/api/delete-account rejects missing phrase and purges tables + auth user b
     assert.equal(state.statusCode, 200);
     assert.equal(state.body?.accountDeleted, true);
     assert.ok(callOrder.includes(`auth.deleteUser:${TEST_USER.id}`));
-    assert.ok(callOrder.includes(`email:${TEST_USER.email}`));
+    assert.ok(callOrder.indexOf(`auth.deleteUser:${TEST_USER.id}`) < callOrder.indexOf(`email:${TEST_USER.email}`));
   }
 });
 
@@ -853,6 +794,7 @@ test('/api/send-email blocks arbitrary client HTML/OTP/recipient injection and e
     const mockAdmin = createActiveSessionAdmin({
       rpc: async (fn: string, args: Record<string, unknown>) => {
         rpcCalls.push({ fn, args });
+        if (fn === 'lok_service_session_is_active') return { data: true, error: null };
         if (fn === 'claim_welcome_email_delivery') {
           return { data: [{ should_send: true, reason: 'claimed', attempts: 1 }], error: null };
         }
@@ -891,6 +833,7 @@ test('/api/send-email blocks arbitrary client HTML/OTP/recipient injection and e
     const finalizedOutcomes: string[] = [];
     const mockAdmin = createActiveSessionAdmin({
       rpc: async (fn: string, args: Record<string, unknown>) => {
+        if (fn === 'lok_service_session_is_active') return { data: true, error: null };
         if (fn === 'claim_welcome_email_delivery') {
           return { data: [{ should_send: true, reason: 'claimed', attempts: 1 }], error: null };
         }
@@ -969,6 +912,7 @@ test('/api/send-email blocks arbitrary client HTML/OTP/recipient injection and e
         return { insert: async () => ({ error: null }) };
       },
       rpc: async (fn: string, args: Record<string, unknown>) => {
+        if (fn === 'lok_service_session_is_active') return { data: true, error: null };
         if (fn === 'claim_welcome_email_delivery') {
           return { data: [{ should_send: true, reason: 'claimed', attempts: 1 }], error: null };
         }
@@ -1107,4 +1051,14 @@ test('new-device mail skips first registration, remembers returning browsers, an
   deliveryError = null;
   assert.equal((await invoke(browser('e'), 'retry-browser')).body?.messageId, '<device-alert>');
   assert.equal(dispatches, 4);
+});
+
+test('MFA status outage cannot bypass an enrolled account assurance check', async () => {
+  const failing = { auth: { admin: { mfa: { listFactors: async () => ({ data: null, error: { message: 'outage' } }) } } } } as never;
+  await assert.rejects(checkUserHasVerifiedMfa(failing, TEST_USER.id), /MFA_STATUS_UNAVAILABLE/);
+  const { res, state } = createMockRes();
+  assert.equal(await requireMfaAal2IfEnrolled(res, failing, TEST_USER), false);
+  assert.equal(state.statusCode, 503);
+  assert.equal(state.body?.code, 'mfa_status_unavailable');
+  assert.equal(await requireMfaAal2IfEnrolled(res, failing, { ...TEST_USER, aal: 'aal2' }), true);
 });

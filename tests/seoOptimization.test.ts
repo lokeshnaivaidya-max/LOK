@@ -41,10 +41,10 @@ test('every public route has unique title, description, canonical URL, and homep
   }
 
   const home = getRouteSeoMetadata('/');
-  assert.equal(home.title, 'LOK — Personal Password Manager & Digital Vault');
+  assert.equal(home.title, 'L.O.K — Password Manager & Encrypted Vault');
   assert.equal(
     home.description,
-    'Lock. Organize. Keep. Manage passwords, API keys, private notes and digital credentials in your personal encrypted vault with LOK.'
+    'Keep passwords, private notes and recovery codes in one encrypted vault with L.O.K. Sign in with Google or GitHub and unlock your vault with a passphrase.'
   );
   assert.equal(home.canonicalUrl, 'https://lok-snowy.vercel.app/');
 });
@@ -117,7 +117,7 @@ test('sitemap.xml, robots.txt, and llms.txt enforce crawl, AI bot, and privacy r
   assert.match(previewRobots, /User-agent: \*\nDisallow: \//);
 
   const llms = generateLlmsTxt();
-  assert.match(llms, /LOK — Lock\. Organize\. Keep\./);
+  assert.match(llms, /L\.O\.K — Lock\. Organize\. Keep\./);
   assert.match(llms, /lokvaultsafe@gmail\.com/);
   assert.match(llms, /https:\/\/lok-snowy\.vercel\.app\//);
   assert.equal(/ghp_|sk-|password=/i.test(llms), false);
@@ -128,14 +128,17 @@ test('HTML injection writes unique metadata, verification tags only when set, an
   const secHtml = injectRouteMetadataIntoHtml(template, '/security', {
     bodyHtml: renderPublicRouteBodyHtml('/security'),
   });
-  assert.match(secHtml, /<title>Security &amp; Privacy — LOK<\/title>/);
+  assert.match(secHtml, /<title>Security &amp; Privacy — L\.O\.K<\/title>/);
   assert.match(secHtml, /<link rel="canonical" href="https:\/\/lok-snowy\.vercel\.app\/security" \/>/);
   assert.match(secHtml, new RegExp(OG_IMAGE_URL.replaceAll('/', '\\/')));
   assert.match(secHtml, /Your privacy comes first\./);
   assert.equal(
-    /PBKDF2|HKDF|AES-256-GCM|PKCE|AAL2|k-anonymity|SHA-1|\bVEK\b|\bKEK\b|auth\.uid|sb-\*-auth-token/i.test(secHtml),
+    /PKCE|AAL2|k-anonymity|SHA-1|\bVEK\b|\bKEK\b|auth\.uid|sb-\*-auth-token/i.test(secHtml),
     false
   );
+  assert.match(secHtml, /Technical security and source review/);
+  assert.match(secHtml, /AES-256-GCM/);
+  assert.match(secHtml, /not undergone an independent security audit/);
   assert.equal(secHtml.includes('google-site-verification'), false);
 
   const cookiesHtml = renderPublicRouteBodyHtml('/cookies');
@@ -183,10 +186,22 @@ test('initial HTML and prerendered public routes use theme CSS custom properties
   const styleIdx = indexHtml.indexOf('html.dark');
   const themeInitIdx = indexHtml.indexOf('/theme-init.js');
   assert.ok(styleIdx > -1 && themeInitIdx > styleIdx, 'Inline critical theme tokens must precede theme-init.js');
-  assert.match(indexHtml, /--lok-paper:\s*#060606/);
+  assert.match(indexHtml, /--lok-paper:\s*#050505/);
 
   for (const route of PUBLIC_INDEXABLE_ROUTES) {
     const html = renderPublicRouteBodyHtml(route);
+    if (route === '/') {
+      assert.match(html, /class="lok-story"/);
+      const storyCss = fs.readFileSync(path.resolve(process.cwd(), 'src/components/landing/story.css'), 'utf8');
+      assert.match(storyCss, /\.dark \.lok-story/);
+      assert.match(storyCss, /background: var\(--bg\)/);
+      continue;
+    }
+    if (route === '/generator') {
+      assert.match(html, /<main[^>]*>/);
+      assert.match(indexHtml, /background-color: var\(--lok-paper\)/);
+      continue;
+    }
     assert.match(html, /var\(--lok-paper/, `Route ${route} should use --lok-paper token`);
     assert.match(html, /var\(--lok-ink/, `Route ${route} should use --lok-ink token`);
   }

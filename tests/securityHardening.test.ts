@@ -21,9 +21,9 @@ test('vercel.json & index.html enforce strict CSP without inline scripts plus CO
 
   const rootHeaders = vercelJson.headers.find((h) => h.source === '/(.*)')?.headers ?? [];
   const csp = rootHeaders.find((h) => h.key === 'Content-Security-Policy')?.value ?? '';
-  assert.match(csp, /script-src 'self' https:\/\/www\.googletagmanager\.com;/);
-  assert.match(csp, /connect-src[^;]*https:\/\/www\.google-analytics\.com/);
-  assert.match(csp, /connect-src[^;]*https:\/\/\*\.google-analytics\.com/);
+  assert.match(csp, /script-src 'self';/);
+  assert.doesNotMatch(csp, /googletagmanager|google-analytics|analytics\.google/);
+  assert.match(csp, /frame-src 'none'/);
   assert.equal(/script-src[^;]*'unsafe-inline'/.test(csp), false);
   assert.equal(/script-src[^;]*'unsafe-eval'/.test(csp), false);
   assert.match(csp, /object-src 'none'/);
@@ -128,7 +128,7 @@ test('API handlers enforce stricter persistent limits and return Retry-After + n
       }
       return { insert: async () => ({ error: null }) };
     },
-    rpc: async () => ({ data: [{ allowed: true, retry_after_seconds: 0 }], error: null }),
+    rpc: async (fn: string) => ({ data: fn === 'lok_service_session_is_active' ? true : [{ allowed: true, retry_after_seconds: 0 }], error: null }),
   } as never;
 
   const req = {

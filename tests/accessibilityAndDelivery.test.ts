@@ -16,12 +16,16 @@ test('EncryptionShowcase provides accessible tab names, tabpanel ARIA wiring, an
   assert.equal(/role="button"/.test(code), false, 'Should use native semantic <button> instead of div[role="button"]');
 });
 
-test('LandingPage #privacy landmark and EditorialFooter headings maintain semantic accessibility structure', () => {
+test('LandingPage security landmark and EditorialFooter headings maintain semantic accessibility structure', () => {
   const landing = fs.readFileSync(
     path.resolve(process.cwd(), 'src/components/landing/LandingPage.tsx'),
     'utf8'
   );
-  assert.match(landing, /<section\s+id="privacy"\s+aria-label="[^"]+"/);
+  assert.match(landing, /<section className="answers" id="security-summary" aria-labelledby="security-summary-heading"/);
+  assert.match(landing, /<h2 id="security-summary-heading">/);
+  assert.match(landing, /<nav aria-label="Footer">/);
+  for (const heading of ['Product', 'Policies', 'Legal & support']) assert.ok(landing.includes(heading));
+  assert.match(landing, /<h3>\{name\}<\/h3>/);
 
   const footer = fs.readFileSync(
     path.resolve(process.cwd(), 'src/components/landing/EditorialFooter.tsx'),

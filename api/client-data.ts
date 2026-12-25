@@ -224,6 +224,18 @@ async function bootstrapVault(
   }
 }
 
+async function querySessionGate(url: string, key: string, bearer: string, rpc: 'is_current_session_active' | 'user_satisfies_aal2'): Promise<boolean> {
+  const result = await fetch(new URL('/rest/v1/rpc/' + rpc, new URL(url).origin), {
+    method: 'POST',
+    headers: { apikey: key, Authorization: bearer, 'Content-Type': 'application/json' },
+    body: '{}', redirect: 'error', signal: AbortSignal.timeout(12000),
+  });
+  if (!result.ok) throw new Error('Security check failed');
+  const value = await result.json();
+  if (typeof value !== 'boolean') throw new Error('Invalid security check');
+  return value;
+}
+
 export default async function handler(req: VercelRequest, res: VercelResponse) {
   if (!assertPostRequest(req, res, 2_000_000)) return;
   const parsed = input.safeParse(req.body);
@@ -235,7 +247,11 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   const passkeyAuthentication = isPasskeyAuthentication(path);
   const passkeyManagement = !passkeyAuthentication && (path === passkeyBase || path.startsWith(passkeyBase + '/'));
   const publicAuth = exchange || passkeyAuthentication;
-  if (!publicAuth && (!bearer || bearer.length > 8192 || !/^Bearer [\w.-]+$/.test(bearer))) {
+  const factorRequest = path === '/auth/v1/factors' || factor.test(path) || challenge.test(path);
+  const revokeOthers = path === '/auth/v1/logout' && search !== '?scope=local';
+  const requireAssurance = revokeOthers || passkeyManagement ||
+    (factorRequest && (path === '/auth/v1/factors' || method === 'DELETE'));
+  if (!publicAuth && (typeof bearer !== 'string' || bearer.length > 8192 || !/^Bearer [\w.-]+$/.test(bearer))) {
     return res.status(401).json({ error: 'Sign in required' });
   }
   const key = getSupabasePublishableKeyServer();
@@ -272,24 +288,14 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
 
   if (path === '/lok/v1/bootstrap') return bootstrapVault(res, url, key, bearer!, bootstrapBody.parse(body));
 
-  // Only the current, non-revoked account may manage its own credentials.
-  // Use the same database MFA and revocation checks as vault bootstrap, with
-  // caller credentials (never service-role credentials) and fail closed.
-  if (passkeyManagement) {
+  // MFA challenges must remain possible at AAL1; enrollment/removal and passkey
+  // management require the existing assurance level. Revoked sessions cannot
+  // manage factors or revoke other accounts' sessions.
+  if (passkeyManagement || factorRequest || revokeOthers) {
     try {
-      const check = async (rpc: string) => {
-        const result = await fetch(new URL('/rest/v1/rpc/' + rpc, new URL(url).origin), {
-          method: 'POST',
-          headers: { apikey: key, Authorization: bearer!, 'Content-Type': 'application/json' },
-          body: '{}', redirect: 'error', signal: AbortSignal.timeout(12000),
-        });
-        if (!result.ok) throw new Error('Passkey security check failed');
-        const value = await result.json();
-        if (typeof value !== 'boolean') throw new Error('Invalid security check');
-        return value;
-      };
       const [active, assurance] = await Promise.all([
-        check('is_current_session_active'), check('user_satisfies_aal2'),
+        querySessionGate(url, key, bearer!, 'is_current_session_active'),
+        requireAssurance ? querySessionGate(url, key, bearer!, 'user_satisfies_aal2') : Promise.resolve(true),
       ]);
       if (!active) return res.status(401).json({ error: 'Session revoked. Sign in again.', code: 'session_revoked' });
       if (!assurance) return res.status(403).json({ error: 'Complete two-factor authentication first.', code: 'mfa_required' });
@@ -325,6 +331,17 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     }
     if (response.status === 204) return res.status(204).end();
     const data = await response.text();
+    if (exchange && search === '?grant_type=refresh_token' && response.ok) {
+      // The refresh token can outlive an app revocation. Do not release the
+      // newly-issued access token until the same account/session passes RLS.
+      const refreshed = JSON.parse(data) as { access_token?: unknown };
+      if (typeof refreshed.access_token !== 'string' || !refreshed.access_token) {
+        return res.status(502).json({ error: 'Invalid authentication response.' });
+      }
+      if (!(await querySessionGate(url, key, 'Bearer ' + refreshed.access_token, 'is_current_session_active'))) {
+        return res.status(401).json({ error: 'Session revoked. Sign in again.', code: 'session_revoked' });
+      }
+    }
     res.setHeader('Content-Type', 'application/json; charset=utf-8');
     res.status(response.status).end(data);
   } catch {

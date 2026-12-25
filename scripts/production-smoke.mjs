@@ -1,0 +1,37 @@
+import assert from 'node:assert/strict';
+
+const origin = 'https://lok-snowy.vercel.app';
+async function request(path, status = 200) {
+  const response = await fetch(origin + path, { redirect: 'manual', signal: AbortSignal.timeout(15000) });
+  assert.equal(response.status, status, path);
+  return response;
+}
+const home = await request('/');
+assert.match(home.headers.get('content-security-policy') || '', /frame-ancestors 'none'/);
+assert.match(home.headers.get('strict-transport-security') || '', /max-age=/);
+assert.match(await home.text(), /L\.O\.K|LOK/);
+
+for (const route of ['/auth', '/auth/callback', '/vault']) {
+  const response = await request(route);
+  assert.match(response.headers.get('cache-control') || '', /no-store/, route);
+  assert.match(response.headers.get('x-robots-tag') || '', /noindex/, route);
+}
+
+const sitemap = await request('/sitemap.xml');
+assert.match(await sitemap.text(), /<loc>https:\/\/lok-snowy\.vercel\.app\/<\/loc>/);
+const security = await request('/.well-known/security.txt');
+const securityText = await security.text();
+assert.match(securityText, /Contact: mailto:lokvaultsafe@gmail\.com/);
+const expires = securityText.match(/^Expires: (.+)$/m)?.[1];
+assert.ok(expires && Date.parse(expires) > Date.now(), 'security.txt contact must be current');
+await request('/lok-monitoring-nonexistent-route', 404);
+
+// No real authentication, vault reads, credential submission, or email sending.
+const denied = await fetch(origin + '/api/client-data', {
+  method: 'POST',
+  headers: { 'Content-Type': 'application/json' },
+  body: JSON.stringify({ method: 'GET', path: '/rest/v1/vault_items', search: '' }),
+  signal: AbortSignal.timeout(15000),
+});
+assert.equal(denied.status, 401, 'Unauthenticated vault access must be rejected');
+console.log('Public production smoke checks passed.');

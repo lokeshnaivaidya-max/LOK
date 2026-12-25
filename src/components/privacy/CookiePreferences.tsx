@@ -33,7 +33,7 @@ export const CookiePreferencesPanel: React.FC<CookiePreferencesPanelProps> = ({
 
   const handleSave = (nextSelection: CookieConsentSelection) => {
     const nextFunctional = Boolean(nextSelection.functional);
-    const nextAnalytics = Boolean(nextSelection.analytics);
+    const nextAnalytics = false;
     setFunctional(nextFunctional);
     setAnalytics(nextAnalytics);
     onSave({ functional: nextFunctional, analytics: nextAnalytics });
@@ -83,16 +83,14 @@ export const CookiePreferencesPanel: React.FC<CookiePreferencesPanelProps> = ({
               Analytics
             </label>
             <p className="text-xs leading-relaxed text-[#535353] dark:text-[#BBBBBB]">
-              Optional Google Analytics (G-R8QMKMTLV4) on public informational pages only, loaded
-              exclusively after opt-in. Never runs on sign-in, vault, onboarding, recovery, or
-              settings pages, and never enables ad personalization.
+              Analytics is disabled to protect your vault and sign-in data. No third-party analytics scripts are loaded.
             </p>
           </div>
           <input
             id="pref-analytics-toggle"
             type="checkbox"
-            checked={analytics}
-            onChange={(e) => setAnalytics(e.target.checked)}
+            checked={false}
+            disabled
             className="mt-1 h-4 w-4 shrink-0 accent-[#333333] dark:accent-[#FFFFFF] cursor-pointer"
           />
         </div>

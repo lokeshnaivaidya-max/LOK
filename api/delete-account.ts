@@ -128,37 +128,11 @@ export async function handleDeleteAccount(
   const recipientEmail = verifiedUser.email;
   const recipientName = verifiedUser.name;
 
-  // Idempotent deletion of all user application rows
-  const userOwnedTables = [
-    'vault_items',
-    'vault_collections',
-    'vault_configs',
-    'user_preferences',
-    'security_events',
-    'user_sessions',
-    'action_authorizations',
-    'otp_challenges',
-    'email_dispatch_log',
-  ] as const;
-
-  for (const table of userOwnedTables) {
-    const { error } = await supabaseAdmin.from(table).delete().eq('user_id', verifiedUser.id);
-    if (error) {
-      res.status(500).json({ error: `Failed to purge user records from ${table}.` });
-      return;
-    }
-  }
-
-  const { error: profileErr } = await supabaseAdmin
-    .from('user_profiles')
-    .delete()
-    .eq('id', verifiedUser.id);
-  if (profileErr) {
-    res.status(500).json({ error: 'Failed to delete user profile.' });
-    return;
-  }
-
-  const { error: deleteUserErr } = await supabaseAdmin.auth.admin.deleteUser(verifiedUser.id);
+  // All user-owned application records reference auth.users ON DELETE CASCADE.
+  // Hard-delete through the supported Admin API in one database transaction.
+  // Do not grant service_role blanket table DELETE or partially purge rows
+  // before an Auth deletion that might fail.
+  const { error: deleteUserErr } = await supabaseAdmin.auth.admin.deleteUser(verifiedUser.id, false);
   if (deleteUserErr) {
     res.status(500).json({ error: 'Failed to permanently delete authentication account.' });
     return;

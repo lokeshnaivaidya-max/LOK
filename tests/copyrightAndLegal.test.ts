@@ -73,8 +73,9 @@ test('Copyright & IP protection files do not expose secrets/env vars or disable 
   assert.match(noticesText, /Lucide React/i);
 
   const readmeText = fs.readFileSync(path.resolve(process.cwd(), 'README.md'), 'utf8');
-  assert.match(readmeText, /© 2026 LOK\. All rights reserved\./);
-  assert.equal(/SUPABASE_SERVICE_ROLE_KEY|LOK_OTP_HMAC_SECRET|GMAIL_SMTP_APP_PASSWORD|VITE_SUPABASE/.test(readmeText), false);
+  assert.match(readmeText, /© 2026 L\.O\.K\. All rights reserved\./);
+  // Environment variable names are documented; actual credential values must not be.
+  assert.doesNotMatch(readmeText, /sb_secret_[A-Za-z0-9_-]{20,}|ghp_[A-Za-z0-9]{20,}|eyJ[A-Za-z0-9_-]{20,}\.[A-Za-z0-9_-]{20,}\.[A-Za-z0-9_-]{20,}/);
 
   const srcRoot = path.resolve(process.cwd(), 'src');
   function walk(dir: string): string[] {

@@ -4,7 +4,6 @@ import fs from 'node:fs';
 import path from 'node:path';
 import {
   renderLokEmailTemplate,
-  LOK_CID_LOGO,
   type LokEmailTemplateType,
 } from '../src/lib/email/templates';
 import {
@@ -14,7 +13,7 @@ import {
   TERMS_DOCUMENT,
 } from '../src/lib/legal/legalContent';
 
-test('all 5 LOK custom email templates embed official CID logo safely and welcome email matches exact copy', () => {
+test('all 5 LOK custom email templates use the official HTTPS logo safely and welcome email matches exact copy', () => {
   const kinds: LokEmailTemplateType[] = [
     'welcome',
     'recovery_otp',
@@ -38,9 +37,9 @@ test('all 5 LOK custom email templates embed official CID logo safely and welcom
     });
 
     assert.equal(
-      rendered.html.includes(`src="cid:${LOK_CID_LOGO}"`),
+      rendered.html.includes('src="https://lok-snowy.vercel.app/brand/logo.png"'),
       true,
-      `Missing CID logo on ${template}`
+      `Missing HTTPS logo on ${template}`
     );
     assert.equal(
       rendered.html.includes('lokvaultsafe@gmail.com'),
@@ -80,15 +79,17 @@ test('all 5 LOK custom email templates embed official CID logo safely and welcom
   assert.equal(namedWelcome.subject, 'Welcome to LOK — Your digital life, organized.');
   assert.match(namedWelcome.html, /Welcome to LOK, Aarav\./);
   assert.match(namedWelcome.text, /Welcome to LOK, Aarav\./);
-  assert.match(namedWelcome.html, /A simpler way to keep everything important in one place\./);
+  assert.match(namedWelcome.html, /Your vault is ready\. Open it to save your first login\./);
   assert.match(namedWelcome.html, /Open your vault/);
   assert.match(namedWelcome.html, /https:\/\/lok-snowy\.vercel\.app\/vault/);
   assert.match(namedWelcome.html, /https:\/\/lok-snowy\.vercel\.app\/help/);
   assert.match(namedWelcome.html, /https:\/\/lok-snowy\.vercel\.app\/security/);
   assert.match(namedWelcome.html, /https:\/\/lok-snowy\.vercel\.app\/privacy/);
   assert.match(namedWelcome.html, /The LOK Team/);
-  assert.match(namedWelcome.html, /&copy; 2026 LOK\. All rights reserved\./);
-  assert.match(namedWelcome.text, /© 2026 LOK\. All rights reserved\./);
+  assert.match(namedWelcome.html, /Lock\. Organize\. Keep\./);
+  assert.match(namedWelcome.html, /Save your Recovery Kit outside your vault/);
+  assert.match(namedWelcome.text, /Lock\. Organize\. Keep\./);
+  assert.match(namedWelcome.text, /Save your Recovery Kit outside your vault/);
 
   const unnamedWelcome = renderLokEmailTemplate({
     template: 'welcome',

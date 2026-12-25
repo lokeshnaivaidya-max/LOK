@@ -177,116 +177,24 @@ function getAnalyticsRuntime(
   return { win: resolvedWin, doc: resolvedDoc };
 }
 
+// Security boundary: no third-party executable code may run on the vault's origin,
+// even on public pages. A script on that origin could access persisted auth
+// tokens and observe other same-origin contexts. Retire legacy cookies without
+// touching essential account storage.
 export function syncPublicAnalytics(
-  options: SyncPublicAnalyticsOptions,
+  _options: SyncPublicAnalyticsOptions,
   env?: { win?: AnalyticsGlobalWindow; doc?: AnalyticsDocument }
-): 'tracked' | 'deduplicated' | 'disabled' {
+): 'disabled' {
   const runtime = getAnalyticsRuntime(env?.win, env?.doc);
   if (!runtime) return 'disabled';
-
   const { win, doc } = runtime;
-  const routeEligible = isPublicAnalyticsRoute(
-    options.pathname,
-    options.search ?? '',
-    options.hash ?? ''
-  );
-  const hostEligible = isAnalyticsHostEligible(win.location.hostname);
-
-  if (!options.analyticsConsent || !routeEligible || !hostEligible) {
-    win[GA_DISABLE_KEY] = true;
-    lastTrackedPageKey = null;
-
-    if (typeof win.gtag === 'function') {
-      win.gtag('consent', 'update', {
-        analytics_storage: 'denied',
-        ad_storage: 'denied',
-        ad_user_data: 'denied',
-        ad_personalization: 'denied',
-      });
-    }
-
-    if (!options.analyticsConsent) {
-      clearGoogleAnalyticsCookies(doc, win.location.hostname);
-    }
-
-    return 'disabled';
-  }
-
-  win[GA_DISABLE_KEY] = false;
-  win.dataLayer = win.dataLayer || [];
-
-  if (typeof win.gtag !== 'function') {
-    win.gtag = function gtag() {
-      // Push `arguments` verbatim because gtag.js reads Arguments tuples from dataLayer.
-      win.dataLayer?.push(arguments);
-    };
-  }
-
-  const originForPayload =
-    win.location.hostname === 'lok-snowy.vercel.app'
-      ? PRODUCTION_ANALYTICS_ORIGIN
-      : win.location.origin;
-  const payload = buildSanitizedPageViewPayload(
-    options.pathname,
-    originForPayload,
-    options.pageTitle || doc.title || 'LOK'
-  );
-
-  if (!initializedGtag) {
-    initializedGtag = true;
-    const isHttps = win.location.protocol === 'https:';
-    win.gtag('consent', 'default', {
-      analytics_storage: 'denied',
-      ad_storage: 'denied',
-      ad_user_data: 'denied',
-      ad_personalization: 'denied',
-    });
-    win.gtag('set', 'ads_data_redaction', true);
-    win.gtag('set', 'url_passthrough', false);
-    win.gtag('set', {
-      page_location: payload.page_location,
-      page_path: payload.page_path,
-      page_title: payload.page_title,
-    });
-    win.gtag('js', new Date());
-    win.gtag('config', GA_MEASUREMENT_ID, {
-      send_page_view: false,
-      allow_google_signals: false,
-      allow_ad_personalization_signals: false,
-      page_location: payload.page_location,
-      page_path: payload.page_path,
-      page_title: payload.page_title,
-      cookie_flags: isHttps ? 'SameSite=Lax;Secure' : 'SameSite=Lax',
+  win[GA_DISABLE_KEY] = true;
+  if (typeof win.gtag === 'function') {
+    win.gtag('consent', 'update', {
+      analytics_storage: 'denied', ad_storage: 'denied',
+      ad_user_data: 'denied', ad_personalization: 'denied',
     });
   }
-
-  win.gtag('consent', 'update', {
-    analytics_storage: 'granted',
-    ad_storage: 'denied',
-    ad_user_data: 'denied',
-    ad_personalization: 'denied',
-  });
-
-  if (!doc.head.querySelector('script[data-lok-ga="true"]')) {
-    const script = doc.createElement('script');
-    script.async = true;
-    script.src = GA_SCRIPT_SRC;
-    script.setAttribute('data-lok-ga', 'true');
-    doc.head.appendChild(script);
-  }
-
-  const pageKey = `${payload.page_location}`;
-
-  if (lastTrackedPageKey === pageKey) {
-    return 'deduplicated';
-  }
-
-  lastTrackedPageKey = pageKey;
-  win.gtag('set', {
-    page_location: payload.page_location,
-    page_path: payload.page_path,
-    page_title: payload.page_title,
-  });
-  win.gtag('event', 'page_view', payload);
-  return 'tracked';
+  clearGoogleAnalyticsCookies(doc, win.location.hostname);
+  return 'disabled';
 }

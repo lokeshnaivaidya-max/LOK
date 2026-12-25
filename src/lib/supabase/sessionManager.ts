@@ -207,7 +207,7 @@ async function postJsonApi(
   fallbackError: string
 ): Promise<Record<string, unknown>> {
   const res = await fetch(url, {
-    method: 'POST',
+    method: 'POST', credentials: 'omit', redirect: 'error', cache: 'no-store',
     headers: {
       'Content-Type': 'application/json',
       Authorization: `Bearer ${accessToken}`,

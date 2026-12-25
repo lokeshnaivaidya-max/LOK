@@ -669,9 +669,9 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
     try {
       const revokedCount = await revokeOtherUserSessionsRpc(currentSessionKeyHash);
       const supabase = getSupabaseClient();
-      if (supabase && revokedCount > 0) {
-        await supabase.auth.signOut({ scope: 'others' }).catch(() => {});
-      }
+      if (!supabase) throw new Error('Sign-out service unavailable.');
+      const { error: authSignOutError } = await supabase.auth.signOut({ scope: 'others' });
+      if (authSignOutError) throw new Error('Vault sessions were revoked, but provider sign-out could not be confirmed. Please retry.');
 
       if (revokedCount > 0) {
         const token = await getAccessToken();
@@ -702,10 +702,12 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
     setRevokingSessions(true);
     try {
       const supabase = getSupabaseClient();
-      if (supabase) {
-        await supabase.auth.signOut({ scope: 'global' }).catch(() => {});
-      }
+      if (!supabase) throw new Error('Sign-out service unavailable.');
+      const { error } = await supabase.auth.signOut({ scope: 'global' });
+      if (error) throw new Error('Unable to confirm sign-out on every device. Please retry.');
       onSignOut();
+    } catch (err) {
+      setErrorMessage(err instanceof Error ? err.message : 'Unable to sign out all devices.');
     } finally {
       setRevokingSessions(false);
     }

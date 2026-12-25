@@ -1,0 +1,5 @@
+Contact: mailto:lokvaultsafe@gmail.com
+Expires: 2027-12-24T00:00:00Z
+Preferred-Languages: en, te
+Canonical: https://lok-snowy.vercel.app/.well-known/security.txt
+Policy: https://lok-snowy.vercel.app/contact#security-report

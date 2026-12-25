@@ -371,7 +371,7 @@ function LokApplicationShell({
     broadcastVaultSecurityEvent('signout', tabIdRef.current);
     const supabase = getSupabaseClient();
     if (supabase) {
-      await supabase.auth.signOut();
+      await supabase.auth.signOut({ scope: 'local' });
     }
     navigate('/');
   }, [clearMemoryVault, navigate]);

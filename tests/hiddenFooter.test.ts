@@ -107,7 +107,7 @@ test('HiddenFooterScene & EditorialFooter stay compact without 100vh/235vh bloat
   assert.match(footerCode, /lokvaultsafe@gmail\.com/);
 });
 
-test('LandingPage, HelpPage, LegalPages, and global CSS support sticky reveal without breaking overflow-x clipping', () => {
+test('Cinematic landing cleans up animation and interior pages retain sticky reveal with overflow clipping', () => {
   const css = fs.readFileSync(indexCssPath, 'utf8');
   assert.match(css, /overflow-x:\s*clip;/);
   assert.equal(/body\s*\{[^}]*overflow-x:\s*hidden/s.test(css), false);
@@ -116,10 +116,11 @@ test('LandingPage, HelpPage, LegalPages, and global CSS support sticky reveal wi
   assert.match(css, /paint-order:\s*stroke fill/);
 
   const landingCode = fs.readFileSync(landingPath, 'utf8');
-  assert.match(landingCode, /<HiddenFooterScene/);
-  assert.match(landingCode, /id="privacy"/);
+  assert.match(landingCode, /import\('\.\/story\.js'\)/);
+  assert.match(landingCode, /disposed = true; cleanup\?\.\(\)/);
+  assert.match(landingCode, /id="security-summary"/);
   // Ensure LandingPage foreground #privacy does not force h-full inside compact scene
-  assert.equal(/id="privacy"[\s\S]{0,120}\bh-full\b/.test(landingCode), false);
+  assert.equal(/id="security-summary"[\s\S]{0,120}\bh-full\b/.test(landingCode), false);
 
   for (const hostPath of [helpPath, legalPath]) {
     const hostCode = fs.readFileSync(hostPath, 'utf8');

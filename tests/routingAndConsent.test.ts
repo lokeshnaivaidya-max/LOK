@@ -86,15 +86,15 @@ test('cookie consent defaults prohibit unconsented analytics/marketing and prese
 
     const analyticsOnly = saveCookieConsent({ functional: false, analytics: true });
     assert.equal(analyticsOnly.categories.functional, false);
-    assert.equal(analyticsOnly.categories.analytics, true);
-    assert.equal(readCookieConsent().categories.analytics, true);
+    assert.equal(analyticsOnly.categories.analytics, false);
+    assert.equal(readCookieConsent().categories.analytics, false);
     assert.equal(analyticsOnly.categories.marketing, false);
 
     const accepted = saveCookieConsent(true);
     assert.equal(accepted.categories.functional, true);
-    assert.equal(accepted.categories.analytics, true);
+    assert.equal(accepted.categories.analytics, false);
     assert.equal(readCookieConsent().categories.functional, true);
-    assert.equal(readCookieConsent().categories.analytics, true);
+    assert.equal(readCookieConsent().categories.analytics, false);
     assert.equal(store.has(COOKIE_CONSENT_STORAGE_KEY), true);
   } finally {
     (globalThis as { window?: unknown }).window = originalWindow;
@@ -225,77 +225,18 @@ test('syncPublicAnalytics gates gtag script loading, consent mode flags, exclude
   );
   assert.equal(appendedScripts.length, 0);
 
-  // 3. Consented on eligible public route (/): injects gtag script once and records sanitized page_view
+  // Even explicit historical consent must not execute third-party code or send data.
   cookieJar = '_ga=GA1.1.123.456; _ga_R8QMKMTLV4=GS1.1.789; sb-auth=keep';
-  assert.equal(
-    syncPublicAnalytics(
-      { pathname: '/', analyticsConsent: true, pageTitle: 'LOK Home' },
-      { win: mockWin, doc: mockDoc }
-    ),
-    'tracked'
-  );
-  assert.equal(mockWin[`ga-disable-${GA_MEASUREMENT_ID}`], false);
-  assert.equal(appendedScripts.length, 1);
-  assert.equal(appendedScripts[0].src, GA_SCRIPT_SRC);
-  assert.equal(appendedScripts[0].async, true);
-  assert.equal(appendedScripts[0].attrs['data-lok-ga'], 'true');
-
-  const commands = (mockWin.dataLayer || []).map((entry) => Array.from(entry as ArrayLike<unknown>));
-  assert.equal(commands[0]?.[0], 'consent');
-  assert.equal(commands[0]?.[1], 'default');
-  assert.deepEqual(commands[0]?.[2], {
-    analytics_storage: 'denied',
-    ad_storage: 'denied',
-    ad_user_data: 'denied',
-    ad_personalization: 'denied',
-  });
-  const configCmd = commands.find((c) => c[0] === 'config');
-  assert.equal(configCmd?.[1], GA_MEASUREMENT_ID);
-  assert.deepEqual(configCmd?.[2], {
-    send_page_view: false,
-    allow_google_signals: false,
-    allow_ad_personalization_signals: false,
-    page_location: `${PRODUCTION_ANALYTICS_ORIGIN}/`,
-    page_path: '/',
-    page_title: 'LOK Home',
-    cookie_flags: 'SameSite=Lax;Secure',
-  });
-  const pageViews = commands.filter((c) => c[0] === 'event' && c[1] === 'page_view');
-  assert.equal(pageViews.length, 1);
-  assert.equal((pageViews[0]?.[2] as { page_path: string }).page_path, '/');
-
-  // Duplicate route check
-  assert.equal(
-    syncPublicAnalytics(
-      { pathname: '/', analyticsConsent: true, pageTitle: 'LOK Home' },
-      { win: mockWin, doc: mockDoc }
-    ),
-    'deduplicated'
-  );
-
-  // 4. Navigating to excluded private route immediately disables GA and denies consent
-  assert.equal(
-    syncPublicAnalytics(
-      { pathname: '/vault', analyticsConsent: true, pageTitle: 'Vault' },
-      { win: mockWin, doc: mockDoc }
-    ),
-    'disabled'
-  );
-  assert.equal(mockWin[`ga-disable-${GA_MEASUREMENT_ID}`], true);
-
-  // 5. Withdrawing consent on public page disables tracking and clears _ga cookies
-  assert.equal(
-    syncPublicAnalytics(
-      { pathname: '/help', analyticsConsent: false, pageTitle: 'Help' },
-      { win: mockWin, doc: mockDoc }
-    ),
-    'disabled'
-  );
+  for (const pathname of ['/', '/help', '/vault', '/auth']) {
+    assert.equal(syncPublicAnalytics({ pathname, analyticsConsent: true }, { win: mockWin, doc: mockDoc }), 'disabled');
+  }
+  assert.equal(appendedScripts.length, 0);
   assert.equal(mockWin[`ga-disable-${GA_MEASUREMENT_ID}`], true);
   assert.equal(cookieJar.includes('_ga='), false);
   assert.equal(cookieJar.includes('_ga_R8QMKMTLV4='), false);
   assert.equal(cookieJar.includes('sb-auth=keep'), true);
   assert.ok(cookieWrites.length > 0);
+  assert.equal(mockWin.dataLayer, undefined);
 
   // Direct cookie cleanup helper sanity check
   clearGoogleAnalyticsCookies(undefined, 'lok-snowy.vercel.app');
@@ -338,9 +279,10 @@ test('landing page and encryption showcase exclude developer jargon and keep exa
   }
 
   const landingContent = fs.readFileSync(landingFiles[0], 'utf8');
-  assert.match(landingContent, /Your secrets stay yours\./);
-  assert.match(landingContent, /Continue securely with Google or GitHub\./);
-  assert.match(landingContent, /Your personal passphrase keeps your vault protected\./);
-  assert.match(landingContent, /Your encrypted information stays synchronized across your devices\./);
-  assert.match(landingContent, /href="\/security"/);
+  const homeCopy = fs.readFileSync(path.resolve(process.cwd(), 'src/lib/seo/home.ts'), 'utf8');
+  assert.match(homeCopy, /Sign in with Google or GitHub, then create a vault passphrase/);
+  assert.match(homeCopy, /Your passphrase unlocks your saved items/);
+  assert.match(homeCopy, /encrypts passwords, notes and other vault entries before uploading/);
+  assert.match(landingContent, /link\('\/security',/);
+  assert.match(landingContent, /STEPS.map/);
 });

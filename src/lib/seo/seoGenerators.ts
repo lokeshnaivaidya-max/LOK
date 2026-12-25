@@ -166,7 +166,7 @@ export function generateLlmsTxt(): string {
     `- [Help Center & Answers](${PRODUCTION_ORIGIN}/help): Direct answers on encryption, supported items, Google/GitHub sign-in, multi-device sync, backups, and data deletion.`,
     `- [Privacy Policy](${PRODUCTION_ORIGIN}/privacy): Transparent separation between encrypted vault items and essential account information.`,
     `- [Terms of Use](${PRODUCTION_ORIGIN}/terms): Account eligibility, user ownership, passphrase responsibility, and liability boundaries.`,
-    `- [Cookie Policy](${PRODUCTION_ORIGIN}/cookies): Essential sign-in session storage, appearance preferences, and optional opt-in public-page analytics with zero marketing cookies.`,
+    `- [Cookie Policy](${PRODUCTION_ORIGIN}/cookies): Essential sign-in session storage, appearance preferences, with no third-party analytics or marketing cookies.`,
     `- [Disclaimer](${PRODUCTION_ORIGIN}/disclaimer): Software limitations, offline backup recommendations, and third-party brand non-affiliation.`,
     `- [Acceptable Use Policy](${PRODUCTION_ORIGIN}/acceptable-use): Rules for lawful use of LOK and its infrastructure.`,
     `- [Copyright & Intellectual Property](${PRODUCTION_ORIGIN}/copyright): Ownership notices, third-party asset acknowledgments, and infringement reporting.`,
@@ -266,10 +266,10 @@ export function renderPublicRouteBodyHtml(route: PublicIndexableRoute): string {
         <h2>Inside your <i>vault.</i></h2>
         <div class="steps">${STEPS.map(([heading, text]) => `<article><div class="step-content" style="grid-column:1/-1"><h3>${escapeHtml(heading)}</h3><p>${escapeHtml(text)}</p></div></article>`).join('')}</div>
         <a href="/help#vault-preview" class="textlink">Try the vault preview ↗</a> <a href="/generator">Generate a password ↗</a>
-        <div class="answers">
-          <div><div class="over">Security &amp; recovery</div><h2>What stays <i>private?</i></h2><a href="/security">Explore security ↗</a><p><a href="${SECURITY_WHITEPAPER_URL}">Read the security whitepaper ↗</a></p><p><a href="${PUBLIC_SOURCE_URL}">Review the source code ↗</a></p></div>
+        <section class="answers" id="security-summary" aria-labelledby="security-summary-heading">
+          <div><div class="over">Security &amp; recovery</div><h2 id="security-summary-heading">What stays <i>private?</i></h2><a href="/security">Explore security ↗</a><p><a href="${SECURITY_WHITEPAPER_URL}">Read the security whitepaper ↗</a></p><p><a href="${PUBLIC_SOURCE_URL}">Review the source code ↗</a></p></div>
           <div>${ANSWERS.map(([question, answer]) => `<details open><summary>${escapeHtml(question)}</summary><p>${escapeHtml(answer)}</p></details>`).join('')}</div>
-        </div>
+        </section>
       </section>
     </main>
     ${renderSharedPublicFooterHtml()}
@@ -338,7 +338,7 @@ export function renderPublicRouteBodyHtml(route: PublicIndexableRoute): string {
       <article>
         <p style="font-size:0.75rem;letter-spacing:0.12em;text-transform:uppercase;color:var(--lok-cobalt,#333333);">COOKIE POLICY &amp; BROWSER STORAGE</p>
         <h1>Transparent browser storage.</h1>
-        <p>LOK runs zero advertising or marketing cookies. Essential browser storage keeps you signed in, remembers your light or dark appearance choice, and saves your privacy preferences, while optional Google Analytics runs on public informational pages only after you opt in.</p>
+        <p>LOK runs zero advertising or marketing cookies. Essential browser storage keeps you signed in, remembers your light or dark appearance choice, and saves your privacy preferences, with no third-party analytics or marketing scripts.</p>
       </article>
     </main>
     ${renderSharedPublicFooterHtml()}

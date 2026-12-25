@@ -31,7 +31,7 @@ export const CookieNoticeBanner: React.FC<CookieNoticeBannerProps> = ({
         >
           <p className="text-[11.5px] sm:text-xs leading-snug text-[#535353] dark:text-[#BBBBBB]">
             <span className="font-medium text-[#090909] dark:text-[#FFFFFF]">Private storage.</span> Essential sign-in
-            state only, plus optional UI preferences and opt-in public-page analytics. Zero marketing trackers.
+            state only, plus optional UI preferences. No analytics or marketing trackers.
           </p>
 
           <div className="mt-2 flex items-center justify-between gap-2 pt-2 border-t border-[#090909]/8 dark:border-white/10">

@@ -203,10 +203,10 @@ export function LandingPage({
           {previewReady ? <Suspense fallback={<p role="status">Loading sample vault…</p>}><HomeVaultPreview /></Suspense> :
             <button className="screenplay" onClick={() => setPreviewReady(true)}>Load interactive vault preview ↗</button>}
         </div>
-        <div className="answers" id="security-summary">
+        <section className="answers" id="security-summary" aria-labelledby="security-summary-heading">
           <div>
             <div className="over">Security & recovery</div>
-            <h2>
+            <h2 id="security-summary-heading">
               What stays <i>private?</i>
             </h2>
             {link('/security', 'Explore security ↗', 'textlink')}
@@ -221,7 +221,7 @@ export function LandingPage({
               </details>
             ))}
           </div>
-        </div>
+        </section>
       </section>
       <footer className="endpage">
         <div className="footer-top">

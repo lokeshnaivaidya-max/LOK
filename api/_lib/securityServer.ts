@@ -51,7 +51,15 @@ export function getOtpHmacSecret(): string | null {
 }
 
 export function getRuntimeRateSalt(): string {
-  return getOtpHmacSecret() || EPHEMERAL_RUNTIME_RATE_SALT;
+  const dedicated = (process.env.LOK_RATE_LIMIT_HMAC_SECRET || '').trim();
+  if (dedicated.length >= 32) return dedicated;
+  const otp = getOtpHmacSecret();
+  if (otp) return otp;
+  // Serverless instances must agree on the same pseudonymization secret.
+  // Derive an independent fallback from a server-only credential, never a public key.
+  const service = (process.env.SUPABASE_SERVICE_ROLE_KEY || '').trim();
+  if (service) return hmacSha256Hex(service, 'lok:rate-limit:v1');
+  return EPHEMERAL_RUNTIME_RATE_SALT;
 }
 
 export function generateSixDigitOtp(): string {
@@ -116,7 +124,7 @@ function isTrustedOriginString(raw: string, hostHeader: string | string[] | unde
   if (local) return !deployed && ['http:', 'https:'].includes(parsed.protocol) &&
     (parsed.host === hostHeader || parsed.port === '3000');
   return parsed.protocol === 'https:' &&
-    (parsed.host === hostHeader || getAllowedOriginSet().has(parsed.origin));
+    (getAllowedOriginSet().has(parsed.origin) || (!deployed && parsed.host === hostHeader));
 }
 
 export function validateRequestOrigin(req: VercelRequest): boolean {
@@ -212,25 +220,27 @@ export async function verifySupabaseBearerUser(
   authHeaderRaw: string | string[] | undefined,
   fetchImpl: typeof fetch = globalThis.fetch
 ): Promise<VerifiedBearerUser | null> {
-  const authHeader = Array.isArray(authHeaderRaw) ? authHeaderRaw[0] : authHeaderRaw;
+  if (Array.isArray(authHeaderRaw)) return null;
+  const authHeader = authHeaderRaw;
   if (!authHeader || !authHeader.startsWith('Bearer ')) return null;
   const token = authHeader.slice('Bearer '.length).trim();
-  if (!token || token.length > 4096) return null;
+  if (!token || token.length > 8192 || !/^[\w.-]+$/.test(token)) return null;
 
   const supabaseUrl = getSupabaseUrlServer();
   const publishableKey = getSupabasePublishableKeyServer();
   if (!supabaseUrl || !publishableKey) return null;
 
-  const res = await fetchImpl(`${supabaseUrl.replace(/\/+$/, '')}/auth/v1/user`, {
-    method: 'GET',
-    headers: {
-      Authorization: `Bearer ${token}`,
-      apikey: publishableKey,
-    },
-  });
-
+  let res: Response;
+  try {
+    res = await fetchImpl(`${supabaseUrl.replace(/\/+$/, '')}/auth/v1/user`, {
+      method: 'GET',
+      redirect: 'error',
+      signal: AbortSignal.timeout(12000),
+      headers: { Authorization: `Bearer ${token}`, apikey: publishableKey },
+    });
+  } catch { return null; }
   if (!res.ok) return null;
-  const user = (await res.json()) as {
+  const user = (await res.json().catch(() => null)) as {
     id?: string;
     email?: string;
     email_confirmed_at?: string | null;
@@ -238,7 +248,7 @@ export async function verifySupabaseBearerUser(
     user_metadata?: { full_name?: string; name?: string };
   };
 
-  if (!user?.id || !user?.email) return null;
+  if (typeof user?.id !== 'string' || !user.id || typeof user?.email !== 'string' || !user.email) return null;
 
   // Inspect verified JWT claims strictly AFTER Supabase confirmed token authenticity
   const claims = parseJwtClaimsUnsafe(token);
@@ -247,7 +257,7 @@ export async function verifySupabaseBearerUser(
   return {
     id: user.id,
     email: user.email,
-    emailConfirmed: Boolean(user.email_confirmed_at || user.confirmed_at),
+    emailConfirmed: Boolean(user.email_confirmed_at),
     aal,
     sessionId: claims.session_id || null,
     bearerToken: token,
@@ -259,22 +269,16 @@ export async function assertSessionNotRevoked(
   supabaseAdmin: SupabaseClient,
   user: Pick<VerifiedBearerUser, 'id' | 'sessionId' | 'bearerToken'>
 ): Promise<boolean> {
-  const sessionKeyHash = computeSessionBindingHash(user);
+  // An expired/deleted Supabase Auth session is not made active by a missing
+  // local user_sessions row. The service-only RPC checks both in one read.
+  if (!user.sessionId) return false;
   try {
-    const { data, error } = await supabaseAdmin
-      .from('user_sessions')
-      .select('revoked_at')
-      .eq('user_id', user.id)
-      .eq('session_key_hash', sessionKeyHash)
-      .maybeSingle();
-
-    if (error) {
-      return false;
-    }
-    if (data && (data as { revoked_at?: string | null }).revoked_at) {
-      return false;
-    }
-    return true;
+    const { data, error } = await supabaseAdmin.rpc('lok_service_session_is_active', {
+      p_user_id: user.id,
+      p_session_id: user.sessionId,
+      p_session_key_hash: computeSessionBindingHash(user),
+    });
+    return !error && data === true;
   } catch {
     return false;
   }
@@ -307,13 +311,10 @@ export async function checkUserHasVerifiedMfa(
   supabaseAdmin: SupabaseClient,
   userId: string
 ): Promise<boolean> {
-  try {
-    const { data, error } = await supabaseAdmin.auth.admin.mfa.listFactors({ userId });
-    if (error || !data) return false;
-    return (data.factors ?? []).some((factor) => factor.status === 'verified');
-  } catch {
-    return false;
-  }
+  const { data, error } = await supabaseAdmin.auth.admin.mfa.listFactors({ userId });
+  // Unavailability is distinct from "no enrolled factors".
+  if (error || !data || !Array.isArray(data.factors)) throw new Error('MFA_STATUS_UNAVAILABLE');
+  return data.factors.some((factor) => factor.status === 'verified');
 }
 
 export async function enforcePersistentRateLimit(
@@ -332,10 +333,9 @@ export async function enforcePersistentRateLimit(
     throw new Error('Rate limit verification failed.');
   }
   const row = Array.isArray(data) ? data[0] : data;
-  return {
-    allowed: Boolean(row?.allowed),
-    retryAfterSeconds: Number(row?.retry_after_seconds ?? 60),
-  };
+  if (typeof row?.allowed !== 'boolean') throw new Error('Invalid rate limit state.');
+  const seconds = Number(row.retry_after_seconds ?? 60);
+  return { allowed: row.allowed, retryAfterSeconds: Number.isFinite(seconds) && seconds > 0 ? seconds : 60 };
 }
 
 export function resolveOfficialLogoPath(): string {
@@ -606,8 +606,16 @@ export async function requireMfaAal2IfEnrolled(
   hasMfaFn: typeof checkUserHasVerifiedMfa = checkUserHasVerifiedMfa,
   errorMessage = 'Two-factor verification required.'
 ): Promise<boolean> {
-  const mfaEnrolled = await hasMfaFn(supabaseAdmin, user.id);
-  if (mfaEnrolled && user.aal !== 'aal2') {
+  if (user.aal === 'aal2') return true;
+  let mfaEnrolled: boolean;
+  try {
+    mfaEnrolled = await hasMfaFn(supabaseAdmin, user.id);
+    if (typeof mfaEnrolled !== 'boolean') throw new Error('MFA_STATUS_UNAVAILABLE');
+  } catch {
+    res.status(503).json({ code: 'mfa_status_unavailable', error: 'Unable to verify two-factor authentication. Please try again.' });
+    return false;
+  }
+  if (mfaEnrolled) {
     res.status(403).json({
       code: 'mfa_required',
       error: errorMessage,
