@@ -12,6 +12,7 @@ export function checkClientAssets(directory: string): void {
     'LOK_EMAIL_INTERNAL_SECRET',
     'LOK_OTP_HMAC_SECRET',
     'LOK_INDEXNOW_TRIGGER_SECRET',
+    'LOK_GA4_API_SECRET',
   ]
     .map((name) => process.env[name]?.trim())
     .filter((value): value is string => !!value && value.length >= 8);

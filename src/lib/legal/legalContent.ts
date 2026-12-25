@@ -257,7 +257,7 @@ export const PRIVACY_DOCUMENT: LegalDocumentSpec = {
       title: 'Analytics and Tracking',
       paragraphs: [
         'LOK does not load third-party analytics or marketing scripts on the vault website, including public informational pages.',
-        'Legacy Google Analytics cookies are cleared without removing essential authentication or preference storage.',
+        'If you explicitly opt in, LOK may send public informational page counts to Google Analytics via our server. No sign-in, account, vault or password generator page is measured. We send only an allowlisted page path and title, plus a pseudonymous identifier that lasts for one public document. We do not forward your browser IP address, referrer, search parameters, or account information. Google receives and processes these limited events under its own privacy policy (https://policies.google.com/privacy). You can withdraw consent in Cookie Preferences at any time. Legacy analytics cookies are cleared without removing essential authentication or preference storage.',
       ],
     },
     {

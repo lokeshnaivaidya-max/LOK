@@ -14,12 +14,13 @@ import { hasStoredSupabaseSession, isSupabaseConfigured } from './lib/supabase/c
 import { isOAuthCallbackLocation } from './lib/supabase/oauthCallback';
 import type { SettingsFactorItem } from './components/vault/SettingsPage';
 import {
+  COOKIE_CONSENT_STORAGE_KEY,
   readCookieConsent,
   saveCookieConsent,
   type CookieConsentSelection,
   type CookieConsentState,
 } from './lib/privacy/cookieConsent';
-import { syncPublicAnalytics } from './lib/privacy/analytics';
+import { PUBLIC_ANALYTICS_AVAILABLE, syncPublicAnalytics } from './lib/privacy/analytics';
 import { ThemeProvider, useTheme } from './hooks/useTheme';
 import { KeyboardShortcutProvider } from './hooks/useKeyboardShortcuts';
 import {
@@ -220,15 +221,23 @@ function LokApplicationShell({
   }, []);
 
   useEffect(() => {
+    const update = (event: StorageEvent) => {
+      if (event.key === COOKIE_CONSENT_STORAGE_KEY || event.key === null) setCookieConsent(readCookieConsent());
+    };
+    window.addEventListener('storage', update);
+    return () => window.removeEventListener('storage', update);
+  }, []);
+
+  useEffect(() => {
     if (typeof window === 'undefined') return;
     syncPublicAnalytics({
-      pathname,
-      search,
+      pathname: window.location.pathname,
+      search: window.location.search,
       hash: window.location.hash,
-      analyticsConsent: cookieConsent.categories.analytics && !shouldInitAuth && !isPrivateOrAuthRoute,
-      pageTitle: typeof document !== 'undefined' ? document.title : 'LOK',
+      analyticsConsent: PUBLIC_ANALYTICS_AVAILABLE && cookieConsent.categories.analytics && !shouldInitAuth &&
+        !isPrivateOrAuthRoute && !session && !hasStoredSupabaseSession(),
     });
-  }, [pathname, search, cookieConsent.categories.analytics, shouldInitAuth, isPrivateOrAuthRoute]);
+  }, [pathname, search, cookieConsent.categories.analytics, shouldInitAuth, isPrivateOrAuthRoute, session]);
 
   sessionRef.current = session;
   currentSessionKeyHashRef.current = currentSessionKeyHash;
@@ -808,7 +817,9 @@ function LokApplicationShell({
   };
 
   const handleUpdateCookieConsent = (selection: CookieConsentSelection | boolean) => {
-    setCookieConsent(saveCookieConsent(selection));
+    const functional = typeof selection === 'boolean' ? selection : selection.functional;
+    const analytics = typeof selection === 'boolean' ? selection : selection.analytics === true;
+    setCookieConsent(saveCookieConsent({ functional, analytics: PUBLIC_ANALYTICS_AVAILABLE && analytics }));
   };
 
   const userDisplay = {

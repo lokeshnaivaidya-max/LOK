@@ -17,6 +17,7 @@ const API_ENTRYPOINTS = [
   'api/delete-account.ts',
   'api/vault-config.ts',
   'api/indexnow.ts',
+  'api/public-analytics.ts',
 ] as const;
 
 function listTsFilesRecursive(dir: string): string[] {
@@ -131,8 +132,8 @@ test('Vercel serverless build packages all dependencies and executes compiled ES
       assert.ok(outFiles['src/lib/email/templates.js'], `Missing src/lib/email/templates.js in ${entrypoint} package`);
       assert.ok(outFiles['public/brand/logo.png'], `Missing public/brand/logo.png in ${entrypoint} package`);
 
-      if (entrypoint === 'api/indexnow.ts') {
-        assert.ok(outFiles['src/lib/seo/seoMetadata.js'], 'Missing src/lib/seo/seoMetadata.js in api/indexnow.ts package');
+      if (entrypoint === 'api/indexnow.ts' || entrypoint === 'api/public-analytics.ts') {
+        assert.ok(outFiles['src/lib/seo/seoMetadata.js'], 'Missing src/lib/seo/seoMetadata.js in API package');
       }
 
       for (const [relPath, fileObj] of Object.entries(outFiles)) {

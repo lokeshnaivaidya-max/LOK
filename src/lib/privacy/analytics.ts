@@ -1,132 +1,34 @@
-import { isNonProductionPreviewHost } from '../../components/seo/SeoHeadSync';
-import { PUBLIC_INDEXABLE_ROUTES } from '../seo/seoMetadata';
+import { GA_MEASUREMENT_ID, PRODUCTION_ANALYTICS_ORIGIN, isAnalyticsRoute } from './analyticsRoutes';
+export { GA_MEASUREMENT_ID, PRODUCTION_ANALYTICS_ORIGIN } from './analyticsRoutes';
 
-export const GA_MEASUREMENT_ID = 'G-R8QMKMTLV4';
-export const GA_SCRIPT_SRC = `https://www.googletagmanager.com/gtag/js?id=${GA_MEASUREMENT_ID}`;
-export const PRODUCTION_ANALYTICS_ORIGIN = 'https://lok-snowy.vercel.app';
+declare const __LOK_PUBLIC_ANALYTICS_ENABLED__: boolean;
+export const PUBLIC_ANALYTICS_AVAILABLE =
+  typeof __LOK_PUBLIC_ANALYTICS_ENABLED__ !== 'undefined' && __LOK_PUBLIC_ANALYTICS_ENABLED__;
 
 const GA_DISABLE_KEY = `ga-disable-${GA_MEASUREMENT_ID}` as const;
-
-const EXCLUDED_ROUTE_PREFIXES = [
-  '/generator',
-  '/auth',
-  '/onboarding',
-  '/vault',
-  '/settings',
-  '/403',
-  '/offline',
-  '/not-found',
-] as const;
-
-const EXCLUDED_SEARCH_PARAMS = [
-  'code',
-  'error_description',
-  'access_token',
-  'refresh_token',
-  'token_hash',
-  'recovery',
-] as const;
-
-export interface SanitizedPageViewPayload {
-  page_title: string;
-  page_path: string;
-  page_location: string;
-  send_to: string;
-}
 
 export interface SyncPublicAnalyticsOptions {
   pathname: string;
   search?: string;
   hash?: string;
   analyticsConsent: boolean;
-  pageTitle?: string;
 }
-
 export interface AnalyticsGlobalWindow {
-  dataLayer?: unknown[];
-  gtag?: (...args: unknown[]) => void;
-  location: {
-    hostname: string;
-    origin: string;
-    protocol: string;
-  };
+  location: { hostname: string; origin: string; protocol: string };
+  crypto?: Pick<Crypto, 'randomUUID'>;
+  fetch?: typeof fetch;
   [key: string]: unknown;
 }
+export type AnalyticsDocument = Pick<Document, 'cookie'>;
 
-export interface AnalyticsDocument {
-  cookie: string;
-  title?: string;
-  head: {
-    querySelector: (selector: string) => Element | null;
-    appendChild: (node: Node) => Node;
-  };
-  createElement: (tagName: string) => HTMLScriptElement;
-}
-
-let initializedGtag = false;
-let lastTrackedPageKey: string | null = null;
-
-function normalizeAnalyticsPathname(rawPathname: string): string {
-  const trimmed = rawPathname.trim();
-  if (!trimmed || trimmed === '/') return '/';
-  const withoutQueryOrHash = trimmed.split(/[?#]/, 1)[0] || '/';
-  return withoutQueryOrHash.length > 1 && withoutQueryOrHash.endsWith('/')
-    ? withoutQueryOrHash.slice(0, -1)
-    : withoutQueryOrHash;
-}
-
-function hasExcludedParams(rawSegment: string, prefix: '?' | '#'): boolean {
-  const trimmed = rawSegment.trim();
-  if (!trimmed) return false;
-  const body = trimmed.startsWith(prefix) ? trimmed.slice(1) : trimmed;
-  if (!body) return false;
-  const params = new URLSearchParams(body);
-  if (EXCLUDED_SEARCH_PARAMS.some((key) => params.has(key))) {
-    return true;
-  }
-  return params.get('type') === 'recovery';
-}
-
+// All query strings and fragments are excluded, not merely known auth parameters.
 export function isPublicAnalyticsRoute(pathname: string, search = '', hash = ''): boolean {
-  const normalizedPath = normalizeAnalyticsPathname(pathname);
-
-  if (
-    EXCLUDED_ROUTE_PREFIXES.some(
-      (prefix) => normalizedPath === prefix || normalizedPath.startsWith(`${prefix}/`)
-    )
-  ) {
-    return false;
-  }
-
-  if (!(PUBLIC_INDEXABLE_ROUTES as readonly string[]).includes(normalizedPath)) {
-    return false;
-  }
-
-  if (hasExcludedParams(search, '?') || hasExcludedParams(hash, '#')) {
-    return false;
-  }
-
-  return true;
+  const normalized = pathname.length > 1 && pathname.endsWith('/') ? pathname.slice(0, -1) : pathname;
+  return !search && !hash && isAnalyticsRoute(normalized);
 }
 
 export function isAnalyticsHostEligible(hostname: string): boolean {
-  if (!hostname) return false;
-  return !isNonProductionPreviewHost(hostname);
-}
-
-export function buildSanitizedPageViewPayload(
-  pathname: string,
-  origin: string,
-  title: string
-): SanitizedPageViewPayload {
-  const cleanPath = normalizeAnalyticsPathname(pathname);
-  const cleanOrigin = (origin || PRODUCTION_ANALYTICS_ORIGIN).replace(/\/+$/, '');
-  return {
-    page_title: title || 'LOK',
-    page_path: cleanPath,
-    page_location: `${cleanOrigin}${cleanPath}`,
-    send_to: GA_MEASUREMENT_ID,
-  };
+  return hostname === new URL(PRODUCTION_ANALYTICS_ORIGIN).hostname;
 }
 
 export function clearGoogleAnalyticsCookies(
@@ -160,41 +62,45 @@ export function clearGoogleAnalyticsCookies(
   }
 }
 
+
+// Limited, unlinkable to an account: a new random handle per public document,
+// reset on opt-out or when leaving eligibility. Never persisted in storage.
+let publicDocumentId: string | null = null;
+let lastPage: string | null = null;
 export function resetAnalyticsRuntimeForTests(): void {
-  initializedGtag = false;
-  lastTrackedPageKey = null;
+  publicDocumentId = null;
+  lastPage = null;
 }
 
-function getAnalyticsRuntime(
-  win?: AnalyticsGlobalWindow,
-  doc?: AnalyticsDocument
-): { win: AnalyticsGlobalWindow; doc: AnalyticsDocument } | null {
-  const resolvedWin =
-    win ?? (typeof window !== 'undefined' ? (window as unknown as AnalyticsGlobalWindow) : undefined);
-  const resolvedDoc =
-    doc ?? (typeof document !== 'undefined' ? (document as unknown as AnalyticsDocument) : undefined);
-  if (!resolvedWin || !resolvedDoc) return null;
-  return { win: resolvedWin, doc: resolvedDoc };
-}
-
-// Security boundary: no third-party executable code may run on the vault's origin,
-// even on public pages. A script on that origin could access persisted auth
-// tokens and observe other same-origin contexts. Retire legacy cookies without
-// touching essential account storage.
+/** The browser never contacts Google. Only a fixed first-party endpoint receives allowed paths. */
 export function syncPublicAnalytics(
-  _options: SyncPublicAnalyticsOptions,
+  options: SyncPublicAnalyticsOptions,
   env?: { win?: AnalyticsGlobalWindow; doc?: AnalyticsDocument }
-): 'disabled' {
-  const runtime = getAnalyticsRuntime(env?.win, env?.doc);
-  if (!runtime) return 'disabled';
-  const { win, doc } = runtime;
+): 'disabled' | 'duplicate' | 'queued' {
+  const win = env?.win ?? (typeof window !== 'undefined' ? window as unknown as AnalyticsGlobalWindow : undefined);
+  const doc = env?.doc ?? (typeof document !== 'undefined' ? document : undefined);
+  if (!win || !doc) return 'disabled';
+  // Older builds used gtag; keep it disabled and clear its cookies.
   win[GA_DISABLE_KEY] = true;
-  if (typeof win.gtag === 'function') {
-    win.gtag('consent', 'update', {
-      analytics_storage: 'denied', ad_storage: 'denied',
-      ad_user_data: 'denied', ad_personalization: 'denied',
-    });
-  }
   clearGoogleAnalyticsCookies(doc, win.location.hostname);
-  return 'disabled';
+  if (!options.analyticsConsent || win.location.origin !== PRODUCTION_ANALYTICS_ORIGIN ||
+      !isAnalyticsHostEligible(win.location.hostname) || win.location.protocol !== 'https:' ||
+      !isPublicAnalyticsRoute(options.pathname, options.search, options.hash) ||
+      !win.crypto?.randomUUID || !win.fetch) {
+    resetAnalyticsRuntimeForTests();
+    return 'disabled';
+  }
+  const pathname = options.pathname === '/' ? '/' : options.pathname.replace(/\/$/, '');
+  if (lastPage === pathname) return 'duplicate';
+  publicDocumentId ??= win.crypto.randomUUID();
+  lastPage = pathname;
+  // Never include credentials, location query/fragment, title DOM, referrer,
+  // user agent, account metadata, vault data, or a persistent browser identifier.
+  void win.fetch('/api/public-analytics', {
+    method: 'POST', credentials: 'omit', referrerPolicy: 'no-referrer',
+    redirect: 'error', cache: 'no-store',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ path: pathname, documentId: publicDocumentId }),
+  }).catch(() => { /* Analytics must not affect the site or retry in the background. */ });
+  return 'queued';
 }

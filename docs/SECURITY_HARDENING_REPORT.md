@@ -43,8 +43,9 @@ certification or guarantee against compromise.
   stricter production origin and bearer checks; non-redirecting bounded upstream
   verification; strict handling of limiter results.
 - Script trust boundary: third-party executable analytics is retired for every
-  route on the vault origin, analytics consent is disabled, legacy analytics
-  cookies are cleared, CSP and privacy copy updated. Essential auth and encrypted
+  route on the vault origin, legacy analytics cookies are cleared, and CSP
+  remains unchanged. The subsequent opt-in public-page Measurement Protocol
+  integration uses only first-party requests; see SEO_ANALYTICS.md. Essential auth and encrypted
   device recovery storage are not removed.
 - Database migration history reconciled with previously applied live migrations.
   A separate staging-only follow-up SQL candidate is documented in

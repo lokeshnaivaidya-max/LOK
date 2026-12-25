@@ -12,6 +12,8 @@ export default defineConfig(() => {
     // Do not expose arbitrary VITE_* variables. Only explicitly allowlisted public values below.
     envPrefix: [],
     define: {
+      // Expose a boolean only; the server-side GA secret never enters the client build.
+      __LOK_PUBLIC_ANALYTICS_ENABLED__: JSON.stringify(process.env.VERCEL_ENV === 'production' && Boolean(process.env.LOK_GA4_API_SECRET?.trim())),
       // Original production names remain supported. These are public browser values only.
       'import.meta.env.NEXT_PUBLIC_SUPABASE_URL': JSON.stringify(process.env.NEXT_PUBLIC_SUPABASE_URL ?? ''),
       'import.meta.env.NEXT_PUBLIC_SITE_URL': JSON.stringify(process.env.NEXT_PUBLIC_SITE_URL ?? ''),

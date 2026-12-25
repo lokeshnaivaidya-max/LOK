@@ -8,6 +8,7 @@ async function request(path, status = 200) {
 }
 const home = await request('/');
 assert.match(home.headers.get('content-security-policy') || '', /frame-ancestors 'none'/);
+assert.doesNotMatch(home.headers.get('content-security-policy') || '', /googletagmanager|google-analytics/);
 assert.match(home.headers.get('strict-transport-security') || '', /max-age=/);
 assert.match(await home.text(), /L\.O\.K|LOK/);
 
@@ -34,4 +35,13 @@ const denied = await fetch(origin + '/api/client-data', {
   signal: AbortSignal.timeout(15000),
 });
 assert.equal(denied.status, 401, 'Unauthenticated vault access must be rejected');
+const verification = await request('/googlea358316a63c0abd7.html');
+assert.match(await verification.text(), /google-site-verification: googlea358316a63c0abd7.html/);
+const analyticsDenied = await fetch(origin + '/api/public-analytics', {
+  method: 'POST',
+  headers: { 'Content-Type': 'application/json', Origin: 'https://invalid.example' },
+  body: JSON.stringify({ path: '/vault', documentId: 'c56a4180-65aa-42ec-a945-5fd21dec0538' }),
+  signal: AbortSignal.timeout(15000),
+});
+assert.equal(analyticsDenied.status, 403, 'Cross-origin analytics requests must be rejected, no events emitted');
 console.log('Public production smoke checks passed.');

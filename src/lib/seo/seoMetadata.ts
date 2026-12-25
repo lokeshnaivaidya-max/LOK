@@ -303,7 +303,7 @@ const ROUTE_SEO_MAP: Record<AnySeoRoute, RouteSeoSpec> = {
     indexable: true,
     title: 'Cookie Policy & Browser Storage — L.O.K',
     description:
-      'See how LOK uses essential browser storage for sign-in, themes, and consent choices, with no third-party analytics or marketing cookies.',
+      'See how LOK uses essential browser storage for sign-in, themes, and consent choices, and optional public-page analytics without third-party scripts or tracking cookies.',
     canonicalUrl: `${PRODUCTION_ORIGIN}/cookies`,
     robots: 'index, follow',
     ogType: 'article',

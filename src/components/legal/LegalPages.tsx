@@ -579,7 +579,7 @@ export const LegalPageView: React.FC<LegalPageViewProps> = ({
                   <p className="text-sm text-[#535353] dark:text-[#BBBBBB]">
                     LOK runs zero advertising pixels or marketing trackers. Essential browser storage
                     keeps you signed in, remembers your appearance theme, and saves your consent
-                    choice. Third-party analytics scripts are disabled throughout LOK for security.
+                    choice. No third-party analytics scripts are loaded. Optional Google Analytics public page counts are sent through LOK’s server only after consent.
                   </p>
                 </div>
 
@@ -633,7 +633,7 @@ export const LegalPageView: React.FC<LegalPageViewProps> = ({
                     02. Manage your preferences
                   </h2>
                   <p className="text-sm text-[#535353] dark:text-[#BBBBBB]">
-                    Marketing and analytics cookies are not used on LOK. You can manage optional functional preferences without signing out.
+                    No marketing or analytics cookies are used. You can allow or withdraw consent for limited public-page counts sent through LOK’s server, and manage functional preferences without signing out.
                   </p>
                   <CookiePreferencesPanel
                     consent={cookieConsent}

@@ -166,7 +166,7 @@ export function generateLlmsTxt(): string {
     `- [Help Center & Answers](${PRODUCTION_ORIGIN}/help): Direct answers on encryption, supported items, Google/GitHub sign-in, multi-device sync, backups, and data deletion.`,
     `- [Privacy Policy](${PRODUCTION_ORIGIN}/privacy): Transparent separation between encrypted vault items and essential account information.`,
     `- [Terms of Use](${PRODUCTION_ORIGIN}/terms): Account eligibility, user ownership, passphrase responsibility, and liability boundaries.`,
-    `- [Cookie Policy](${PRODUCTION_ORIGIN}/cookies): Essential sign-in session storage, appearance preferences, with no third-party analytics or marketing cookies.`,
+    `- [Cookie Policy](${PRODUCTION_ORIGIN}/cookies): Essential sign-in session storage, appearance preferences, plus optional server-side public-page analytics with no tracking cookies.`,
     `- [Disclaimer](${PRODUCTION_ORIGIN}/disclaimer): Software limitations, offline backup recommendations, and third-party brand non-affiliation.`,
     `- [Acceptable Use Policy](${PRODUCTION_ORIGIN}/acceptable-use): Rules for lawful use of LOK and its infrastructure.`,
     `- [Copyright & Intellectual Property](${PRODUCTION_ORIGIN}/copyright): Ownership notices, third-party asset acknowledgments, and infringement reporting.`,
@@ -338,7 +338,7 @@ export function renderPublicRouteBodyHtml(route: PublicIndexableRoute): string {
       <article>
         <p style="font-size:0.75rem;letter-spacing:0.12em;text-transform:uppercase;color:var(--lok-cobalt,#333333);">COOKIE POLICY &amp; BROWSER STORAGE</p>
         <h1>Transparent browser storage.</h1>
-        <p>LOK runs zero advertising or marketing cookies. Essential browser storage keeps you signed in, remembers your light or dark appearance choice, and saves your privacy preferences, with no third-party analytics or marketing scripts.</p>
+        <p>LOK runs zero advertising or marketing cookies. Essential browser storage keeps you signed in, remembers your light or dark appearance choice, and saves your privacy preferences, with no third-party scripts or tracking cookies. With explicit consent, LOK can send limited public-page counts to Google Analytics via its server. Sign-in, vault, and password generator pages are excluded.</p>
       </article>
     </main>
     ${renderSharedPublicFooterHtml()}

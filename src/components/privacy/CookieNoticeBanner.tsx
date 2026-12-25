@@ -1,6 +1,7 @@
 import React from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { SlidersHorizontal } from 'lucide-react';
+import { PUBLIC_ANALYTICS_AVAILABLE } from '../../lib/privacy/analytics';
 import type { CookieConsentState } from '../../lib/privacy/cookieConsent';
 
 interface CookieNoticeBannerProps {
@@ -31,7 +32,7 @@ export const CookieNoticeBanner: React.FC<CookieNoticeBannerProps> = ({
         >
           <p className="text-[11.5px] sm:text-xs leading-snug text-[#535353] dark:text-[#BBBBBB]">
             <span className="font-medium text-[#090909] dark:text-[#FFFFFF]">Private storage.</span> Essential sign-in
-            state only, plus optional UI preferences. No analytics or marketing trackers.
+            state, optional UI preferences{PUBLIC_ANALYTICS_AVAILABLE ? ' and optional Google Analytics public-page counts' : ''}. No vault or marketing tracking.
           </p>
 
           <div className="mt-2 flex items-center justify-between gap-2 pt-2 border-t border-[#090909]/8 dark:border-white/10">

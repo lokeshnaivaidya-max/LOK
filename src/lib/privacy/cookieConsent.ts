@@ -24,7 +24,7 @@ export const OPTIONAL_DEMO_PREF_KEY = 'lok-optional-ui-pref';
 
 export function createDefaultConsentState(): CookieConsentState {
   return {
-    version: 1,
+    version: 2,
     decided: false,
     updatedAt: '',
     categories: {
@@ -43,13 +43,13 @@ export function readCookieConsent(): CookieConsentState {
     if (!raw) return createDefaultConsentState();
     const parsed = JSON.parse(raw) as Partial<CookieConsentState>;
     return {
-      version: 1,
-      decided: Boolean(parsed.decided),
+      version: 2,
+      decided: parsed.decided === true,
       updatedAt: typeof parsed.updatedAt === 'string' ? parsed.updatedAt : '',
       categories: {
         necessary: true,
         functional: Boolean(parsed.categories?.functional),
-        analytics: false,
+        analytics: parsed.version === 2 && parsed.decided === true && parsed.categories?.analytics === true,
         marketing: false,
       },
     };
@@ -60,10 +60,10 @@ export function readCookieConsent(): CookieConsentState {
 
 export function saveCookieConsent(selection: boolean | CookieConsentSelection): CookieConsentState {
   const functional = typeof selection === 'boolean' ? selection : Boolean(selection.functional);
-  const analytics = false; // Third-party analytics is disabled on the vault origin.
+  const analytics = typeof selection === 'boolean' ? selection : selection.analytics === true;
 
   const next: CookieConsentState = {
-    version: 1,
+    version: 2,
     decided: true,
     updatedAt: new Date().toISOString(),
     categories: {

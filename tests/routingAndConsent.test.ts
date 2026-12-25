@@ -12,9 +12,7 @@ import {
 } from '../src/lib/privacy/cookieConsent';
 import {
   GA_MEASUREMENT_ID,
-  GA_SCRIPT_SRC,
   PRODUCTION_ANALYTICS_ORIGIN,
-  buildSanitizedPageViewPayload,
   clearGoogleAnalyticsCookies,
   isAnalyticsHostEligible,
   isPublicAnalyticsRoute,
@@ -86,15 +84,20 @@ test('cookie consent defaults prohibit unconsented analytics/marketing and prese
 
     const analyticsOnly = saveCookieConsent({ functional: false, analytics: true });
     assert.equal(analyticsOnly.categories.functional, false);
-    assert.equal(analyticsOnly.categories.analytics, false);
-    assert.equal(readCookieConsent().categories.analytics, false);
+    assert.equal(analyticsOnly.categories.analytics, true);
+    assert.equal(readCookieConsent().categories.analytics, true);
     assert.equal(analyticsOnly.categories.marketing, false);
 
     const accepted = saveCookieConsent(true);
     assert.equal(accepted.categories.functional, true);
-    assert.equal(accepted.categories.analytics, false);
+    assert.equal(accepted.categories.analytics, true);
     assert.equal(readCookieConsent().categories.functional, true);
+    assert.equal(readCookieConsent().categories.analytics, true);
+    store.set(COOKIE_CONSENT_STORAGE_KEY, JSON.stringify({ ...accepted, version: 1 }));
+    assert.equal(readCookieConsent().categories.analytics, false, 'legacy consent must never authorize new analytics');
+    saveCookieConsent(false);
     assert.equal(readCookieConsent().categories.analytics, false);
+    assert.equal(store.get('sb-project-auth-token'), 'pkce-session-token');
     assert.equal(store.has(COOKIE_CONSENT_STORAGE_KEY), true);
   } finally {
     (globalThis as { window?: unknown }).window = originalWindow;
@@ -130,115 +133,55 @@ test('public analytics excludes the secret-generating route and allows only elig
   assert.equal(isPublicAnalyticsRoute('/', '', '#access_token=secret'), false);
 
   assert.equal(isAnalyticsHostEligible('lok-snowy.vercel.app'), true);
-  assert.equal(isAnalyticsHostEligible('localhost'), true);
+  assert.equal(isAnalyticsHostEligible('localhost'), false);
   assert.equal(isAnalyticsHostEligible('lok-git-feature-preview.vercel.app'), false);
 
-  const sanitized = buildSanitizedPageViewPayload('/help/?utm_source=test#top', 'https://lok-snowy.vercel.app/', 'Help');
-  assert.deepEqual(sanitized, {
-    page_title: 'Help',
-    page_path: '/help',
-    page_location: `${PRODUCTION_ANALYTICS_ORIGIN}/help`,
-    send_to: GA_MEASUREMENT_ID,
-  });
+  assert.equal(isPublicAnalyticsRoute('/', '?utm_source=campaign'), false);
+  assert.equal(isPublicAnalyticsRoute('/help', '', '#guide'), false);
 });
 
-test('syncPublicAnalytics gates gtag script loading, consent mode flags, excluded routes, and cookie revocation', () => {
+test('public analytics is consent-only, credential-free, deduplicated, and never contacts Google from the browser', () => {
   resetAnalyticsRuntimeForTests();
-
-  const appendedScripts: Array<{ src: string; async: boolean; attrs: Record<string, string> }> = [];
-  const cookieWrites: string[] = [];
+  const requests: Array<[unknown, RequestInit | undefined]> = [];
   let cookieJar = '_ga=GA1.1.123.456; _ga_R8QMKMTLV4=GS1.1.789; sb-auth=keep';
-
   const mockWin: AnalyticsGlobalWindow = {
-    location: {
-      hostname: 'lok-snowy.vercel.app',
-      origin: PRODUCTION_ANALYTICS_ORIGIN,
-      protocol: 'https:',
-    },
+    location: { hostname: 'lok-snowy.vercel.app', origin: PRODUCTION_ANALYTICS_ORIGIN, protocol: 'https:' },
+    crypto: { randomUUID: () => 'c56a4180-65aa-42ec-a945-5fd21dec0538' },
+    fetch: async (url, init) => { requests.push([url, init]); return new Response(null, { status: 204 }); },
   };
-
   const mockDoc: AnalyticsDocument = {
-    title: 'LOK — Personal Password Manager & Digital Vault',
-    get cookie() {
-      return cookieJar;
-    },
+    get cookie() { return cookieJar; },
     set cookie(val: string) {
-      cookieWrites.push(val);
-      const [pair] = val.split(';');
-      const [name] = pair.split('=');
       if (val.includes('max-age=0')) {
-        cookieJar = cookieJar
-          .split(';')
-          .map((c) => c.trim())
-          .filter((c) => !c.startsWith(`${name.trim()}=`))
-          .join('; ');
+        const name = val.split('=')[0];
+        cookieJar = cookieJar.split(';').map(c => c.trim()).filter(c => !c.startsWith(name + '=')).join('; ');
       }
     },
-    head: {
-      querySelector: (selector: string) =>
-        selector.includes('data-lok-ga') && appendedScripts.length > 0 ? ({} as Element) : null,
-      appendChild: (node: Node) => {
-        appendedScripts.push(node as unknown as { src: string; async: boolean; attrs: Record<string, string> });
-        return node;
-      },
-    },
-    createElement: () => {
-      const attrs: Record<string, string> = {};
-      return {
-        async: false,
-        src: '',
-        attrs,
-        setAttribute(k: string, v: string) {
-          attrs[k] = v;
-        },
-      } as unknown as HTMLScriptElement;
-    },
   };
-
-  // 1. Before consent: no script, disabled flag set
-  assert.equal(
-    syncPublicAnalytics(
-      { pathname: '/', analyticsConsent: false, pageTitle: 'Home' },
-      { win: mockWin, doc: mockDoc }
-    ),
-    'disabled'
-  );
-  assert.equal(appendedScripts.length, 0);
+  const env = { win: mockWin, doc: mockDoc };
+  assert.equal(syncPublicAnalytics({ pathname: '/', analyticsConsent: false }, env), 'disabled');
+  assert.equal(requests.length, 0);
   assert.equal(mockWin[`ga-disable-${GA_MEASUREMENT_ID}`], true);
-  assert.equal(cookieJar.includes('_ga='), false);
+  assert.equal(cookieJar.includes('_ga'), false);
   assert.equal(cookieJar.includes('sb-auth=keep'), true);
-
-  // 2. Consented on excluded route (/vault or /auth): still no script loaded
-  assert.equal(
-    syncPublicAnalytics(
-      { pathname: '/auth', analyticsConsent: true, pageTitle: 'Sign In' },
-      { win: mockWin, doc: mockDoc }
-    ),
-    'disabled'
-  );
-  assert.equal(
-    syncPublicAnalytics(
-      { pathname: '/vault', analyticsConsent: true, pageTitle: 'Vault' },
-      { win: mockWin, doc: mockDoc }
-    ),
-    'disabled'
-  );
-  assert.equal(appendedScripts.length, 0);
-
-  // Even explicit historical consent must not execute third-party code or send data.
-  cookieJar = '_ga=GA1.1.123.456; _ga_R8QMKMTLV4=GS1.1.789; sb-auth=keep';
-  for (const pathname of ['/', '/help', '/vault', '/auth']) {
-    assert.equal(syncPublicAnalytics({ pathname, analyticsConsent: true }, { win: mockWin, doc: mockDoc }), 'disabled');
+  for (const pathname of ['/auth', '/auth/callback', '/vault', '/generator', '/settings', '/onboarding', '/not-found']) {
+    assert.equal(syncPublicAnalytics({ pathname, analyticsConsent: true }, env), 'disabled');
   }
-  assert.equal(appendedScripts.length, 0);
-  assert.equal(mockWin[`ga-disable-${GA_MEASUREMENT_ID}`], true);
-  assert.equal(cookieJar.includes('_ga='), false);
-  assert.equal(cookieJar.includes('_ga_R8QMKMTLV4='), false);
-  assert.equal(cookieJar.includes('sb-auth=keep'), true);
-  assert.ok(cookieWrites.length > 0);
-  assert.equal(mockWin.dataLayer, undefined);
-
-  // Direct cookie cleanup helper sanity check
+  assert.equal(syncPublicAnalytics({ pathname: '/', search: '?code=canary', analyticsConsent: true }, env), 'disabled');
+  assert.equal(syncPublicAnalytics({ pathname: '/', hash: '#access_token=canary', analyticsConsent: true }, env), 'disabled');
+  assert.equal(requests.length, 0);
+  assert.equal(syncPublicAnalytics({ pathname: '/', analyticsConsent: true }, env), 'queued');
+  assert.equal(syncPublicAnalytics({ pathname: '/', analyticsConsent: true }, env), 'duplicate');
+  assert.equal(syncPublicAnalytics({ pathname: '/help/', analyticsConsent: true }, env), 'queued');
+  assert.equal(requests.length, 2);
+  const [url, init] = requests[1];
+  assert.equal(url, '/api/public-analytics');
+  assert.equal(init?.credentials, 'omit');
+  assert.equal(init?.referrerPolicy, 'no-referrer');
+  assert.equal(init?.redirect, 'error');
+  assert.deepEqual(JSON.parse(String(init?.body)), { path: '/help', documentId: 'c56a4180-65aa-42ec-a945-5fd21dec0538' });
+  assert.equal(syncPublicAnalytics({ pathname: '/help', analyticsConsent: false }, env), 'disabled');
+  assert.equal(requests.length, 2);
   clearGoogleAnalyticsCookies(undefined, 'lok-snowy.vercel.app');
 });
 

@@ -5,6 +5,7 @@ import type {
   CookieConsentSelection,
   CookieConsentState,
 } from '../../lib/privacy/cookieConsent';
+import { PUBLIC_ANALYTICS_AVAILABLE } from '../../lib/privacy/analytics';
 import { useEscapeLayer } from '../../hooks/useKeyboardShortcuts';
 
 export { CookieNoticeBanner } from './CookieNoticeBanner';
@@ -33,7 +34,7 @@ export const CookiePreferencesPanel: React.FC<CookiePreferencesPanelProps> = ({
 
   const handleSave = (nextSelection: CookieConsentSelection) => {
     const nextFunctional = Boolean(nextSelection.functional);
-    const nextAnalytics = false;
+    const nextAnalytics = PUBLIC_ANALYTICS_AVAILABLE && nextSelection.analytics === true;
     setFunctional(nextFunctional);
     setAnalytics(nextAnalytics);
     onSave({ functional: nextFunctional, analytics: nextAnalytics });
@@ -83,14 +84,15 @@ export const CookiePreferencesPanel: React.FC<CookiePreferencesPanelProps> = ({
               Analytics
             </label>
             <p className="text-xs leading-relaxed text-[#535353] dark:text-[#BBBBBB]">
-              Analytics is disabled to protect your vault and sign-in data. No third-party analytics scripts are loaded.
+              {PUBLIC_ANALYTICS_AVAILABLE ? 'Optional Google Analytics page counts on public pages only, sent through LOK’s server. No Google scripts, marketing cookies, sign-in or vault tracking.' : 'Public-page analytics is currently unavailable. No Google scripts or tracking cookies are loaded.'}
             </p>
           </div>
           <input
             id="pref-analytics-toggle"
             type="checkbox"
-            checked={false}
-            disabled
+            checked={PUBLIC_ANALYTICS_AVAILABLE && analytics}
+            disabled={!PUBLIC_ANALYTICS_AVAILABLE}
+            onChange={(e) => setAnalytics(e.target.checked)}
             className="mt-1 h-4 w-4 shrink-0 accent-[#333333] dark:accent-[#FFFFFF] cursor-pointer"
           />
         </div>
