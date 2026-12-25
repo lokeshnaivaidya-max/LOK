@@ -28,6 +28,22 @@ jobs:
       - name: Create disposable local stack
         run: |
           supabase init
+          # TOTP is disabled by default in this pinned local CLI. Enable it
+          # only in the disposable configuration, not in production.
+          python3 - <<'PYTHON'
+          import pathlib, re, tomllib
+          config = pathlib.Path("supabase/config.toml")
+          raw = config.read_text()
+          header = re.search(r'(?m)^\[auth\.mfa\.totp\]\s*$', raw)
+          if header:
+              next_header = re.search(r'(?m)^\[', raw[header.end():])
+              end = header.end() + next_header.start() if next_header else len(raw)
+              raw = raw[:header.start()] + "[auth.mfa.totp]\nenroll_enabled = true\nverify_enabled = true\n\n" + raw[end:]
+          else:
+              raw += "\n[auth.mfa.totp]\nenroll_enabled = true\nverify_enabled = true\n"
+          assert tomllib.loads(raw)["auth"]["mfa"]["totp"] == {"enroll_enabled": True, "verify_enabled": True}
+          config.write_text(raw)
+          PYTHON
           # Historical SQL replay uses psql because CLI 2.81.3 rejects a valid
           # multi-statement historical function migration during prepared parsing.
           mv supabase/migrations "$RUNNER_TEMP/lok-migrations"
