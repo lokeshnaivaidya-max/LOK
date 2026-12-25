@@ -563,10 +563,19 @@ test('/api/recovery-complete is atomic, rejects failed/expired/conflicting recov
 });
 
 test('/api/vault-config enforces MFA, atomic RPC mutations, conflict detection, and vault_reset notifications', async () => {
+  const authorizationToken = 'a'.repeat(43);
+  const verifyFresh = (args: Record<string, unknown>, purpose: string) => {
+    assert.equal(args.p_user_id, TEST_USER.id);
+    assert.equal(args.p_purpose, purpose);
+    assert.equal(args.p_token_hmac, hmacSha256Hex(HMAC_SECRET, authorizationToken));
+    assert.equal(args.p_session_binding_hash, computeSessionBindingHash(TEST_USER));
+    return { data: true, error: null };
+  };
   // Passphrase rotation calls update_vault_config_server and emails only on commit
   let emailedCount = 0;
   const mockAdmin = createActiveSessionAdmin({
     rpc: async (fn: string, args: Record<string, unknown>) => {
+      if (fn === 'consume_action_authorization') return verifyFresh(args, 'passphrase_rotate');
       assert.equal(fn, 'update_vault_config_server');
       assert.equal(args.p_action, 'passphrase_rotate');
       return {
@@ -603,7 +612,7 @@ test('/api/vault-config enforces MFA, atomic RPC mutations, conflict detection, 
   await handleVaultConfigMutation(
     createMockReq({
       body: {
-        action: 'passphrase_rotate',
+        action: 'passphrase_rotate', authorizationToken,
         kdfAlgorithm: 'PBKDF2-SHA256',
         kdfIterations: 600_000,
         kdfSalt: VALID_RECOVERY_WRAP.kdfSalt,
@@ -615,6 +624,7 @@ test('/api/vault-config enforces MFA, atomic RPC mutations, conflict detection, 
     res,
     {
       getServiceClient: () => mockAdmin,
+      getHmacSecret: () => HMAC_SECRET,
       verifyUser: async () => TEST_USER,
       hasMfa: async () => false,
       rateLimit: async () => ({ allowed: true, retryAfterSeconds: 0 }),
@@ -631,6 +641,7 @@ test('/api/vault-config enforces MFA, atomic RPC mutations, conflict detection, 
   let resetNoticeHeading = '';
   const resetAdmin = createActiveSessionAdmin({
     rpc: async (fn: string, args: Record<string, unknown>) => {
+      if (fn === 'consume_action_authorization') return verifyFresh(args, 'vault_reset');
       assert.equal(fn, 'reset_user_vault_atomic');
       assert.equal(args.p_user_id, TEST_USER.id);
       return { data: true, error: null };
@@ -638,10 +649,11 @@ test('/api/vault-config enforces MFA, atomic RPC mutations, conflict detection, 
   });
   const resetRes = createMockRes();
   await handleVaultConfigMutation(
-    createMockReq({ body: { action: 'vault_reset', confirmationPhrase: 'RESET MY VAULT' } }),
+    createMockReq({ body: { action: 'vault_reset', confirmationPhrase: 'RESET MY VAULT', authorizationToken } }),
     resetRes.res,
     {
       getServiceClient: () => resetAdmin,
+      getHmacSecret: () => HMAC_SECRET,
       verifyUser: async () => TEST_USER,
       hasMfa: async () => false,
       rateLimit: async () => ({ allowed: true, retryAfterSeconds: 0 }),
@@ -654,6 +666,33 @@ test('/api/vault-config enforces MFA, atomic RPC mutations, conflict detection, 
   assert.equal(resetRes.state.statusCode, 200);
   assert.equal(resetRes.state.body?.vaultReset, true);
   assert.ok(resetNoticeHeading.includes('reset'));
+});
+
+test('vault mutation fails closed without a fresh purpose-bound authorization', async () => {
+  let mutations = 0;
+  const admin = createActiveSessionAdmin({
+    rpc: async (fn: string, args: Record<string, unknown>) => {
+      if (fn === 'consume_action_authorization') {
+        assert.equal(args.p_purpose, 'vault_reset');
+        return { data: false, error: null };
+      }
+      mutations++;
+      return { data: true, error: null };
+    },
+  });
+  const deps = {
+    getServiceClient: () => admin,
+    getHmacSecret: () => HMAC_SECRET,
+    verifyUser: async () => TEST_USER,
+    hasMfa: async () => false,
+    rateLimit: async () => ({ allowed: true, retryAfterSeconds: 0 }),
+  };
+  for (const [authorizationToken, expected] of [[undefined, 400], ['a'.repeat(43), 403]] as const) {
+    const { res, state } = createMockRes();
+    await handleVaultConfigMutation(createMockReq({ body: { action: 'vault_reset', confirmationPhrase: 'RESET MY VAULT', authorizationToken } }), res, deps);
+    assert.equal(state.statusCode, expected);
+  }
+  assert.equal(mutations, 0);
 });
 
 test('/api/delete-account rejects missing phrase and purges tables + auth user before email', async () => {

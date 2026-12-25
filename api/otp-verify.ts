@@ -20,7 +20,7 @@ import {
 
 const otpVerifySchema = z.object({
   challengeId: z.string().uuid(),
-  purpose: z.enum(['vault_recovery', 'recovery_key_manage', 'mfa_manage', 'account_delete']),
+  purpose: z.enum(['vault_recovery', 'recovery_key_manage', 'mfa_manage', 'account_delete', 'vault_reset', 'passphrase_rotate']),
   code: z.string().regex(/^\d{6}$/, 'Verification code must be 6 digits.'),
 });
 

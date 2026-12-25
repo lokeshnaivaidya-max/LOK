@@ -58,6 +58,7 @@ import { ThemeToggle } from '../ThemeToggle';
 import { hasDeviceRecovery, removeDeviceRecovery } from '../../lib/crypto/deviceRecovery';
 import { RecoveryKitSheet } from './RecoveryKitModal';
 import { AccountPasskeySettings } from './AccountPasskeySettings';
+import { useFreshActionAuthorization } from './FreshActionAuthorization';
 
 export type SettingsTab = 'profile' | 'appearance' | 'security' | 'sessions' | 'backups';
 
@@ -193,6 +194,8 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
     config.recoveryWrappedVek && config.recoveryWrapIv && config.recoveryKdfSalt
   );
 
+  const fresh = useFreshActionAuthorization();
+
   const getAccessToken = async (): Promise<string | null> => {
     const supabase = getSupabaseClient();
     if (!supabase) return null;
@@ -240,8 +243,10 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
         newPass,
         config
       );
+      const authorizationToken = await fresh.authorize(token, 'passphrase_rotate');
+      if (!authorizationToken) return;
       const saved = await updateVaultConfigApi(token, {
-        action: 'passphrase_rotate',
+        action: 'passphrase_rotate', authorizationToken,
         expectedUpdatedAt: config.updatedAt,
         kdfAlgorithm: nextConfig.kdfAlgorithm,
         kdfIterations: nextConfig.kdfIterations,
@@ -285,7 +290,10 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
         recoveryPassphrase,
         config
       );
+      const authorizationToken = await fresh.authorize(token, 'recovery_key_manage');
+      if (!authorizationToken) return;
       const saved = await updateVaultConfigApi(token, {
+        authorizationToken,
         action: hasRecoveryKey ? 'recovery_key_rotate' : 'recovery_key_enroll',
         expectedUpdatedAt: config.updatedAt,
         recoveryWrappedVek: updatedConfig.recoveryWrappedVek!,
@@ -330,8 +338,10 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
       }
 
       const { vek } = await revokeRecoveryKey(recoveryPassphrase, config);
+      const authorizationToken = await fresh.authorize(token, 'recovery_key_manage');
+      if (!authorizationToken) return;
       const saved = await updateVaultConfigApi(token, {
-        action: 'recovery_key_revoke',
+        action: 'recovery_key_revoke', authorizationToken,
         expectedUpdatedAt: config.updatedAt,
       });
       onRotateConfig(saved, vek);
@@ -581,7 +591,9 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
         setDeletingVault(false);
         return;
       }
-      await resetVaultApi(token, 'DELETE MY VAULT');
+      const authorizationToken = await fresh.authorize(token, 'vault_reset');
+      if (!authorizationToken) { setDeletingVault(false); return; }
+      await resetVaultApi(token, 'DELETE MY VAULT', authorizationToken);
       onVaultDeleted();
     } catch (err) {
       setErrorMessage(err instanceof Error ? err.message : 'Failed to delete vault.');
@@ -725,6 +737,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
 
   return (
     <div className="lok-tool h-full overflow-y-auto bg-[#FFFFFF] dark:bg-[#121212] px-6 py-8 sm:px-12">
+      {fresh.dialog}
       <div className="mx-auto max-w-2xl space-y-7">
         {/* Heading + Horizontal Tabs */}
         <div className="space-y-4">

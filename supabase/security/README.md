@@ -24,3 +24,14 @@ strict_session_gate`) and stage the reviewed SQL, then verify staging health.
 Before production promotion, back up the schema and review exact function
 definitions and grants as a rollback plan. No production changes have been
 made by this candidate.
+
+## Fresh authorization candidate
+
+The companion SQL widens only the two existing purpose constraints to allow
+separate vault reset and passphrase rotation OTP scopes. The app patch consumes
+a single-use token bound to the user, purpose and signed-in session before any
+vault reset or key/configuration change. Recovery-key changes use their existing
+scope. The isolated CI job first runs against the existing schema, then applies
+both candidates to its disposable local database and verifies OTP replay, scope
+and user/session binding. Apply the purpose constraint change before deploying
+the dependent application code, only after these checks pass.

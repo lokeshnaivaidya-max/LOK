@@ -20,7 +20,7 @@ import {
 } from './_lib/securityServer.js';
 
 const otpRequestSchema = z.object({
-  purpose: z.enum(['vault_recovery', 'recovery_key_manage', 'mfa_manage', 'account_delete']),
+  purpose: z.enum(['vault_recovery', 'recovery_key_manage', 'mfa_manage', 'account_delete', 'vault_reset', 'passphrase_rotate']),
 });
 
 const PURPOSE_LABELS: Record<z.infer<typeof otpRequestSchema>['purpose'], string> = {
@@ -28,6 +28,8 @@ const PURPOSE_LABELS: Record<z.infer<typeof otpRequestSchema>['purpose'], string
   recovery_key_manage: 'Authorize Personal Recovery Key update',
   mfa_manage: 'Authorize two-factor authentication management',
   account_delete: 'Authorize permanent LOK account deletion',
+  vault_reset: 'Authorize permanent deletion of all encrypted vault contents',
+  passphrase_rotate: 'Authorize vault passphrase change',
 };
 
 export interface OtpRequestDeps {

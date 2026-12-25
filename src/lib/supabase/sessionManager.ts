@@ -10,7 +10,9 @@ export type OtpPurpose =
   | 'vault_recovery'
   | 'recovery_key_manage'
   | 'mfa_manage'
-  | 'account_delete';
+  | 'account_delete'
+  | 'vault_reset'
+  | 'passphrase_rotate';
 
 export interface DeviceMetadataSummary {
   deviceType: 'Desktop' | 'Mobile' | 'Tablet' | 'Browser';
@@ -429,7 +431,7 @@ export type ServerVaultConfigMutationPayload =
 
 export async function updateVaultConfigApi(
   accessToken: string,
-  payload: ServerVaultConfigMutationPayload
+  payload: ServerVaultConfigMutationPayload & { authorizationToken: string }
 ): Promise<VaultConfigRecord> {
   const body = await postJsonApi(
     '/api/vault-config',
@@ -445,12 +447,13 @@ export async function updateVaultConfigApi(
 
 export async function resetVaultApi(
   accessToken: string,
-  confirmationPhrase: 'RESET MY VAULT' | 'DELETE MY VAULT'
+  confirmationPhrase: 'RESET MY VAULT' | 'DELETE MY VAULT',
+  authorizationToken: string
 ): Promise<{ vaultReset: boolean; emailSent: boolean }> {
   const body = await postJsonApi(
     '/api/vault-config',
     accessToken,
-    { action: 'vault_reset', confirmationPhrase },
+    { action: 'vault_reset', confirmationPhrase, authorizationToken },
     'Unable to reset encrypted vault.'
   );
   return {

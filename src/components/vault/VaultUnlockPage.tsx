@@ -36,6 +36,7 @@ import {
 import { LokBrandLogo } from '../branding/LokBrandMark';
 import { hasDeviceRecovery, recoverWithDevice, removeDeviceRecovery } from '../../lib/crypto/deviceRecovery';
 import { ThemeToggle } from '../ThemeToggle';
+import { useFreshActionAuthorization } from './FreshActionAuthorization';
 
 interface VaultUnlockPageProps {
   config: VaultConfigRecord;
@@ -56,6 +57,7 @@ export const VaultUnlockPage: React.FC<VaultUnlockPageProps> = ({
   onVaultReset,
   onSignOut,
 }) => {
+  const fresh = useFreshActionAuthorization();
   const [mode, setMode] = useState<UnlockMode>('unlock');
   const [passphrase, setPassphrase] = useState('');
   const [showPassphrase, setShowPassphrase] = useState(false);
@@ -332,7 +334,9 @@ export const VaultUnlockPage: React.FC<VaultUnlockPageProps> = ({
 
     setResetting(true);
     try {
-      await resetVaultApi(accessToken, 'RESET MY VAULT');
+      const authorizationToken = await fresh.authorize(accessToken, 'vault_reset');
+      if (!authorizationToken) { setResetting(false); return; }
+      await resetVaultApi(accessToken, 'RESET MY VAULT', authorizationToken);
       try { removeDeviceRecovery(config); } catch { /* Old record cannot restore a new vault. */ }
       onVaultReset?.();
     } catch (err) {
@@ -343,6 +347,7 @@ export const VaultUnlockPage: React.FC<VaultUnlockPageProps> = ({
 
   return (
     <div className="lok-access lok-recovery min-h-screen bg-[#EAEAEA] dark:bg-[#171717] text-[#090909] dark:text-[#FFFFFF] flex flex-col">
+      {fresh.dialog}
       <header className="mx-auto flex w-full max-w-6xl items-center justify-between px-6 py-5 lg:px-8">
         <LokBrandLogo size="sm" />
         <div className="ml-auto mr-5"><ThemeToggle monochrome /></div>

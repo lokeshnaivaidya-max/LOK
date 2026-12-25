@@ -85,6 +85,31 @@ try {
   console.log('PASS TOTP enrollment, verification, AAL1 rejection, AAL2 owner access');
 
   if (strict) {
+    // Real OTP RPCs on synthetic data, without delivering any email.
+    const digest = () => createHash('sha256').update(randomUUID()).digest('hex');
+    for (const purpose of ['vault_reset', 'passphrase_rotate', 'recovery_key_manage']) {
+      const otpHash = digest(), binding = digest(), tokenHash = digest();
+      const issued = requireOk(await admin.rpc('issue_otp_challenge', {
+        p_user_id: a.id, p_recipient_email: a.credentials.email, p_purpose: purpose,
+        p_otp_hmac: otpHash, p_session_binding_hash: binding, p_ttl_seconds: 300,
+        p_cooldown_seconds: 60, p_max_attempts: 5,
+      }), 'Issue scoped challenge')[0];
+      assert(issued.challenge_id, 'Expected synthetic challenge');
+      const verified = requireOk(await admin.rpc('verify_and_consume_otp_challenge', {
+        p_challenge_id: issued.challenge_id, p_user_id: a.id, p_purpose: purpose,
+        p_otp_hmac: otpHash, p_session_binding_hash: binding, p_auth_token_hmac: tokenHash,
+        p_auth_ttl_seconds: 600,
+      }), 'Verify scoped challenge')[0];
+      assert.equal(verified.verified, true);
+      const args = { p_user_id: a.id, p_purpose: purpose, p_token_hmac: tokenHash, p_session_binding_hash: binding };
+      const consume = async (arg) => requireOk(await admin.rpc('consume_action_authorization', arg), 'Consume scoped token');
+      assert.equal(await consume({...args, p_purpose: 'account_delete'}), false, 'Wrong purpose rejected');
+      assert.equal(await consume({...args, p_user_id: b.id}), false, 'Wrong user rejected');
+      assert.equal(await consume({...args, p_session_binding_hash: digest()}), false, 'Wrong session rejected');
+      assert.equal(await consume(args), true, 'Bound token consumed');
+      assert.equal(await consume(args), false, 'Replay denied');
+    }
+    console.log('PASS fresh authorization purpose/user/session binding and replay protection');
     sql("update auth.sessions set not_after = now() - interval '1 minute' where id = '" + verifiedSid + "';");
     assert.equal(await active(a.c), false, 'Expired session rejected');
     assert.equal((await read(a.c, ai.id)).length, 0);
@@ -98,7 +123,7 @@ try {
     }
   }
   const hash = createHash('sha256').update(a.id + ':sid:' + verifiedSid).digest('hex');
-  requireOk(await admin.from('user_sessions').upsert({ user_id: a.id, session_key_hash: hash, device_type: 'Desktop', browser_name: 'CI', os_name: 'CI', user_agent_summary: 'CI', revoked_at: new Date().toISOString(), revoked_scope: 'admin' }, {onConflict:'user_id,session_key_hash'}), 'Revoke synthetic session');
+  sql("insert into public.user_sessions (user_id,session_key_hash,device_type,browser_name,os_name,user_agent_summary,revoked_at,revoked_scope) values ('" + a.id + "','" + hash + "','Desktop','CI','CI','CI',now(),'admin');");
   assert.equal(await active(a.c), false, 'Revoked session rejected');
   assert.equal((await read(a.c, ai.id)).length, 0);
   sql("delete from auth.sessions where id = '" + b.sid + "';");

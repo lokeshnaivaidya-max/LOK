@@ -28,7 +28,19 @@ jobs:
       - name: Create disposable local stack
         run: |
           supabase init
+          # Historical SQL replay uses psql because CLI 2.81.3 rejects a valid
+          # multi-statement historical function migration during prepared parsing.
+          mv supabase/migrations "$RUNNER_TEMP/lok-migrations"
+          trap 'mv "$RUNNER_TEMP/lok-migrations" supabase/migrations' EXIT
           supabase start -x realtime,storage-api,imgproxy,postgres-meta,studio,edge-runtime,logflare,vector,supavisor
+          source <(supabase status -o env)
+          [[ "$DB_URL" == postgres*://*127.0.0.1:*/* ]] || exit 1
+          for migration in "$RUNNER_TEMP"/lok-migrations/*.sql; do
+            echo "Replaying $(basename "$migration")"
+            psql "$DB_URL" -v ON_ERROR_STOP=1 -f "$migration"
+          done
+          psql "$DB_URL" -v ON_ERROR_STOP=1 -c "notify pgrst, 'reload schema';"
+          sleep 3
       - name: Test current schema with actual Auth JWTs
         shell: bash
         run: |
@@ -46,6 +58,7 @@ jobs:
           export LOK_TEST_URL="$API_URL" LOK_TEST_ANON="${ANON_KEY:-${PUBLISHABLE_KEY:-}}" LOK_TEST_ADMIN="${SERVICE_ROLE_KEY:-${SECRET_KEY:-}}" LOK_TEST_DB="$DB_URL"
           [[ "$DB_URL" == postgres*://*127.0.0.1:*/* ]] || exit 1
           psql "$DB_URL" -v ON_ERROR_STOP=1 -f supabase/security/session_gate_candidate.sql
+          psql "$DB_URL" -v ON_ERROR_STOP=1 -f supabase/security/fresh_vault_authorization_candidate.sql
           node scripts/security-integration.mjs --strict
       - name: Destroy disposable stack
         if: always()

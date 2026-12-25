@@ -9,6 +9,8 @@ import {
   enforcePersistentRateLimit,
   getClientIpHash,
   getRuntimeRateSalt,
+  getOtpHmacSecret,
+  computeSessionBindingHash,
   getSupabaseServiceClient,
   hmacSha256Hex,
   mapRpcVaultConfigRow,
@@ -22,6 +24,7 @@ import {
 
 const passphraseRotateSchema = z.object({
   action: z.literal('passphrase_rotate'),
+  authorizationToken: z.string().min(32).max(256),
   expectedUpdatedAt: z.string().min(10).max(64).optional(),
   kdfAlgorithm: z.literal('PBKDF2-SHA256'),
   kdfIterations: z.number().int().min(300_000).max(5_000_000),
@@ -33,6 +36,7 @@ const passphraseRotateSchema = z.object({
 
 const recoveryKeyUpsertSchema = z.object({
   action: z.enum(['recovery_key_enroll', 'recovery_key_rotate']),
+  authorizationToken: z.string().min(32).max(256),
   expectedUpdatedAt: z.string().min(10).max(64).optional(),
   recoveryWrappedVek: z.string().min(24).max(1024),
   recoveryWrapIv: z.string().min(12).max(128),
@@ -43,11 +47,13 @@ const recoveryKeyUpsertSchema = z.object({
 
 const recoveryKeyRevokeSchema = z.object({
   action: z.literal('recovery_key_revoke'),
+  authorizationToken: z.string().min(32).max(256),
   expectedUpdatedAt: z.string().min(10).max(64).optional(),
 });
 
 const vaultResetSchema = z.object({
   action: z.literal('vault_reset'),
+  authorizationToken: z.string().min(32).max(256),
   confirmationPhrase: z.enum(['RESET MY VAULT', 'DELETE MY VAULT']),
 });
 
@@ -60,6 +66,7 @@ const vaultConfigMutationSchema = z.discriminatedUnion('action', [
 
 export interface VaultConfigDeps {
   verifyUser?: typeof verifySupabaseBearerUser;
+  getHmacSecret?: typeof getOtpHmacSecret;
   getServiceClient?: typeof getSupabaseServiceClient;
   dispatchEmail?: typeof dispatchLokEmailViaSmtp;
   rateLimit?: typeof enforcePersistentRateLimit;
@@ -120,6 +127,24 @@ export async function handleVaultConfigMutation(
     }
   } catch {
     res.status(503).json({ error: 'Rate limiting service unavailable.' });
+    return;
+  }
+
+  const hmacSecret = (deps.getHmacSecret ?? getOtpHmacSecret)();
+  if (!hmacSecret) {
+    res.status(503).json({ error: 'Fresh authorization service unavailable.' });
+    return;
+  }
+  const purpose = parsed.data.action === 'vault_reset' ? 'vault_reset'
+    : parsed.data.action === 'passphrase_rotate' ? 'passphrase_rotate' : 'recovery_key_manage';
+  const { data: consumed, error: consumeErr } = await supabaseAdmin.rpc('consume_action_authorization', {
+    p_user_id: verifiedUser.id,
+    p_purpose: purpose,
+    p_token_hmac: hmacSha256Hex(hmacSecret, parsed.data.authorizationToken),
+    p_session_binding_hash: computeSessionBindingHash(verifiedUser),
+  });
+  if (consumeErr || consumed !== true) {
+    res.status(403).json({ error: 'Email verification authorization is invalid, expired or already used. Request a fresh code.' });
     return;
   }
 
