@@ -11,3 +11,9 @@ coverage/
 
 
 .vercel/
+
+# Never commit local recovery material or backup batches.
+*.age
+*.agekey
+lok-db-backup-*/
+.lok-backup-partial.*/
